@@ -27,10 +27,11 @@ typedef struct __attribute__((packed)) {
 } gate;
 static gate idt[256];
 extern void *isr_table[];
-extern void isr39(void), isr47(void), load_gdt(void *);
-static volatile uint8_t keys[256];
+extern void isr39(void), isr44(void), isr47(void), load_gdt(void *);
+static volatile uint16_t keys[1024];
 static volatile unsigned kr, kw;
-static uint64_t dropped;
+static volatile uint64_t dropped;
+int mouse_ready;
 void serial_write(const char *s, size_t n) {
   for (size_t i = 0; i < n; i++) {
     if (s[i] == '\n') {
@@ -67,14 +68,22 @@ uint64_t alloc_pages(size_t count) {
     memset((void *)p, 0, count * 4096);
   return p;
 }
-int keyboard_read(void) {
+unsigned input_depth(void) { return (kw - kr) & 1023; }
+int input_read(void) {
   __asm__ volatile("cli");
   int c = -1;
   if (kr != kw) {
     c = keys[kr];
-    kr = (kr + 1) & 255;
+    kr = (kr + 1) & 1023;
   }
   __asm__ volatile("sti");
+  return c;
+}
+int keyboard_read(void) {
+  int c;
+  do {
+    c = input_read();
+  } while (c > 255);
   return c;
 }
 uint64_t keyboard_dropped(void) { return dropped; }
@@ -95,14 +104,19 @@ void interrupt_dispatch(uint64_t *r) {
   }
   if (v == 32)
     timer_ticks++;
-  if (v == 33) {
-    uint8_t s = in8(0x60);
-    unsigned next = (kw + 1) & 255;
-    if (next != kr) {
-      keys[kw] = s;
-      kw = next;
-    } else
-      dropped++;
+  if (v == 44 || v == 33) {
+    uint8_t status = in8(0x64);
+    if (status & 1) {
+      unsigned s = in8(0x60) | ((status & 32) ? 256 : 0);
+      unsigned next = (kw + 1) & 1023;
+      if (next != kr) {
+        keys[kw] = s;
+        kw = next;
+      } else
+        dropped++;
+    }
+    if (v == 44)
+      out8(0xa0, 0x20);
   }
   if (v == 39) {
     out8(0x20, 0x0b);
@@ -129,6 +143,27 @@ static void wait_input(void) {
     if (!(in8(0x64) & 2))
       return;
   panic("PS/2 input timeout");
+}
+static int aux_command(uint8_t command) {
+  for (int retry = 0; retry < 3; retry++) {
+    wait_input();
+    out8(0x64, 0xd4);
+    wait_input();
+    out8(0x60, command);
+    for (unsigned j = 0; j < 100000; j++) {
+      uint8_t status = in8(0x64);
+      if (!(status & 1))
+        continue;
+      uint8_t response = in8(0x60);
+      if (!(status & 32))
+        continue;
+      if (response == 0xfa)
+        return 1;
+      if (response == 0xfe)
+        break;
+    }
+  }
+  return 0;
 }
 void hardware_init(void) {
   if (pmm_init(&physical, boot))
@@ -157,6 +192,7 @@ void hardware_init(void) {
   for (unsigned i = 0; i < 34; i++)
     set_gate(i, isr_table[i]);
   set_gate(39, isr39);
+  set_gate(44, isr44);
   set_gate(47, isr47);
   __asm__ volatile("lidt %0" ::"m"(it));
   out8(0x20, 0x11);
@@ -174,6 +210,8 @@ void hardware_init(void) {
   out8(0x40, divisor & 255);
   out8(0x40, divisor >> 8);
   wait_input();
+  out8(0x64, 0xa8);
+  wait_input();
   out8(0x64, 0xae);
   while (in8(0x64) & 1)
     in8(0x60);
@@ -185,13 +223,19 @@ void hardware_init(void) {
   if (!limit)
     panic("PS/2 config timeout");
   uint8_t cfg = in8(0x60);
-  cfg = (cfg | 0x41) & ~0x10;
+  cfg = (cfg | 0x43) & ~0x30;
   wait_input();
   out8(0x64, 0x60);
   wait_input();
   out8(0x60, cfg);
   wait_input();
   out8(0x60, 0xf4);
+  mouse_ready = aux_command(0xf6) && aux_command(0xf4);
+  if (mouse_ready) {
+    out8(0x21, 0xf8);
+    out8(0xa1, 0xef);
+  } else
+    text("WARNING: PS/2 auxiliary ACK timeout\n");
   __asm__ volatile("sti");
   text(
       "Physical memory initialized; own CR3, GDT, IDT; PIT and PS/2 enabled\n");

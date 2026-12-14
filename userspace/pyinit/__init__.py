@@ -39,4 +39,6 @@ def start(context):
     context.scheduler.step()
     context.log.log("INFO", "PyInit started")
     context.log.log("INFO", "PyShell ready")
+    from desktop import install
+    install(context)
     Shell(context).run()

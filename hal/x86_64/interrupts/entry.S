@@ -61,6 +61,7 @@ ISR 31
 ISR 32
 ISR 33
 ISR 39
+ISR 44
 ISR 47
 common_interrupt:
  cld

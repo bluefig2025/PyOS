@@ -5,8 +5,8 @@
    8N1 and opens `kernel.elf` through its own loaded-image device's filesystem.
 3. It validates the ELF machine, header/segment limits and entry, reserves the
    kernel load range with `AllocateAddress`, zeroes it and reads load segments.
-4. It allocates LoaderData for the boot record, 1 MiB stack, 16 MiB GC heap and
-   128 KiB map buffer below 4 GiB. It reads GOP's current framebuffer mode.
+4. It allocates LoaderData for the boot record, 1 MiB stack, 64 MiB GC heap and
+   128 KiB map buffer below 4 GiB. It requests a [GOP mode](framebuffer.md) and records the result.
 5. It captures the final memory map and calls `ExitBootServices` using its key.
    On failure, it refreshes the map and retries up to eight times, without any
    intervening filesystem or other service calls. An oversized map buffer is a
@@ -16,10 +16,10 @@
 7. MicroPython initializes its GC and stack bounds, then imports the frozen Python
    kernel. Later filesystem imports can read source modules from the RAM VFS.
 
-`boot_info` is a 96-byte, naturally aligned, little-endian x64 record. Fields in
+`boot_info` is a 104-byte, naturally aligned, little-endian x64 record. Fields in
 order: 64-bit magic `0x50594f53424f4f54`, map pointer, map byte size, descriptor
 stride, framebuffer pointer and byte size; 32-bit width, height, stride and pixel
-format; 64-bit heap pointer/size and stack pointer/size. The map must be traversed
+format; 64-bit heap pointer/size and stack pointer/size, followed by a 64-bit text_only flag. The map must be traversed
 using descriptor stride, not `sizeof(memory_descriptor)`. The documented descriptor
 prefix is 40 bytes. Static assertions and native tests enforce the structure sizes.
 

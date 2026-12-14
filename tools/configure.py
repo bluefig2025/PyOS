@@ -36,7 +36,7 @@ def main():
     frozen = build / "frozen"
     frozen.mkdir(exist_ok=True)
     expected = set()
-    for source, dest in (("kernel", "kernel"), ("drivers", "drivers"), ("userspace", "userspace"), ("libraries/pyos", "pyos")):
+    for source, dest in (("desktop","desktop"), ("gui","gui"), ("pyinput","pyinput"), ("graphics","graphics"), ("applications","applications"), ("kernel", "kernel"), ("drivers", "drivers"), ("userspace", "userspace"), ("libraries/pyos", "pyos")):
         for path in (ROOT / source).rglob("*.py"):
             target = frozen / dest / path.relative_to(ROOT / source)
             expected.add(target)
@@ -50,7 +50,7 @@ def main():
     licenses = build / "licenses"
     licenses.mkdir(exist_ok=True)
     gcc_major = subprocess.check_output(["gcc", "-dumpversion"], text=True).strip().split(".")[0]
-    for source, name in ((mp / "LICENSE", "MICROPYTHON-LICENSE.txt"),
+    for source, name in ((ROOT / "licenses/DEJAVU.txt", "DEJAVU.txt"), (mp / "LICENSE", "MICROPYTHON-LICENSE.txt"),
                          (pathlib.Path("/usr/share/doc/gnu-efi/copyright"), "GNU-EFI-COPYRIGHT.txt"),
                          (pathlib.Path("/usr/share/doc/gcc-" + gcc_major + "-base/copyright"), "GCC-RUNTIME-COPYRIGHT.txt"),
                          (ROOT / "LICENSE", "PYOS-LICENSE.txt"),

@@ -44,6 +44,72 @@ static EFI_PHYSICAL_ADDRESS pages(EFI_BOOT_SERVICES *bs, UINTN n) {
   SetMem((void *)p, n * 4096, 0);
   return p;
 }
+// QEMU fw_cfg file directory uses big-endian entries. Ignore unknown firmware.
+static void select_cfg(uint16_t key) {
+  __asm__ volatile("outw %0,%1" ::"a"(key), "Nd"((uint16_t)0x510));
+}
+static unsigned cfg_word(unsigned n) {
+  unsigned v = 0;
+  while (n--)
+    v = (v << 8) | in(0x511);
+  return v;
+}
+static void options(boot_info *b, unsigned *w, unsigned *h) {
+  select_cfg(0);
+  if (cfg_word(4) != 0x51454d55)
+    return;
+  select_cfg(0x19);
+  unsigned count = cfg_word(4);
+  for (unsigned i = 0; i < count && i < 1024; i++) {
+    unsigned size = cfg_word(4), key = cfg_word(2);
+    cfg_word(2);
+    char name[56];
+    for (int j = 0; j < 56; j++)
+      name[j] = in(0x511);
+    if (size < 6 || size > 12 || CompareMem(name, "opt/pyos", 9))
+      continue;
+    select_cfg(key);
+    b->text_only = in(0x511) == 'T';
+    unsigned x = 0, y = 0, sep = 0;
+    while (--size) {
+      unsigned c = in(0x511);
+      if (!c)
+        break;
+      if (c == 'x')
+        sep = 1;
+      else if (c < '0' || c > '9')
+        return;
+      else if (sep)
+        y = y * 10 + c - '0';
+      else
+        x = x * 10 + c - '0';
+    }
+    if (x >= 800 && y >= 600) {
+      *w = x;
+      *h = y;
+    }
+    return;
+  }
+}
+static void choose_mode(EFI_BOOT_SERVICES *bs, EFI_GRAPHICS_OUTPUT_PROTOCOL *g,
+                        unsigned w, unsigned h) {
+  unsigned modes[][2] = {{w, h},      {1024, 768}, {800, 600},
+                         {1280, 800}, {1280, 720}, {1920, 1080}};
+  for (unsigned j = 0; j < 6; j++)
+    for (UINT32 i = 0; i < g->Mode->MaxMode; i++) {
+      EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *info;
+      UINTN size;
+      if (EFI_ERROR(uefi_call_wrapper(g->QueryMode, 4, g, i, &size, &info)))
+        continue;
+      int ok = info->PixelFormat < 2 &&
+               info->HorizontalResolution == modes[j][0] &&
+               info->VerticalResolution == modes[j][1];
+      uefi_call_wrapper(bs->FreePool, 1, info);
+      if (ok && (g->Mode->Mode == i ||
+                 !EFI_ERROR(uefi_call_wrapper(g->SetMode, 2, g, i))))
+        return;
+    }
+}
 EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   InitializeLib(image, st);
   out(0x3f9, 0);
@@ -121,22 +187,30 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   uefi_call_wrapper(root->Close, 1, root);
   boot_info *b = (void *)pages(bs, 1);
   b->magic = BOOT_MAGIC;
-  b->heap_size = 16 * 1024 * 1024;
+  b->heap_size = 64 * 1024 * 1024;
   b->heap = pages(bs, b->heap_size / 4096);
   b->stack_size = 1024 * 1024;
   b->stack = pages(bs, b->stack_size / 4096);
   EFI_GUID gg = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
   EFI_GRAPHICS_OUTPUT_PROTOCOL *gop;
+  unsigned w = 1024, h = 768;
+  options(b, &w, &h);
+  gop = NULL;
   if (!EFI_ERROR(
-          uefi_call_wrapper(bs->LocateProtocol, 3, &gg, 0, (void **)&gop)) &&
-      gop->Mode->Info->PixelFormat < 2) {
+          uefi_call_wrapper(bs->LocateProtocol, 3, &gg, 0, (void **)&gop)))
+    choose_mode(bs, gop, w, h);
+  if (gop && gop->Mode->Info->PixelFormat < 2) {
     b->framebuffer = gop->Mode->FrameBufferBase;
     b->framebuffer_size = gop->Mode->FrameBufferSize;
     b->width = gop->Mode->Info->HorizontalResolution;
     b->height = gop->Mode->Info->VerticalResolution;
     b->stride = gop->Mode->Info->PixelsPerScanLine;
     b->pixel_format = gop->Mode->Info->PixelFormat;
-    if (b->framebuffer + b->framebuffer_size > 0x100000000ULL)
+    if (b->framebuffer >= 0x100000000ULL ||
+        b->framebuffer_size > 0x100000000ULL - b->framebuffer || !b->width ||
+        !b->height || b->stride < b->width || b->stride > 16384 ||
+        b->height > 8192 ||
+        (uint64_t)b->stride * b->height * 4 > b->framebuffer_size)
       b->framebuffer = 0;
   } else
     logline("WARNING: GOP unavailable, serial only\r\n");

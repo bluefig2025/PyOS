@@ -8,10 +8,17 @@
 #include "py/stackctrl.h"
 #include "shared/runtime/gchelper.h"
 #include <string.h>
+uint64_t gc_count, gc_ms, gc_max;
 void gc_collect(void) {
+  uint64_t start = timer_ticks;
   gc_collect_start();
   gc_helper_collect_regs_and_stack();
   gc_collect_end();
+  uint64_t elapsed = (timer_ticks - start) * 10;
+  gc_count++;
+  gc_ms += elapsed;
+  if (elapsed > gc_max)
+    gc_max = elapsed;
 }
 mp_uint_t mp_hal_stdout_tx_strn(const char *s, size_t n) {
   serial_write(s, n);

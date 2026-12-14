@@ -1,60 +1,77 @@
-"""Count meaningful source separately from upstream, generated files and output."""
-import collections
-import pathlib
-import json
+"""Physical source counts. Subsystems are subsets of runtime Python."""
 import argparse
+import collections
+import json
+from pathlib import Path
+import subprocess
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
+UPSTREAM = "runtime/micropython"
+
+
+def tracked(directory):
+    paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=directory)
+    return [directory / name.decode() for name in paths.split(b"\0") if name]
 
 
 def audit():
-    totals = collections.defaultdict(lambda: {"files": 0, "lines": 0, "bytes": 0})
-    for path in ROOT.rglob("*"):
-        if not path.is_file():
-            continue
+    def table():
+        return collections.defaultdict(lambda: dict(files=0, lines=0, bytes=0))
+
+    def count(target, name, path):
+        data = path.read_bytes()
+        target[name]["files"] += 1
+        target[name]["lines"] += len(data.splitlines())
+        target[name]["bytes"] += len(data)
+
+    totals, subsystems = table(), table()
+    groups = {"graphics": "PyGraphics", "pyinput": "PyInput", "desktop": "PyDesktop",
+              "gui": "PyGUI", "applications": "Graphical applications"}
+    for path in tracked(ROOT):
         rel = path.relative_to(ROOT)
-        if any(p in (".git", "__pycache__", "dist") for p in rel.parts):
-            continue
-        suffix = path.suffix.lower()
-        if "build" in rel.parts:
-            if suffix not in (".c", ".h", ".py", ".s"):
+        name, top, suffix = rel.as_posix(), rel.parts[0], path.suffix.lower()
+        if name in ("drivers/font.py", "graphics/atlas.py"):
+            category = "Generated font resources"
+        elif top in ("tests", "tools", "scripts") or path.name == "Makefile" or suffix in (".mk", ".ld"):
+            if path.name != "Makefile" and suffix not in (".py", ".ps1", ".c", ".h", ".sh", ".mk", ".ld"):
                 continue
-            category = "Generated source"
-        elif rel.parts[:2] == ("runtime", "micropython"):
-            if suffix not in (".c", ".h", ".py", ".s"):
-                continue
-            category = "Third-party MicroPython source"
-        elif rel.as_posix() == "drivers/font.py":
-            category = "Third-party embedded font (public domain)"
-        elif rel.parts[0] in ("tools", "scripts") or path.name == "Makefile" or suffix in (".mk", ".ld"):
-            if suffix not in (".py", ".ps1", ".sh", ".mk", ".ld") and path.name != "Makefile":
-                continue
-            category = "Build and tooling scripts"
+            category = "Build and test scripts (including native tests)"
         elif suffix == ".py":
             category = "First-party Python"
+            group = groups.get(top)
+            if name == "desktop/compositor.py":
+                group = "PyCompositor"
+            elif name == "drivers/keyboard.py":
+                group = "PyInput"
+            if group:
+                count(subsystems, group, path)
         elif suffix in (".c", ".h"):
             category = "First-party C (including headers)"
         elif suffix == ".s":
             category = "First-party Assembly"
         else:
             continue
-        data = path.read_bytes()
-        totals[category]["files"] += 1
-        totals[category]["lines"] += len(data.splitlines())
-        totals[category]["bytes"] += len(data)
-    return dict(sorted(totals.items()))
+        count(totals, category, path)
+    for path in tracked(ROOT / UPSTREAM):
+        if path.suffix.lower() in (".c", ".h", ".py", ".s") and path.is_file():
+            count(totals, "Third-party MicroPython source", path)
+    for folder in ("build", "runtime/ports/pyos/build", UPSTREAM + "/mpy-cross/build"):
+        for path in (ROOT / folder).rglob("*"):
+            if path.is_file() and path.suffix in (".c", ".h") and "fmt" not in path.parts:
+                count(totals, "Generated C and headers", path)
+    return {"Source": dict(sorted(totals.items())), "Python subsets": dict(sorted(subsystems.items()))}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
-    args = parser.parse_args()
     result = audit()
-    if args.json:
+    if parser.parse_args().json:
         print(json.dumps(result, indent=2))
     else:
-        print("Category | Files | Physical lines | Bytes")
-        for category, counts in result.items():
-            print("%s | %d | %d | %d" % (category, counts["files"], counts["lines"], counts["bytes"]))
-        print("Physical line counts include comments and blanks; byte counts avoid formatting bias.")
-        print("Build outputs are excluded; generated source is shown only in its own category.")
+        for group, rows in result.items():
+            print(group + " | Files | Physical lines | Bytes")
+            print("---|---:|---:|---:")
+            for name, row in rows.items():
+                print(name, row["files"], row["lines"], row["bytes"], sep=" | ")
+            print()

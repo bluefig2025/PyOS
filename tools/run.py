@@ -9,7 +9,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def command(serial=False, debug=False, medium="img", serial_path=None, qmp_path=None, accel=None, variables=None):
+def command(serial=False, debug=False, medium="img", serial_path=None, qmp_path=None, accel=None, variables=None, text=False, resolution="1024x768"):
     version = (ROOT / "VERSION").read_text().strip()
     qemu = os.environ.get("QEMU") or "qemu-system-x86_64"
     code = os.environ.get("OVMF_CODE") or "/usr/share/OVMF/OVMF_CODE_4M.fd"
@@ -23,6 +23,9 @@ def command(serial=False, debug=False, medium="img", serial_path=None, qmp_path=
     args = [qemu, "-machine", "q35", "-accel", acceleration, "-m", os.environ.get("MEMORY") or "512M",
             "-smp", os.environ.get("CPUS") or "1", "-drive", "if=pflash,format=raw,readonly=on,file=" + code,
             "-drive", "if=pflash,format=raw,file=" + str(variables), "-no-reboot", "-net", "none"]
+    if resolution not in ("800x600","1024x768","1280x720","1280x800","1920x1080"):
+        raise ValueError("unsupported boot resolution")
+    args += ["-fw_cfg", "name=opt/pyos,string=" + ("T" if text else "G") + resolution]
     image = ROOT / "dist" / ("PyOS-" + version + "-x86_64." + medium)
     if medium == "iso":
         args += ["-cdrom", str(image)]
@@ -52,9 +55,11 @@ def main():
     parser.add_argument("--serial", action="store_true")
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--iso", action="store_true")
+    parser.add_argument("--text", action="store_true")
+    parser.add_argument("--resolution", default="1024x768")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="pyos-vm-") as temp:
-        cmd = command(args.serial, args.debug, "iso" if args.iso else "img", variables=vars_copy(temp))
+        cmd = command(args.serial, args.debug, "iso" if args.iso else "img", variables=vars_copy(temp), text=args.text or args.serial, resolution=args.resolution)
         print("Launching", " ".join(cmd), flush=True)
         result = subprocess.call(cmd, cwd=ROOT)
         raise SystemExit(result)

@@ -7,6 +7,7 @@ sleep/events/cancellation/failure, logging, keyboard modifiers and budget accoun
 The native test checks boot ABI sizes, memory-map parsing, alignment, reserved
 exclusion, overlap/overflow errors, exhaustion and framebuffer bounds/stride.
 
+See [desktop validation](desktop-testing.md) for graphical tests.
 Run `make test-boot` to build and boot both `.img` and `.iso`. The Python harness
 uses QEMU serial sockets and QMP, not a simulated guest. Each test has a configurable
 `BOOT_TIMEOUT` (default 45 seconds) and retains serial/stderr logs in `build/`.
@@ -29,7 +30,7 @@ vector and panic diagnostic. All fault tests run on disposable VM images.
 
 Retained outputs: `build/boot-*.log`, `build/qemu-*.log`,
 `build/framebuffer-*.ppm`; `tools/ppm-to-png.py` can encode captures as PNG for
-inspection. `docs/implementation-report.md` records actual executed results and
+inspection. `docs/implementation-report-0.2.0.md` records actual executed results and
 release hashes. Failure logs must be kept, and any failing criterion means the
 release must not be declared validated until resolved or explicitly blocked.
 

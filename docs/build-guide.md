@@ -1,20 +1,18 @@
 # Build guide
 
-Test environment: Windows host, Debian 13.6 WSL2, Linux 6.18.58.1, GCC 14.2.0,
-GNU Make, GNU-EFI 3.0.18, QEMU 10.0.13 and OVMF 4 MiB firmware. The host reported
-16 CPU threads, approximately 11 GiB RAM and 891 GiB free in the Linux filesystem.
-`/dev/kvm` is accessible to user `wsl`. NASM, Clang and GDB were initially missing
-and installed. All guest storage used regular files. No Windows boot, WSL or
-virtualization settings were changed.
+Build from a Linux Git checkout. The reference toolchain uses Debian 13,
+GCC 14, GNU Make, GNU-EFI, QEMU and OVMF 4 MiB firmware. The [Windows launcher](../Launch-PyOS.bat)
+runs prebuilt images directly on Windows.
 
-Clone into the Linux filesystem, initialize the pinned submodule, then run:
+Run these commands from the repository root on Linux.
 
 ```sh
-make deps
+git submodule update --init runtime/micropython
+make deps  # optional package installation only
 make configure
 make build
 make image
-make test
+make test test-input test-graphics
 make test-boot
 python3 tests/boot/test_boot.py --all
 ```
@@ -43,7 +41,7 @@ profile invalidates object dependencies.
 `make debug` starts QEMU paused with a GDB stub on localhost port 1234:
 
 ```sh
-gdb dist/PyOS-0.1.0-x86_64.elf
+gdb dist/PyOS-0.2.0-x86_64.elf
 # target remote :1234
 # hbreak kernel_entry
 # continue
@@ -58,6 +56,35 @@ files are read-only. The ISO contains a real FAT EFI boot image with an El Torit
 entry. The raw image is GPT, with a 64 MiB FAT32 ESP starting at sector 2048.
 Neither image-generation script takes a physical device argument.
 
-`scripts/sync-to-wsl.ps1` updates the session's Linux checkout from the Windows
-mirror; it excludes Git metadata, upstream source and generated output. It is
-session-specific and is not required for a normal Linux checkout.
+## Desktop builds
+
+Use `make desktop` for both media, `make run-desktop` to build and open the
+graphical disk, or `python3 tools/run.py --iso` for the existing ISO.
+`python3 tools/run.py --text` boots the text console in a window and
+`python3 tools/run.py --serial` starts headless text. The five accepted
+`--resolution` values are 800x600, 1024x768, 1280x720, 1280x800 and 1920x1080.
+Selection happens before EFI boot services terminate.
+
+The build stages desktop code and the checked-in glyph atlas automatically.
+The pinned MicroPython revision is checked by configure. The Debian tool versions
+used for these binaries are in `dist/BUILD-INFO.txt`. Build from the Linux Git
+checkout with its submodule initialized. Use `make release` for the
+[full suite](desktop-testing.md). It rewrites current build metadata, evidence
+and image hashes. Keep historical release files separately before using distclean.
+
+## Windows release package
+
+The Windows launcher reads `VERSION` next to the batch file and looks for
+`dist/PyOS-<version>-x86_64.img`. It uses QEMU's bundled UEFI files with a
+separate writable copy of the firmware variables for each run. QEMU is installed
+separately and is excluded from the ZIP.
+
+After `make image`, run `python3 tools/package_windows.py` on Linux or
+`python tools/package_windows.py` on Windows. The packager checks the disk
+against `dist/SHA256SUMS` and includes the launcher, disk, notices, version
+and quick start instructions. Upload the resulting ZIP and its SHA-256 sidecar
+as GitHub Release assets if publishing a release. Keep `dist/` out of Git.
+
+To verify a downloaded package in PowerShell, compare the output of
+`Get-FileHash .\PyOS-0.2.0-Windows-x86_64.zip` with the published SHA-256 value.
+Extract the archive before opening `Launch-PyOS.bat`.

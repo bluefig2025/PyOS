@@ -6,7 +6,7 @@ annotated `v1.24.1` tag. Upstream is unmodified. The PyOS port lives separately 
 It is not the Unix port. See [MicroPython's porting guide](https://docs.micropython.org/en/latest/develop/porting.html)
 for upstream hook conventions; implementation is compiled against the pinned revision.
 
-Runtime startup establishes a 1 MiB bounded stack and a separately reserved 16 MiB
+Runtime startup establishes a 1 MiB bounded stack and a separately reserved 64 MiB
 GC heap. Collection uses upstream's x64 callee-save register and stack scanner,
 not merely a local stack pointer approximation. Runtime callback references for
 VFS read/stat/open are registered GC roots. The port supplies UART output and input,

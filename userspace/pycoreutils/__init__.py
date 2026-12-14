@@ -165,6 +165,8 @@ def python(argv, c):
             arity(argv, 1, 1)
             source, filename = c.fs.read(argv[0]), c.fs.path(argv[0])
         return execute(source, application_globals(c, filename), c)
+    if getattr(c.stdout, "graphical", False):
+        raise ValueError("Use PyTerminal for interactive Python or python -c for serial")
     c.stdout.write("MicroPython on PyOS; Ctrl-D returns to PyShell\n")
     namespace = application_globals(c, "<stdin>")
     while True:

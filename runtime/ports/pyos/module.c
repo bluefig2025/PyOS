@@ -189,7 +189,23 @@ static mp_obj_t mount(mp_obj_t read, mp_obj_t stat, mp_obj_t open) {
   return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(mount_obj, mount);
+extern uint64_t gc_count, gc_ms, gc_max;
+static mp_obj_t gc_stats(void) {
+  mp_obj_t a[] = {mp_obj_new_int_from_ull(gc_count),
+                  mp_obj_new_int_from_ull(gc_ms),
+                  mp_obj_new_int_from_ull(gc_max)};
+  return mp_obj_new_tuple(3, a);
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(gc_stats_obj, gc_stats);
+#include "pixels.h"
 static const mp_rom_map_elem_t globals[] = {
+    {MP_ROM_QSTR(MP_QSTR_gc_stats), MP_ROM_PTR(&gc_stats_obj)},
+    {MP_ROM_QSTR(MP_QSTR_pixels), MP_ROM_PTR(&pixels_obj)},
+    {MP_ROM_QSTR(MP_QSTR_mask), MP_ROM_PTR(&mask_obj)},
+    {MP_ROM_QSTR(MP_QSTR_present), MP_ROM_PTR(&present_obj)},
+    {MP_ROM_QSTR(MP_QSTR_input_byte), MP_ROM_PTR(&input_byte_obj)},
+    {MP_ROM_QSTR(MP_QSTR_input_info), MP_ROM_PTR(&input_info_obj)},
+
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_pyhal)},
     {MP_ROM_QSTR(MP_QSTR_VERSION), MP_ROM_PTR(&version_obj)},
     {MP_ROM_QSTR(MP_QSTR_BUILD_TYPE), MP_ROM_PTR(&build_type_obj)},

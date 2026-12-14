@@ -38,3 +38,13 @@ not confer process isolation or restricted access.
 `shutdown` uses Q35's PM1 control and must actually stop QEMU or report failure.
 `reboot` writes the Q35 reset-control register; with the launcher's `-no-reboot`,
 QEMU exits. Neither command reports fabricated success.
+
+## Desktop commands
+
+`startdesktop` starts graphical ownership and `logout` returns to text.
+`desktop-info` reports the active display, cursor, input counters, surfaces,
+frame timings, garbage collections, window geometry and focus. The commands
+`pyterminal pyfiles pyedit pytop pysettings pycalculator about` open the
+corresponding [applications](graphical-applications.md). During desktop operation
+the serial command reader polls up to 128 bytes per pass, accepts a 1,024-character
+line and dispatches synchronously. Use a terminal window for interactive input.

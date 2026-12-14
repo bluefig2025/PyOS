@@ -46,12 +46,15 @@ def main():
         shutil.copy2(build / "BOOTX64.EFI", tree / "EFI/BOOT/BOOTX64.EFI")
         shutil.copy2(dist / (base + ".elf"), tree / "kernel.elf")
         shutil.copytree(dist / "licenses", tree / "licenses")
-        run("xorriso", "-as", "mkisofs", "-V", "PYOS_010", "-e", "efi.img", "-no-emul-boot", "-o", dist / (base + ".iso"), tree)
+        run("xorriso", "-as", "mkisofs", "-V", "PYOS_" + version.replace(".", ""), "-e", "efi.img", "-no-emul-boot", "-o", dist / (base + ".iso"), tree)
     revision = subprocess.check_output(["git", "-C", str(ROOT / "runtime/micropython"), "rev-parse", "HEAD"], text=True).strip()
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=ROOT).returncode:
+        commit += " (modified)"
     compiler = subprocess.check_output(["gcc", "--version"], text=True).splitlines()[0]
     tools = subprocess.check_output(["dpkg-query", "-W", "gcc", "gnu-efi", "qemu-system-x86", "ovmf", "xorriso", "dosfstools", "mtools"], text=True)
     config = (build / "version.h").read_text()
-    (dist / "BUILD-INFO.txt").write_text("PyOS " + version + "\nHost: " + platform.platform() + "\nCompiler: " + compiler + "\nMicroPython: " + revision + "\nFlags: freestanding, no PIE/red zone/SIMD, symbols enabled\n" + config + "\nBuild packages:\n" + tools)
+    (dist / "BUILD-INFO.txt").write_text("PyOS " + version + "\nSource: " + commit + "\nHost: " + platform.platform() + "\nCompiler: " + compiler + "\nMicroPython: " + revision + "\nFlags: freestanding, no PIE/red zone/SIMD, symbols enabled\n" + config + "\nBuild packages:\n" + tools)
     notes = ROOT / "docs/release-notes.md"
     if notes.exists():
         shutil.copy2(notes, dist / "RELEASE-NOTES.md")

@@ -8,10 +8,10 @@
   map has 256 region slots. The boot map buffer is 128 KiB.
 - Supervisor-only broad RWX identity mapping, no guard/null protection, separate
   process address spaces, ring 3, syscalls or security sandbox. All Python shares
-  privilege and a 16 MiB GC heap. No native extension loader.
+  privilege and a 64 MiB GC heap. No native extension loader.
 - Cooperative generator tasks run at safe polling points. A non-yielding Python
   program can block all Python services. IRQs still update ticks/queue input;
-  keyboard ring overflow drops new bytes. There is no APIC or SMP initialization.
+  input ring overflow drops new bytes. There is no APIC or SMP initialization.
 - PIT-derived milliseconds have 10 ms resolution and divisor drift. No wall-clock,
   RTC calibration or persistent time. Python floats and true division are disabled.
 - RAM VFS stores text, not binary streams; no persistence, block drivers, POSIX
@@ -23,11 +23,33 @@
 - The shell has no pipelines, redirection, globbing, jobs, POSIX scripts, command
   substitution or assignment syntax. Interactive REPL block support is basic.
 - Native diagnostics, imports' ordinary print and traceback output are serial
-  only. Kernel logs, shell/application output and console API mirror to GOP.
+  only. In text mode PyShell also writes to GOP. During a graphical session PyCompositor owns GOP.
 - Reset/poweroff are Q35 register mechanisms, not general ACPI discovery. Other
   platforms may reject shutdown; reset failure panics rather than claiming success.
-- No persistent storage, package manager, network stack, graphical desktop,
-  compositor, mouse, audio, restricted userspace or Linux binary compatibility.
+- No persistent storage, package manager, network stack, audio, restricted userspace or Linux binary compatibility.
 
 These are explicit development-release boundaries. Future roadmap entries are
 not implemented features. See the final report for the tested acceptance scope.
+
+## Desktop boundaries and observed issues
+
+- The 64 MiB GC heap includes surface buffers, documents and Python objects.
+  Eight windows is the registry limit. Many large windows, large documents or
+  undo histories can exhaust the heap earlier. There is no swap.
+- Direct 32-bit software rendering with opaque windows, boot-time mode selection,
+  fixed sizes for controls, printable ASCII font masks and no general alpha layers.
+  Sustained frame rates depend on VM load. Individual timings have 10 ms granularity.
+- The mouse uses three buttons without wheel negotiation. Input bursts can be
+  lost before PyOS sees them. A single QMP batch of 24 key pairs delivered only
+  eight in a diagnostic run. The paced six-pair batches in the stress test passed.
+- The terminal uses PyShell with bounded scrollback, without a PTY or full ANSI
+  emulation. Ctrl+C clears pending input. Long synchronous code can stall all windows.
+  Use PyTerminal or text mode for interactive Python. Avoid blocking interactive
+  commands on the desktop diagnostic serial channel.
+- PyEdit provides plain text with bounded undo, no highlighting and no file
+  conflict detection between windows. PyFiles requires Refresh for external
+  changes. Clipboard contents are session-local. The panel displays uptime.
+  PyTop has no CPU utilization accounting.
+- All applications can import privileged interfaces. Guest loss of data,
+  hangs or crashes remain possible. A short QEMU soak cannot establish long-term
+  stability or physical hardware compatibility.

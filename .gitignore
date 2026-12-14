@@ -3,3 +3,23 @@
 __pycache__/
 *.pyc
 /runtime/ports/pyos/build/
+
+# Local VM media and diagnostic output
+*.img
+*.iso
+*.elf
+*.qcow2
+*.fd
+*.log
+*.ppm
+
+# Local tooling and OS metadata
+.venv/
+.pytest_cache/
+.env
+.env.local
+.vs/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

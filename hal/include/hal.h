@@ -16,5 +16,8 @@ void panic(const char *) __attribute__((noreturn));
 void hardware_init(void);
 uint64_t alloc_pages(size_t);
 int keyboard_read(void);
+int input_read(void);
+unsigned input_depth(void);
+extern int mouse_ready;
 uint64_t keyboard_dropped(void);
 void runtime_start(void) __attribute__((noreturn));

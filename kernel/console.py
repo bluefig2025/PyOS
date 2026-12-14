@@ -6,6 +6,7 @@ from drivers.framebuffer import Framebuffer
 class Console:
     def __init__(self, scheduler):
         self.framebuffer = Framebuffer()
+        self.graphical = False
         self.keyboard = Keyboard()
         self.scheduler = scheduler
         self.escape = ""
@@ -13,11 +14,13 @@ class Console:
 
     def write(self, text):
         print(text, end="")
-        self.framebuffer.write(text)
+        if not self.graphical:
+            self.framebuffer.write(text)
 
     def clear(self):
         print("\x1b[2J\x1b[H", end="")
-        self.framebuffer.clear()
+        if not self.graphical:
+            self.framebuffer.clear()
 
     def key(self):
         while True:

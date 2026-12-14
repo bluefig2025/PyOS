@@ -21,7 +21,7 @@ not provide guard pages or per-process protection. RAM above 4 GiB is not
 allocatable. The mapping is deliberately limited to the initial QEMU target.
 
 Native kernel storage uses reserved static data and the physical allocator. The
-MicroPython GC manages objects exclusively inside the preallocated 16 MiB heap.
+MicroPython GC manages objects exclusively inside the preallocated 64 MiB heap.
 Physical availability does not decrease per Python object; `gc.mem_alloc()` and
 `gc.mem_free()` describe the runtime heap. `/proc/meminfo` and `free` report both
 domains. `PhysicalTotal` sums loader, boot-service, runtime-service, conventional and ACPI RAM from

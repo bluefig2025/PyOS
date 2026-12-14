@@ -17,7 +17,13 @@ by the following flat built-in API in this initial port:
 | `interrupt_mask(enabled)` | STI or CLI; unsafe for ordinary application use |
 | `idle()` | HLT until the next enabled interrupt |
 | `serial_read()` | Nonblocking UART byte or -1 |
-| `keyboard_read()` | One queued Set 1 byte or -1 |
+| `keyboard_read()` | Next Set 1 byte or -1, skipping mouse data |
+| `input_byte()` | Tagged controller byte or -1. Bit 8 marks auxiliary data |
+| `input_info()` | Ring depth, lost bytes, mouse readiness and text boot flag |
+| `gc_stats()` | Collection count, total and maximum PIT milliseconds |
+| `pixels(dst,stride,x,y,w,h,color)` | Fill checked 32-bit buffer region. Substitute source buffer, pitch, sx and sy for color to blit |
+| `mask(dst,stride,x,y,w,h,mask,pitch,sx,sy,rgb)` | Blend a clipped 8-bit coverage map into the destination |
+| `present(back,x,y,w,h)` | Copy a backbuffer region with GOP stride and channel conversion |
 | `framebuffer()` | Actual width, height, stride, GOP pixel format; width zero when unavailable |
 | `fill(x,y,w,h,rgb)` | Bounded 32-bit rectangle fill; handles RGB/BGR conversion |
 | `glyph(x,y,rows,fg,bg)` | Bounded 8x16 glyph from eight bitmap bytes |
@@ -33,6 +39,7 @@ at compile time to x86_64. CPUID fields are raw bits rather than invented featur
 labels. `keyboard_read` atomically consumes the native IRQ ring with IRQ masking.
 
 Native output remains available even without GOP. Python `Console.write` mirrors
-serial and framebuffer; application and REPL `print` route through it. Imports'
+serial and framebuffer while in text mode. In graphics mode the console uses serial only.
+Shell application and REPL `print` route through it. Imports'
 ordinary built-in `print` and native traceback printing currently use serial only.
 Native panic diagnostics report vector/error/RIP/CR2 without requiring Python.
