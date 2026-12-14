@@ -6,10 +6,10 @@ with the requested window. In a session they open an additional window.
 | Command | Operation |
 |---|---|
 | `pyterminal` | Execute PyShell commands, RAM and persistent scripts and interactive MicroPython. Up/Down recalls commands, Page Up/Down scrolls, Ctrl+L clears and Ctrl+D leaves the REPL. |
-| `pyfiles` | Browse from `/`. Double-click to enter a directory or edit a file. Back, Next, Up and Refresh update the listing. Select a row for Open, Rename, Copy, Move, Delete or Info. |
-| `pyedit` | Create, open, edit and save plain text. Ctrl+N/O/S and Ctrl+Shift+S invoke New, Open, Save and Save As. Enter accepts paths. File, Edit and Help expose menus or help. |
+| `pyfiles` | Browse from `/` or use Places to jump to Home, Root, Temporary, Volumes, Devices or System. Double-click to enter a directory or edit a file. Back, Next, Up and Refresh update the listing. Select a row for Open, Rename, Copy, Move, Delete or Info. |
+| `pyedit` | Create, open, edit and save plain text with line numbers. Ctrl+N/O/S and Ctrl+Shift+S invoke New, Open, Save and Save As. Enter accepts paths. File, Edit and Help expose menus or help. |
 | `pytop` | Inspect physical, native and GC allocation, graphics payload, windows, frame counts and drops. Up/Down scrolls the list of cooperative tasks. Refresh is roughly once per second. CPU utilization is unavailable. |
-| `pysettings` | Select wallpaper, solid color, application theme, pointer speed and color, terminal palette and panel uptime. The display line reports the boot mode. |
+| `pysettings` | Select wallpaper, solid color, application theme, pointer speed and color, terminal palette and calendar uptime. The display line reports the boot mode. |
 | `pycalculator` | Use buttons or type decimal arithmetic and Enter. C clears and Backspace removes a character. The parser applies precedence and truncates products and quotients toward zero to six places. No eval, parentheses or exponent syntax. |
 | `pydisk` | Select controllers’ disks and partitions, inspect layout, driver and capacity, refresh, mount read-only or unmount. Open from PyFiles with Disks. |
 | `about` | View PyOS version and build profile, CPU vendor, architecture, runtime, available physical RAM, display geometry and credits. |

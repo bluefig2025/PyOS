@@ -1,5 +1,16 @@
 # Graphics performance and stability
 
+## 0.3.1 compositor
+
+The [desktop update](desktop-update-0.3.1.md) covers the current workload.
+At 1024×768 the guest presented 160 frames in 3,280 ms of motion during
+the 200-event drag test, or **48.78 FPS**. The minimum presentation interval
+is 16 ms with a 10 ms PIT tick. A desktop with no windows or menus open
+used 6,574,352 bytes of surface payloads. These measurements exclude host
+display latency. The previous measurements below describe the older renderer.
+
+## Historical 0.2.0 environment
+
 Measured on the clean 0.2.0 development build with QEMU 10.0.13, Q35, OVMF,
 KVM, one virtual CPU and 512 MiB RAM on Debian 13.6 in WSL2. The guest reported
 1024×768 BGR, stride 1024. This experiment used QMP relative motion and a

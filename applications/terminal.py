@@ -109,7 +109,7 @@ class Terminal(Window):
 
     def paint(self, s, t):
         fg, bg, prompt = (
-            (0xDCE7FB, 0x101827, 0x6AEDC9),
+            (0xDCE5FF, 0x0E1422, 0x75E8CC),
             (0xB7FFAD, 0x08211B, 0x7ADAC9),
             (0x112040, 0xEEF4FC, 0x006979),
         )[self.desktop.settings[5]]
@@ -124,7 +124,10 @@ class Terminal(Window):
         end = len(out) - self.offset
         y = 49
         for line in out[max(0, end - rows + 1) : end]:
-            s.text(14, y, line, fg, mono)
+            mark = line.find("$ ") + 2 if line.startswith("pyos:") and "$ " in line else 0
+            if mark:
+                s.text(14, y, line[:mark], prompt, mono)
+            s.text(14 + mark * 8, y, line[mark:], fg, mono)
             y += 19
         p = self.prompt()
         start = max(0, len(p) + self.line.pos - cols + 1)

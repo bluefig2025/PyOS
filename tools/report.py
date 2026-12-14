@@ -29,6 +29,7 @@ def main():
     run("debug.log", "python3", "tests/integration/test_debug.py")
     run("modes.log", "python3", "tests/desktop/modes.py")
     run("interaction.log", "python3", "tests/desktop/interactive.py", "--screenshots")
+    run("workspaces.log", "python3", "tests/desktop/workspaces.py", "--screenshots")
     run("storage.log", "python3", "tests/storage/guest_storage.py")
     run("persistence.log", "python3", "tests/storage/persistence.py")
     run("stress.log", "python3", "tests/desktop/stress.py")

@@ -1,14 +1,23 @@
-# PyOS 0.3.0 · Hardware and Unix Foundation
+# PyOS 0.3.1 · PyDesktop
 
-This release adds persistent home directories to the independent x86-64 UEFI desktop. The boot image stays read-only. Use QEMU Q35 with one CPU and 512 MiB of memory.
+PyDesktop gains four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with one CPU and 512 MiB of memory.
 
 ## First launch
 
 Extract the complete Windows release ZIP. Install QEMU with SDL and EDK2. Run `.\Launch-PyOS.bat --create-data` once in PowerShell to create `data\home.img`. Later launches reuse it. On Debian run `python3 tools/data_disk.py` once and `python3 tools/run.py --data-disk data/home.img` to boot. With no data disk the desktop and shell use RAM.
 
-Save documents under `/home/user`. Verify the mount with `mount` and use `shutdown` or System → Shut down before closing the VM. Back up the data image while the VM is off. Never share a writable image between VMs.
+Save documents under `/home/user`. Verify the mount with `mount` and use `shutdown` or the power menu → Shut down before closing the VM. Back up the data image while the VM is off. Never share a writable image between VMs.
 
-## Changes
+## Desktop changes
+
+- Click PyOS or press Super to search. Select a workspace by number or use Ctrl+Alt+Left or Right. Hold Shift to bring the active window along.
+- Use Alt+Left or Right to tile a window, Alt+Up to maximize and Alt+Down to restore or minimize. Double-click a title bar to toggle maximization.
+- Click the date to open the calendar. The gear opens PySettings. Choose Flow for the new wallpaper. Existing saved choices keep their meaning.
+- PyFiles gains a Places sidebar. PyEdit shows line numbers. PyTerminal colors command prompts in scrollback.
+- The CPU compositor adds antialiased corners, soft shadows and icons with transparency. It skips covered layers when a changed rectangle fits within a window. Applications still use the native PyGUI API. This release has no X11 protocol or GPU acceleration.
+- Choose a wider display at boot with `.\Launch-PyOS.bat --resolution 1280x800`. The default stays 1024×768.
+
+## Storage and hardware from 0.3.0
 
 - PyDriver records ownership and probe failures. PyACPI and PyPCI discover firmware tables, PCI functions and bridges. Q35 can use IOAPIC and AHCI MSI.
 - VirtIO Block and SATA AHCI transfer sectors via DMA. PyBlock supports read-only disks, a small write-through cache, flush and bounded partition devices.

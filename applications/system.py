@@ -148,13 +148,13 @@ class Monitor(Window):
 
 class Settings(Window):
     options = (
-        ("Wallpaper", ("Twilight", "Aurora", "Solid")),
+        ("Wallpaper", ("Twilight", "Aurora", "Solid", "Flow")),
         ("Solid background", ("Ocean", "Pine", "Plum")),
         ("Application theme", ("Light", "Dark")),
         ("Pointer speed", ("1x", "2x", "3x")),
         ("Pointer color", ("White", "Gold")),
         ("Terminal palette", ("Midnight", "Mint", "Paper")),
-        ("Panel uptime", ("Hidden", "Visible")),
+        ("Calendar uptime", ("Hidden", "Visible")),
     )
 
     def __init__(self, d, spec):
@@ -226,7 +226,7 @@ class About(Window):
     def paint(self, s, t):
         icon(s, 6, 26, 65)
         s.text(84, 59, "PyOS " + pyhal.VERSION, t.ink, heading)
-        s.text(85, 88, "Hardware and Unix Foundation", t.accent, bold)
+        s.text(85, 88, "PyDesktop   /   Workspace update", t.accent, bold)
         s.text(26, 130, "PyOS is an independent, bare-metal, Python-first operating system.", t.ink)
         runtime = "MicroPython %d.%d.%d" % sys.implementation.version[:3]
         entries = (

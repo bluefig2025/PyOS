@@ -30,7 +30,7 @@ def run(path, stage):
                     + "'))\""
                 ).splitlines()[1]
             )
-            g.click(x + 90, y + 140 + 30 * idx, 2)
+            g.click(x + 232, y + 140 + 30 * idx, 2)
         g.window("pyedit")
         g.check("a.area.text==c.fs.read('/home/user/persist.py')")
         g.close()
@@ -45,7 +45,7 @@ def run(path, stage):
             g.cmd("pysettings")
             x, y, w, h = g.window("pysettings")
             g.click(x + 490, y + 201)
-            g.click(x + 398, y + 116)
+            g.click(x + 355, y + 116)
             g.check("d.settings[0]==1 and d.settings[2]==1")
             g.move(940, 632)
             shot(g, "persistence-boot1")

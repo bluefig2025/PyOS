@@ -71,3 +71,19 @@ class Graphics(unittest.TestCase):
         for expr in ("1/0", "2*", "x", "1.1.2", "0.1234567", "1**2", ""):
             with self.assertRaises(ValueError):
                 calculate(expr)
+
+
+class Calendar(unittest.TestCase):
+    def test_firmware_dates(self):
+        import runpy
+        from pathlib import Path
+
+        clock = runpy.run_path(str(Path(__file__).resolve().parents[2] / "desktop" / "clock.py"))
+        current = clock["current"]
+        self.assertEqual(current((2026, 12, 31, 23, 59, 58), 2), (2027, 1, 1, 0, 0))
+        self.assertEqual(current((2000, 2, 28, 23, 59, 59), 1), (2000, 2, 29, 0, 0))
+        self.assertEqual(current((2100, 2, 28, 23, 59, 59), 1), (2100, 3, 1, 0, 0))
+        self.assertEqual(current((2026, 10, 31, 0, 0, 0), 31 * 86400), (2026, 12, 1, 0, 0))
+        self.assertEqual(clock["weekday"](2026, 12, 14), 0)
+        self.assertIsNone(current((2026, 2, 29, 0, 0, 0), 0))
+        self.assertIsNone(current(None, 0))

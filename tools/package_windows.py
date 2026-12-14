@@ -68,8 +68,9 @@ def main():
                 "3. Click PyOS to open apps. Press Ctrl+Alt+G to release the mouse.\r\n"
                 "4. Run Launch-PyOS.bat --create-data once to create data\\home.img.\r\n"
                 "   Future launches reuse it for /home. Never edit the disk under dist.\r\n"
-                "5. Use System > Shut down to flush changes. Other RAM files are lost.\r\n\r\n"
+                "5. Use the power menu > Shut down to flush changes. Other RAM files are lost.\r\n\r\n"
                 "For software emulation, run Launch-PyOS.bat --tcg in Command Prompt.\r\n"
+                "For wide mode, run Launch-PyOS.bat --resolution 1280x800.\r\n"
                 "The disk image and its license notices are under dist.\r\n"
             ),
         )

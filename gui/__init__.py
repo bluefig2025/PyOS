@@ -5,10 +5,11 @@ from graphics import inside, clip, regular, bold, mono
 
 class Theme:
     def __init__(self, dark):
+        self.focus = 0x8195D7 if dark else 0xCAD6F9
         self.bg, self.panel, self.ink, self.muted, self.border, self.select, self.accent = (
-            (0x182336, 0x232F47, 0xF1F6FF, 0xADBFD9, 0x3B4B65, 0x264E69, 0x72E6D4)
+            (0x171C2C, 0x252D41, 0xF3F6FF, 0xB1BBD4, 0x3E4861, 0x344879, 0x91BBFF)
             if dark
-            else (0xF7F9FD, 0xE7EDF6, 0x16233C, 0x51627B, 0xCAD5E4, 0xC7E5FF, 0x006E81)
+            else (0xFCFDFF, 0xEDF1F9, 0x131D35, 0x53617F, 0xD5DEEF, 0xDAE7FF, 0x315DC8)
         )
 
 
@@ -135,28 +136,14 @@ class Button(Label):
 
     def paint(self, s, t):
         x, y, w, h = self.rect
-        s.round(
-            x,
-            y,
-            w,
-            h,
-            (
-                t.border
-                if self.pressed
-                else t.select if self.selected else t.border if self.hover else t.panel
-            ),
-            5,
+        bg = (
+            (0x3050C4 if self.pressed else 0x4264DD)
+            if self.selected
+            else (t.select if self.hover else t.border if self.pressed else t.panel)
         )
-        if self.focus or self.selected:
-            s.rect(x + 5, y + h - 2, w - 10, 2, t.accent)
-        s.text(
-            x + w // 2,
-            y + (h - 18) // 2,
-            self.text,
-            t.ink if self.enabled else t.muted,
-            regular,
-            "center",
-        )
+        s.layer(x, y, w, h, bg, 9, 255, 0, t.accent if self.focus else None)
+        ink = 0xFFFFFF if self.selected else t.ink if self.enabled else t.muted
+        s.text(x + w // 2, y + (h - 18) // 2, self.text, ink, regular, "center")
 
     def event(self, e):
         if e.kind == "CLICK" or (e.kind == "KEY_DOWN" and e.key == "ENTER" and self.focus):
@@ -374,9 +361,8 @@ class Dialog(Panel):
     def show(self, s, t):
         x, y = (s.w - 386) // 2, (s.h - 138) // 2
         self.rect = x, y, 386, 138
-        s.rect(x + 4, y + 5, 386, 138, t.border)
-        s.rect(x, y, 386, 138, t.panel)
-        s.outline(x, y, 386, 138, t.accent)
+        s.layer(0, 38, s.w, s.h - 38, 0x080E21, 0, 95)
+        s.layer(x, y, 386, 138, t.panel, 15, 255, 16, t.focus)
         s.text(x + 16, y + 13, self.title[:46], t.ink, bold, limit=356)
         if self.field:
             self.field.rect = x + 16, y + 45, 354, 32
@@ -384,8 +370,10 @@ class Dialog(Panel):
         elif len(self.title) > 46:
             s.text(x + 16, y + 46, self.title[46:], t.ink, limit=354)
         for offset, caption in ((196, "Cancel"), (286, "OK")):
-            s.round(x + offset, y + 93, 82, 31, t.select if offset == 286 else t.bg)
-            s.text(x + offset + 41, y + 99, caption, t.ink, bold, "center")
+            s.round(x + offset, y + 93, 82, 31, 0x4264DD if offset == 286 else t.bg, 9)
+            s.text(
+                x + offset + 41, y + 99, caption, 0xFFFFFF if offset == 286 else t.ink, bold, "center"
+            )
 
 
 class MessageBox(Dialog):

@@ -1,6 +1,6 @@
 from gui import TextArea, Menu, MenuBar, ListView, Scrollbar
 from gui.window import Window
-from graphics import bold, mono, inside
+from graphics import bold, mono, inside, regular
 from kernel.vfs import normalize
 
 
@@ -105,10 +105,15 @@ class Editor(Window):
         self.actions.append(self.bar)
         self.bar.draw(s, t)
         self.button(s.w - 88, 42, 79, "Save", lambda: self.action("Save"), selected=True)
-        self.area.rect = (12, 80, s.w - 24, s.h - 123)
+        self.area.rect = (62, 80, s.w - 74, s.h - 123)
         self.area.draw(s, t)
         s.rect(1, s.h - 37, s.w - 2, 36, t.panel)
         row = self.area.text.count("\n", 0, self.area.pos) + 1
+        s.rect(53, 80, 1, self.area.rect[3], t.panel)
+        lines = self.area.text.count("\n") + 1
+        for i in range(min(lines - self.area.top, (self.area.rect[3] - 8) // 19)):
+            n = self.area.top + i + 1
+            s.text(44, 85 + i * 19, str(n), t.accent if n == row else t.muted, mono, "right")
         col = self.area.pos - self.area.text.rfind("\n", 0, self.area.pos)
         s.text(
             16,
@@ -261,22 +266,50 @@ class Files(Window):
                 enabled=enable,
             )
         self.button(510, 50, 88, "Disks", lambda: self.desktop.launch("pydisk"))
-        s.text(18, 93, self.path, t.accent, bold, limit=s.w - 36)
-        s.rect(12, 122, s.w - 24, 1, t.border)
+        from graphics import icons
+
+        s.round(12, 90, s.w - 24, 30, t.panel, 9)
+        s.text(24, 96, self.path, t.accent, bold, limit=s.w - 48)
         self.rows = (s.h - 211) // 30
-        rows = []
-        for name in self.names[self.offset : self.offset + self.rows]:
-            path = normalize(name, self.path)
-            rows.append(
-                ("DIR    " if self.fs.exists(path) and self.fs.node(path).directory else "FILE   ")
-                + name
+        entries = self.names[self.offset : self.offset + self.rows]
+        # Keep the location list separate from the scrollable directory.
+        side = 154
+        s.round(12, 127, side - 14, self.rows * 30, t.panel, 10)
+        s.text(26, 140, "Places", t.muted, bold)
+        for j, (label, dest) in enumerate(
+            (
+                ("Home", "/home/user"),
+                ("Root", "/"),
+                ("Temporary", "/tmp"),
+                ("Volumes", "/mnt"),
+                ("Devices", "/dev"),
+                ("System", "/sys"),
             )
-        view = ListView((12, 126, s.w - 42, self.rows * 30), rows, self.select)
+        ):
+            yy = 167 + j * 35
+            if yy + 30 > s.h - 86:
+                break
+            self.button(
+                18, yy, side - 26, label, lambda dest=dest: self.go(dest), selected=self.path == dest
+            )
+        view = ListView((side + 6, 126, s.w - side - 36, self.rows * 30), entries, self.select)
         view.index = self.index - self.offset
         self.actions.append(view)
-        view.draw(s, t)
-        if not rows:
-            s.text(20, 140, "Empty directory", t.muted)
+        for j, name in enumerate(entries):
+            path = normalize(name, self.path)
+            isdir = self.fs.exists(path) and self.fs.node(path).directory
+            y = 126 + j * 30
+            if j == view.index:
+                s.round(side + 6, y, s.w - side - 36, 30, t.select, 8)
+            if name.endswith(".py") and not isdir:
+                s.sprite(side + 14, y + 5, 20, icons.small[2])
+            else:
+                s.sprite(side + 15, y + 6, 18, icons.symbols["folder" if isdir else "file"])
+            s.text(side + 43, y + 6, name, t.ink, limit=s.w - side - 186)
+            kind = "Folder" if isdir else "Python" if name.endswith(".py") else "File"
+            s.text(s.w - 50, y + 6, kind, t.muted, regular, "right")
+        if not entries:
+            s.text(side + 22, 140, "Empty folder", t.muted)
         if self.rows < len(self.names):
             bar = Scrollbar(
                 (s.w - 24, 126, 10, self.rows * 30),

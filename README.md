@@ -1,14 +1,14 @@
-# PyOS 0.3.0 · Hardware and Unix Foundation
+# PyOS 0.3.1 · PyDesktop
 
-PyOS is an independent x86-64 UEFI operating system. PyKernel runs MicroPython on bare metal and draws the desktop into the firmware framebuffer. Python drivers now discover PCI devices, issue VirtIO and AHCI DMA requests and store files in a FAT32 home directory.
+PyOS is an independent x86-64 UEFI operating system. PyKernel runs MicroPython on bare metal and draws the desktop into the firmware framebuffer. Its native window manager supports four workspaces, tiling and a searchable launcher. Python drivers discover PCI devices, issue VirtIO and AHCI DMA requests and store files in a FAT32 home directory.
 
-![PyDisk inspecting a mounted data partition](docs/screenshots/desktop-disk.png)
+![PyDesktop launcher and dock](docs/screenshots/desktop-launcher.png)
 
-[Start using persistent storage](docs/persistent-storage-guide.md) · [Desktop guide](docs/desktop-guide.md) · [Guest gallery](docs/screenshots/README.md) · [Implementation report](docs/implementation-report-0.3.0.md) · [Limitations](docs/known-limitations.md)
+[Start using persistent storage](docs/persistent-storage-guide.md) · [Desktop guide](docs/desktop-guide.md) · [Guest gallery](docs/screenshots/README.md) · [Desktop update](docs/desktop-update-0.3.1.md) · [Limitations](docs/known-limitations.md)
 
 ## Windows
 
-Install [QEMU for Windows](https://www.qemu.org/download/#windows) with the x86-64 emulator, SDL and EDK2 files. Extract the **entire** `PyOS-0.3.0-Windows-x86_64.zip` package. A Git checkout or automatic GitHub source ZIP needs separately built images under `dist`.
+Install [QEMU for Windows](https://www.qemu.org/download/#windows) with the x86-64 emulator, SDL and EDK2 files. Extract the **entire** `PyOS-0.3.1-Windows-x86_64.zip` package. A Git checkout or automatic GitHub source ZIP needs separately built images under `dist`.
 
 Double-click [Launch-PyOS.bat](Launch-PyOS.bat) for a RAM session or run the following once from PowerShell in the extracted folder to create a persistent disk and boot.
 
@@ -16,12 +16,18 @@ Double-click [Launch-PyOS.bat](Launch-PyOS.bat) for a RAM session or run the fol
 .\Launch-PyOS.bat --create-data
 ```
 
-The launcher reuses `data\home.img` on later launches. It runs natively on Windows, tries WHPX then TCG, and keeps the system image read-only. Use `--tcg` for software emulation or `--no-data` for a temporary session. Press Ctrl+Alt+G to release input. Choose **System → Shut down** to flush storage. Leave the console open until QEMU exits.
+The launcher reuses `data\home.img` on later launches. It runs natively on Windows, tries WHPX then TCG, and keeps the system image read-only. Use `--tcg` for software emulation or `--no-data` for a temporary session. Press Ctrl+Alt+G to release input. Choose **Power → Shut down** to flush storage. Leave the console open until QEMU exits.
+
+For a wider desktop, run `.\Launch-PyOS.bat --resolution 1280x800`. The default is 1024×768. Saved themes and wallpapers carry over. To see the new wallpaper, click the gear and choose **Flow**.
 
 ## Try the desktop
 
+Click **PyOS** or press **Super** to search for an app. Use **Alt+Left** and **Alt+Right** to tile two windows. Click a number on the panel to change workspaces. See the [desktop guide](docs/desktop-guide.md) for the full controls.
+
+![PyEdit and PyTerminal side by side](docs/screenshots/desktop-workspaces.png)
+
 1. Open PyEdit, type `print(6*7)` and press Ctrl+S. Append `demo.py` to `/home/user/`.
-2. Open PyFiles, browse to `home/user` and open the script. The Disks button opens PyDisk.
+2. Open PyFiles, click Home and open the script. The Disks button opens PyDisk.
 3. Run `mount` in PyTerminal. Look for `/home fat32 rw`, then run `python /home/user/demo.py`.
 4. Change the wallpaper in PySettings. Shut down, relaunch with the same disk and run the script again.
 
@@ -47,7 +53,7 @@ IDLE_SECONDS=60 make release
 (cd dist && sha256sum -c SHA256SUMS && sha256sum -c SCREENSHOTS.sha256)
 ```
 
-See [building and packaging](docs/build-guide.md), [storage tests](docs/storage-testing.md) and [desktop tests](docs/desktop-testing.md). Ordinary builds use the pinned runtime and checked-in font masks. Fresh GPT identifiers and FAT timestamps change checksums between builds.
+See [building and packaging](docs/build-guide.md), [storage tests](docs/storage-testing.md) and [desktop tests](docs/desktop-testing.md). Ordinary builds use the pinned runtime and checked-in font masks and icons. Fresh GPT identifiers and FAT timestamps change checksums between builds.
 
 ## Inside PyOS
 

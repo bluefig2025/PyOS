@@ -187,6 +187,16 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   uefi_call_wrapper(root->Close, 1, root);
   boot_info *b = (void *)pages(bs, 1);
   b->magic = BOOT_MAGIC;
+  EFI_TIME now;
+  b->year = 0;
+  if (!EFI_ERROR(uefi_call_wrapper(st->RuntimeServices->GetTime, 2, &now, NULL))) {
+    b->year = now.Year;
+    b->month = now.Month;
+    b->day = now.Day;
+    b->hour = now.Hour;
+    b->minute = now.Minute;
+    b->second = now.Second;
+  }
   EFI_GUID acpi2 = ACPI_20_TABLE_GUID, acpi1 = ACPI_TABLE_GUID;
   for (UINTN i = 0; i < st->NumberOfTableEntries; i++) {
     EFI_CONFIGURATION_TABLE *entry = &st->ConfigurationTable[i];

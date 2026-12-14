@@ -53,6 +53,7 @@ test-desktop-boot: image
 	python3 tests/desktop/modes.py
 test-desktop screenshots: image
 	python3 tests/desktop/interactive.py --screenshots
+	python3 tests/desktop/workspaces.py --screenshots
 test-stress: image
 	python3 tests/desktop/stress.py
 release: image

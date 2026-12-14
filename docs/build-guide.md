@@ -44,7 +44,7 @@ profile invalidates object dependencies.
 `make debug` starts QEMU paused with a GDB stub on localhost port 1234:
 
 ```sh
-gdb dist/PyOS-0.3.0-x86_64.elf
+gdb dist/PyOS-0.3.1-x86_64.elf
 # target remote :1234
 # hbreak kernel_entry
 # continue
@@ -70,9 +70,9 @@ graphical disk, or `python3 tools/run.py --iso` for the existing ISO.
 `python3 tools/run.py --text` boots the text console in a window and
 `python3 tools/run.py --serial` starts headless text. The five accepted
 `--resolution` values are 800x600, 1024x768, 1280x720, 1280x800 and 1920x1080.
-Selection happens before EFI boot services terminate.
+The Windows launcher accepts the same choices after `--resolution`. Selection happens before EFI boot services terminate.
 
-The build stages desktop code and the checked-in glyph atlas automatically.
+The build stages desktop code and the checked-in glyph and icon atlases automatically.
 The pinned MicroPython revision is checked by configure. The Debian tool versions
 used for these binaries are in `dist/BUILD-INFO.txt`. Build from the Linux Git
 checkout with its submodule initialized. The Windows checkout has its own Git history and the same upstream pin. Use `make release` for the [full suite](desktop-testing.md).

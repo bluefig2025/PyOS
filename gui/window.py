@@ -14,6 +14,8 @@ class Window(Widget):
         self.hidden = self.maximized = False
         self.dirty = True
         self.dialog = self.menu = self.focused = self.hot = self.down = None
+        self.workspace = desktop.workspace
+        self.unsnapped = None
         self.saved = None
         self.surface = None
         self.minimum = (420, 280)
@@ -22,17 +24,17 @@ class Window(Widget):
 
     def extent(self):
         x, y, w, h = self.rect
-        return x, y, w + 4, h + 5
+        return x - 16, y - 16, w + 32, h + 32
 
     def invalidate(self):
         self.dirty = True
-        if not self.hidden:
+        if self.desktop.visible(self):
             self.desktop.damage.add(self.extent())
 
     def resize(self, x, y, w, h):
         d = self.desktop
-        w, h = min(d.w, max(self.minimum[0], w)), min(d.work, max(self.minimum[1], h))
-        x, y = max(0, min(d.w - w, x)), max(0, min(d.work - h, y))
+        w, h = min(d.w, max(self.minimum[0], w)), min(d.work - d.top, max(self.minimum[1], h))
+        x, y = max(0, min(d.w - w, x)), max(d.top, min(d.work - h, y))
         if not self.surface or (w, h) != (self.w, self.h):
             self.surface = Surface(w, h)
             self.w, self.h = w, h
@@ -82,7 +84,7 @@ class Window(Widget):
         s, t = self.surface, self.desktop.theme
         s.fill(t.bg)
         self.actions = []
-        s.clip = 1, 39, self.w - 2, self.h - 40
+        s.clip = 0, 38, self.w, self.h - 38
         self.paint(s, t)
         for child in self.children:
             child.draw(s, t)
@@ -90,21 +92,23 @@ class Window(Widget):
             self.menu.draw(s, t)
         s.clip = s.bounds
         active = self is self.desktop.active()
-        s.rect(0, 0, self.w, 38, NIGHT if active else 0x344259)
-        s.round(14, 13, 12, 12, self.spec[4], 3)
-        s.text(36, 9, self.title, WHITE, bold, limit=self.w - 162)
-        x = self.w - 112
-        s.rect(x + 6, 23, 12, 2, WHITE)
-        s.outline(x + 43, 13, 12, 12, WHITE)
-        if self.maximized:
-            s.outline(x + 46, 10, 12, 12, WHITE)
-        s.round(x + 69, 5, 36, 28, 0x963F57 if active else 0x526077, 5)
-        s.line(x + 81, 14, x + 93, 25, WHITE)
-        s.line(x + 93, 14, x + 81, 25, WHITE)
-        s.outline(0, 0, self.w, self.h, 0x82D7DF if active else t.border)
+        from graphics import icons
+        from desktop.shell import symbol
+
+        s.rect(0, 0, self.w, 38, 0x1D2640 if active else 0x30374C)
+        s.sprite(14, 9, 20, icons.small[self.desktop.registry.index(self.spec)])
+        s.text(44, 10, self.title, WHITE if active else 0xC4CEE1, bold, limit=self.w - 170)
+        for i, name in enumerate(("min", "restore" if self.maximized else "max", "close")):
+            cx = self.w - 100 + 38 * i
+            hover = self.hot == ("title", i)
+            if hover or i == 2:
+                s.round(
+                    cx - 13, 6, 26, 26, (0xDA4C68 if i == 2 else 0x54617C) if hover else 0x3C4764, 13
+                )
+            symbol(s, name, cx - 9, 10)
         if not self.maximized:
-            for i in (5, 10):
-                s.line(self.w - 3 - i, self.h - 3, self.w - 3, self.h - 3 - i, t.muted)
+            for i in (6, 10):
+                s.line(self.w - 9 - i, self.h - 9, self.w - 9, self.h - 9 - i, t.muted)
         if self.dialog:
             self.dialog.show(s, t)
         self.dirty = False
@@ -166,6 +170,8 @@ class Window(Widget):
             item = self.target(e.x, e.y)
             rect = item.rect if item else None
             if e.kind == "MOUSE_MOVE":
+                if e.y < 38 and e.x >= self.w - 118:
+                    rect = ("title", 2 if e.x >= self.w - 43 else 1 if e.x >= self.w - 81 else 0)
                 if self.hot != rect:
                     self.hot = rect
                     for child in self.children:

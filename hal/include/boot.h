@@ -8,10 +8,12 @@ typedef struct {
   uint32_t width, height, stride, pixel_format;
   uint64_t heap, heap_size, stack, stack_size;
   uint64_t text_only, rsdp;
+  uint16_t year;
+  uint8_t month, day, hour, minute, second, reserved;
 } boot_info;
 typedef struct {
   uint32_t type, pad;
   uint64_t physical, virtual_address, pages, attributes;
 } memory_descriptor;
-_Static_assert(sizeof(boot_info) == 112, "boot ABI");
+_Static_assert(sizeof(boot_info) == 120, "boot ABI");
 _Static_assert(sizeof(memory_descriptor) == 40, "UEFI descriptor prefix");

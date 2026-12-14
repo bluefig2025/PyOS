@@ -18,6 +18,7 @@ This copies the release template to `data\home.img` using overwrite-disabled fil
 .\Launch-PyOS.bat --virtio --data "data\home.img"
 .\Launch-PyOS.bat --ahci --data "data\home.img" --tcg
 .\Launch-PyOS.bat --readonly --data "data\home.img"
+.\Launch-PyOS.bat --resolution 1280x800
 .\Launch-PyOS.bat --no-data --whpx
 .\Launch-PyOS.bat --serial --tcg
 ```
@@ -55,7 +56,7 @@ mount=/home
 
 This is a selection marker anyone could make. Attach trusted media only. No arbitrary commands or paths are read from this file. Other disks remain unmounted. Missing or invalid media leave the RAM home available.
 
-`/home/hostname` holds a 1–63 character name using letters, digits, dots and hyphens. `hostname lab1` changes it. `/home/desktop.conf` stores seven space-separated zero-based indices in display order. The defaults are `0 0 0 0 0 0 1`. Choice counts are 3 wallpapers, 3 solid colors, 2 themes, 3 pointer speeds, 2 cursor colors, 3 terminal palettes and 2 uptime states. Oversize files are ignored. Invalid choices fall back to defaults. Valid settings are reflected under `/etc` in RAM. Changes to supported settings write through to the selected home only when writable. Other applications can store their own documents or preferences under `/home/user`.
+`/home/hostname` holds a 1–63 character name using letters, digits, dots and hyphens. `hostname lab1` changes it. `/home/desktop.conf` stores seven space-separated zero-based indices in display order. The defaults are `3 0 0 0 0 0 1`. Choice counts are 4 wallpapers (Twilight, Aurora, Solid, Flow), 3 solid colors, 2 themes, 3 pointer speeds, 2 cursor colors, 3 terminal palettes and 2 uptime states. Oversize files are ignored. Invalid choices fall back to defaults. Valid settings are reflected under `/etc` in RAM. Changes to supported settings write through to the selected home only when writable. Other applications can store their own documents or preferences under `/home/user`.
 
 ## Inspection and manual mounts
 
@@ -73,4 +74,4 @@ Omit `-r` only for a trusted writable data partition. Manual mounts do not enabl
 
 ## Shutdown and recovery
 
-Use `sync`, then `shutdown` or the system menu. QEMU exits on reboot too. Reopen the same image to continue. Forced window closure can lose writes. FAT32 has no journal. On trouble check `dmesg` and `/proc/diskstats`. Stop the VM, preserve the original, then inspect an offline copy. For the default template, `mtype -i data/home.img@@1048576 ::/PYOS.CFG` reads the marker. Filesystem checks must target the partition, as in [the test harness](storage-testing.md).
+Use `sync`, then `shutdown` or the power menu. QEMU exits on reboot too. Reopen the same image to continue. Forced window closure can lose writes. FAT32 has no journal. On trouble check `dmesg` and `/proc/diskstats`. Stop the VM, preserve the original, then inspect an offline copy. For the default template, `mtype -i data/home.img@@1048576 ::/PYOS.CFG` reads the marker. Filesystem checks must target the partition, as in [the test harness](storage-testing.md).

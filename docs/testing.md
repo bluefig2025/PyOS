@@ -30,7 +30,7 @@ vector and panic diagnostic. All fault tests run on disposable VM images.
 
 Retained outputs: `build/boot-*.log`, `build/qemu-*.log`,
 `build/framebuffer-*.ppm`; `tools/ppm-to-png.py` can encode captures as PNG for
-inspection. `docs/implementation-report-0.3.0.md` records actual executed results and
+inspection. `docs/desktop-update-0.3.1.md` records actual executed results and
 release hashes. Failure logs must be kept, and any failing criterion means the
 release must not be declared validated until resolved or explicitly blocked.
 

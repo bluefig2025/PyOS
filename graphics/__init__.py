@@ -98,17 +98,42 @@ class Surface:
         self.rect(x, y, 1, h, c)
         self.rect(x + w - 1, y, 1, h, c)
 
+    def layer(self, x, y, w, h, source, radius=0, opacity=255, shadow=0, border=None):
+        import pyhal
+
+        if w <= 0 or h <= 0:
+            return
+        bounds = clip(self.clip, (x - shadow, y - shadow, w + 2 * shadow, h + 2 * shadow))
+        if bounds:
+            a, b, rw, rh = bounds
+            pyhal.layer(
+                self.data,
+                self.w,
+                a,
+                b,
+                rw,
+                rh,
+                source,
+                w,
+                h,
+                a - x,
+                b - y,
+                min(radius, w // 2, h // 2),
+                opacity,
+                shadow,
+                border,
+            )
+
+    def sprite(self, x, y, size, pixels):
+        import pyhal
+
+        r = clip(self.clip, (x, y, size, size))
+        if r:
+            a, b, w, h = r
+            pyhal.sprite(self.data, self.w, a, b, w, h, pixels, size, a - x, b - y)
+
     def round(self, x, y, w, h, c, r=6):
-        r = max(0, min(r, w // 2, h // 2))
-        self.rect(x, y + r, w, h - 2 * r, c)
-        dx = r
-        for j in range(r):
-            while dx and dx * dx + (r - j - 1) ** 2 > r * r:
-                dx -= 1
-            pad = r - dx
-            self.rect(x + pad, y + j, w - pad * 2, 1, c)
-            self.rect(x + pad, y + h - j - 1, w - pad * 2, 1, c)
-            dx = r
+        self.layer(x, y, w, h, c, r)
 
     def line(self, x, y, u, v, c):
         if x == u or y == v:

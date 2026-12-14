@@ -199,6 +199,7 @@ static mp_obj_t gc_stats(void) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(gc_stats_obj, gc_stats);
 #include "pixels.h"
+#include "composite.h"
 #include "hardware.h"
 static const mp_rom_map_elem_t globals[] = {
     {MP_ROM_QSTR(MP_QSTR_port), MP_ROM_PTR(&hw_port_obj)},
@@ -214,6 +215,10 @@ static const mp_rom_map_elem_t globals[] = {
     {MP_ROM_QSTR(MP_QSTR_irqs), MP_ROM_PTR(&hw_irqs_obj)},
     {MP_ROM_QSTR(MP_QSTR_apic), MP_ROM_PTR(&hw_apic_obj)},
     {MP_ROM_QSTR(MP_QSTR_gc_stats), MP_ROM_PTR(&gc_stats_obj)},
+    {MP_ROM_QSTR(MP_QSTR_layer), MP_ROM_PTR(&layer_obj)},
+    {MP_ROM_QSTR(MP_QSTR_sprite), MP_ROM_PTR(&sprite_obj)},
+    {MP_ROM_QSTR(MP_QSTR_ramp), MP_ROM_PTR(&ramp_obj)},
+    {MP_ROM_QSTR(MP_QSTR_clock_start), MP_ROM_PTR(&clock_start_obj)},
     {MP_ROM_QSTR(MP_QSTR_pixels), MP_ROM_PTR(&pixels_obj)},
     {MP_ROM_QSTR(MP_QSTR_mask), MP_ROM_PTR(&mask_obj)},
     {MP_ROM_QSTR(MP_QSTR_present), MP_ROM_PTR(&present_obj)},

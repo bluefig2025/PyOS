@@ -135,7 +135,7 @@ class DesktopGuest(Guest):
 
     def restart(self):
         self.contains(self.cmd("logout"), "Text console restored")
-        self.cmd("version", "PyOS 0.3.0")
+        self.cmd("version", "PyOS 0.3.1")
         self.cmd("startdesktop", "PyDesktop interactive")
         self.x, self.y = self.width // 2, self.height // 2
 

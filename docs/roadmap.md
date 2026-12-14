@@ -1,6 +1,6 @@
 # Proposed roadmap
 
-These are development goals following 0.3.0. None of the milestones below represents a completed release.
+These are development goals following 0.3.1. None of the milestones below represents a completed release.
 
 | Version | Proposed work |
 |---|---|

@@ -57,6 +57,8 @@ def audit():
             count(subsystems, subsystem, path)
         if name in ("drivers/font.py", "graphics/atlas.py"):
             category = "Generated font resources"
+        elif name == "graphics/icons.py":
+            category = "Generated icon resources"
         elif (
             top in ("tests", "tools", "scripts")
             or path.name == "Makefile"

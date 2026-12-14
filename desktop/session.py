@@ -3,7 +3,7 @@ from desktop.compositor import Compositor
 from gui import Theme, Clipboard
 from pyinput import Input, Event
 from graphics import inside
-from userspace.pyshell import run_line, dispatch
+from userspace.pyshell import run_line
 
 PREF = "/etc/desktop.conf"
 
@@ -21,12 +21,12 @@ class Desktop(Compositor):
         self.hovered = self.error = self.capture = self.popup = self.menu_name = None
         self.running = True
         self.serial = ""
-        self.settings = [0, 0, 0, 0, 0, 0, 1]
+        self.settings = [3, 0, 0, 0, 0, 0, 1]
         try:
             values = [int(v) for v in context.fs.read(PREF).split()]
             if (
                 len(values) == 7
-                and sum(1 for v, m in zip(values, (3, 3, 2, 3, 2, 3, 2)) if 0 <= v < m) == 7
+                and sum(1 for v, m in zip(values, (4, 3, 2, 3, 2, 3, 2)) if 0 <= v < m) == 7
             ):
                 self.settings = values
         except (OSError, ValueError):
@@ -47,9 +47,54 @@ class Desktop(Compositor):
             self.context.fs.write(PREF, value)
         self.rebuild()
 
+    def visible(self, a):
+        return not a.hidden and a.workspace == self.workspace
+
+    def switch(self, index, carry=False):
+        if index == self.workspace:
+            return
+        prev = self.active()
+        self.menu()
+        self.input.click = None
+        self.capture = None
+        if self.hovered:
+            self.hovered.hot = None
+            self.hovered.invalidate()
+            self.hovered = None
+        self.shape = "arrow"
+        if carry and prev:
+            prev.workspace = index
+            self.windows.remove(prev)
+            self.windows.append(prev)
+            prev.invalidate()
+        self.workspace = index
+        self.focus(prev)
+        self.damage.add(self.back.bounds)
+
+    def snap(self, a, side):
+        if side == "UP":
+            if not a.maximized:
+                self.maximize(a)
+            return
+        if a.maximized:
+            self.maximize(a)
+            if side == "DOWN":
+                return
+        if side == "DOWN":
+            if a.unsnapped:
+                a.resize(*a.unsnapped)
+                a.unsnapped = None
+            else:
+                self.minimize(a)
+            return
+        if not a.unsnapped:
+            a.unsnapped = a.rect
+        w = max(a.minimum[0], self.w // 2)
+        a.resize(0 if side == "LEFT" else self.w - w, self.top, w, self.work - self.top)
+
     def active(self):
         for a in reversed(self.windows):
-            if not a.hidden:
+            if self.visible(a):
                 return a
 
     def focus(self, previous):
@@ -59,9 +104,11 @@ class Desktop(Compositor):
                 e = Event(kind, pyhal.ticks_ms())
                 e.target = a
                 self.guard(a, a.route, e)
-        self.panel_dirty = True
+        self.panel_dirty = self.dock_dirty = True
 
     def raise_window(self, a):
+        if a.workspace != self.workspace:
+            self.switch(a.workspace)
         prev = self.active()
         self.windows.remove(a)
         self.windows.append(a)
@@ -93,7 +140,7 @@ class Desktop(Compositor):
             a.resize(*a.saved)
         else:
             a.saved = a.rect
-            a.resize(0, 0, self.w, self.work)
+            a.resize(0, self.top, self.w, self.work - self.top)
         a.maximized = not a.maximized
         a.invalidate()
 
@@ -104,8 +151,8 @@ class Desktop(Compositor):
             spec = next(r for r in self.registry if r[0] == name)
             a = spec[-1](self, spec)
             w, h = spec[5]
-            offset = (len(self.windows) % 5) * 30
-            a.resize((self.w - w) // 2 + offset, (self.work - h) // 2 + offset, w, h)
+            offset = (len(self.local()) % 5) * 28
+            a.resize((self.w - w) // 2 + offset, (self.top + self.work - h) // 2 + offset, w, h)
             if path:
                 a.open(path)
             prev = self.active()
@@ -165,6 +212,7 @@ class Desktop(Compositor):
                 self.settings[2],
             )
         )
+        data += " workspace=%d" % (self.workspace + 1)
         n, ms, slow = pyhal.gc_stats()
         data += " gc_count=%d gc_ms=%d gc_max=%d average_us=%d\n" % (
             n,
@@ -213,25 +261,36 @@ class Desktop(Compositor):
                 if e.key == "SUPER":
                     self.menu(None if self.popup else "Apps")
                     return
-                if e.alt and e.key == "TAB" and self.tabs:
+                if e.alt and e.ctrl and e.key in ("LEFT", "RIGHT"):
+                    self.switch((self.workspace + (1 if e.key == "RIGHT" else -1)) % 4, e.shift)
+                    return
+                if e.alt and e.key == "TAB" and self.local():
+                    local = self.local()
                     self.menu()
                     self.raise_window(
-                        self.tabs[(self.tabs.index(a) + 1) % len(self.tabs)] if a else self.tabs[0]
+                        local[(local.index(a) + (-1 if e.shift else 1)) % len(local)] if a else local[0]
                     )
                     return
-                if e.alt and e.key == "F4" and a:
+                if e.alt and e.key == "F4" and a and not self.popup:
                     self.guard(a, a.close)
                     return
+                if e.alt and a and e.key in ("UP", "LEFT", "RIGHT", "DOWN") and not self.popup:
+                    self.guard(a, self.snap, a, e.key)
+                    return
+            if self.popup:
+                self.menu_key(e)
+                return
             if a and not self.popup and not self.error:
                 self.route(a, e)
             return
         x, y = e.x, e.y
         hit = None
         for item in reversed(self.windows):
-            if not item.hidden and inside(item.rect, x, y):
+            if self.visible(item) and inside(item.rect, x, y):
                 hit = item
                 break
         if e.kind == "MOUSE_MOVE":
+            self.shell_motion(x, y)
             self.damage.add((x - e.dx - 12, y - e.dy - 12, 36, 38))
             if self.hovered and self.hovered is not hit and self.hovered.hot:
                 self.hovered.hot = None
@@ -242,8 +301,10 @@ class Desktop(Compositor):
                 obj, op, sx, sy, r = self.capture
                 dx, dy = x - sx, y - sy
                 if obj and op == "move" and not obj.maximized:
+                    obj.unsnapped = None
                     obj.resize(r[0] + dx, r[1] + dy, r[2], r[3])
                 elif obj and op == "size":
+                    obj.unsnapped = None
                     self.shape = "resize"
                     self.guard(
                         obj,
@@ -275,41 +336,10 @@ class Desktop(Compositor):
         if e.button != 1:
             return
         if e.kind == "MOUSE_DOWN":
-            if self.popup:
-                name = self.menu_name
-                mx, my, w, h = self.menu_rect
-                self.menu()
-                if inside(self.menu_rect, x, y) and y >= my + 48:
-                    i = (y - my - 48) // (59 if name == "Apps" else 38)
-                    entries = self.registry if name == "Apps" else self.choices
-                    if i < len(entries):
-                        key = entries[i][0 if name == "Apps" else 1]
-                        if key == "logout":
-                            self.logout()
-                        elif key in ("reboot", "shutdown"):
-                            dispatch([key], self.context)
-                        else:
-                            self.launch(key)
-                return
-            if y >= self.work:
-                n = (x - 122) // self.tab_width()
-                if x < 115:
-                    self.menu("Apps")
-                elif x >= self.w - 110:
-                    self.menu("System")
-                elif 0 <= n < len(self.tabs):
-                    obj = self.tabs[n]
-                    if obj is a:
-                        self.minimize(obj)
-                    else:
-                        self.raise_window(obj)
+            if self.popup or y < self.top or y >= self.work:
+                self.shell_click(x, y)
                 return
             if not hit:
-                for i, spec in enumerate(self.registry):
-                    if inside(self.tile(i), x, y):
-                        self.input.clicked(e, i)
-                        if e.double:
-                            self.launch(spec[0])
                 return
             if hit is not a:
                 self.raise_window(hit)
@@ -325,6 +355,10 @@ class Desktop(Compositor):
                 if u >= hit.w - 118:
                     self.minimize(hit)
                     return
+                self.input.clicked(e, ("title", hit))
+                if e.double:
+                    self.guard(hit, self.maximize, hit)
+                    return
                 op = "move"
             elif u >= hit.w - 16 and v >= hit.h - 16 and not hit.maximized:
                 op = "size"
@@ -334,6 +368,11 @@ class Desktop(Compositor):
         elif self.capture:
             obj, op, sx, sy, r = self.capture
             self.capture = None
+            if op == "move" and not obj.maximized:
+                if y <= self.top:
+                    self.guard(obj, self.maximize, obj)
+                elif x < 3 or x >= self.w - 3:
+                    self.guard(obj, self.snap, obj, "LEFT" if x < 3 else "RIGHT")
             if op == "client":
                 self.route(obj, e)
                 if hit is obj and abs(x - sx) + abs(y - sy) < 6 and obj in self.windows:
@@ -375,7 +414,7 @@ class Desktop(Compositor):
             self.poll_serial()
             now = pyhal.ticks_ms()
             for a in self.windows[:]:
-                if not a.hidden:
+                if self.visible(a):
                     self.guard(a, a.update, now)
             self.present(pyhal.ticks_ms())
             pyhal.idle()

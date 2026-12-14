@@ -1,26 +1,29 @@
 # PyCompositor
 
-`desktop/compositor.py` holds a full-size cached wallpaper and backbuffer, a
-52-pixel panel, an optional menu and one surface per window. Icons and labels
-are drawn when rebuilding the wallpaper. Menus and taskbar entries reflect the
-live registry and session. A minimized window retains its surface for restoration.
+`desktop/compositor.py` manages the cached wallpaper, screen backbuffer,
+38-pixel top panel, dock, optional popup and one surface per window.
+`desktop/shell.py` handles the panel, workspaces, app search, calendar and dock.
+The shell and applications use PyGUI in the same interpreter. PyOS has no
+X server, X11 client protocol or host window dependency inside the guest.
 
-1. Clip damage to the screen. Merge intersecting rectangles by bounding box.
-   More than 24 pending regions triggers one full repaint.
-2. Render dirty visible windows into their own surfaces. Movement reuses pixels.
-   Moving, hiding and destroying windows damage their old extent including
-   the four-pixel horizontal and five-pixel vertical shadow offset.
-3. For each changed region, copy the wallpaper, then composite opaque shadows
-   and windows from back to front. Add the panel, popup, error message and
-   pointer in that order. Only glyph edges use coverage blending.
-4. Present each composed rectangle through `pyhal.present`. Movement damages
-   both the old and new cursor regions. This restores underlying content
-   without relying on a separate saved cursor background.
+1. Clip damage to the screen and merge intersecting rectangles. More than
+   24 pending regions trigger a full repaint. Moving a window invalidates
+   both extents including a 16-pixel margin for its shadow.
+2. Repaint dirty windows that are visible on the current workspace. Movement
+   reuses cached window pixels. Other workspaces and minimized windows retain
+   their surfaces. Switching workspaces damages the full display.
+3. For each region, scan from front to back for an opaque window interior
+   that covers the entire region. Begin with that surface when possible.
+   Otherwise begin with the cached wallpaper. Draw remaining layers in stacking
+   order. The opaque interior fast path excludes rounded corners and borders.
+4. Add panel, dock, hover label, popup, error and cursor in order. Invalidate
+   both cursor positions on motion so the new frame restores exposed pixels.
+5. Send each changed rectangle to `pyhal.present`. A minimum interval of 16 ms
+   spaces updates. With a 10 ms timer tick the effective minimum is 20 ms.
+   A quiet desktop with a valid clock updates the panel each minute.
 
-No work is presented without damage or a panel update. A 30 ms minimum interval
-paces presentation. With uptime enabled the idle panel refreshes once per second.
-`desktop-info` reports frames, presents, summed render and copy time, maximum
-frame time, number of regions and bytes written. Its graphics value sums live
-surface payloads, including minimized windows. It excludes allocator overhead,
-font data, cursor tuples and stale objects awaiting collection. See
-[measurements](graphics-performance.md) for the timer resolution and workload.
+`desktop-info` reports the active workspace, frames, presents, accumulated render
+and copy time, maximum frame time, region count and bytes written. Graphics
+memory sums live surface payloads, including those on hidden workspaces.
+It excludes allocator overhead, frozen artwork, fonts, cursor tuples and
+unreferenced objects awaiting collection. See [measurements](graphics-performance.md).

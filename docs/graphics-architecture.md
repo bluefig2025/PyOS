@@ -42,3 +42,18 @@ fallback. The console has its own public-domain 8×8 font stretched to 8×16.
 DejaVu 2.37-8 using Pillow. See [notices](../THIRD_PARTY_NOTICES.md).
 Wallpaper, icons, pointers and themes are frozen Python resources. Normal builds
 stage them with the other modules. No guest font engine or external files are needed.
+
+## Composited drawing
+
+`Surface.layer` accepts a solid RGB value or a tightly packed XRGB surface buffer.
+It clips the destination including shadow margins. The native implementation in
+`runtime/ports/pyos/composite.h` uses coverage at rounded corners, an optional
+one-pixel stroke, constant opacity and a soft shadow. It copies opaque interior
+spans directly. `Surface.sprite` blends square premultiplied ARGB32 icons over
+the destination. The wallpaper generator evaluates fixed-point cubic curves
+in Python and passes a column of gradient stops to `pyhal.ramp`.
+
+The original icon drawings live in `tools/desktop-icons.py`. To regenerate
+`graphics/icons.py` run `python3 tools/desktop-icons.py` from the root on Linux
+with Cairo and librsvg installed. Ordinary builds consume the checked-in data.
+Neither library runs in the guest. The renderer uses the CPU and GOP framebuffer.

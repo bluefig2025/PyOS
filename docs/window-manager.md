@@ -2,7 +2,11 @@
 
 `desktop/session.py` combines the compositor with focus, window placement and
 event routing. `windows` is bottom-to-top stacking order. `tabs` preserves
-launch order for task switching. The last visible window owns keyboard focus.
+launch order for task switching. Each window belongs to one of four
+workspaces. Local switching includes minimized windows on the active workspace.
+Moving a window to another workspace updates its membership and stacking order.
+Tiling saves a floating rectangle independently of maximization. The top panel
+and dock reserve space even when a window fills the work area. The last visible window owns keyboard focus.
 Raising moves a window to the end, unhides it and invalidates its surface.
 Minimization sets WAITING, exposes the underlying area and selects the next
 visible window. Maximization saves the old rectangle and fills the work area.

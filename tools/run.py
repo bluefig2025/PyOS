@@ -35,6 +35,8 @@ def command(
         raise ValueError("ACCEL must be auto, kvm or tcg")
     args = [
         qemu,
+        "-rtc",
+        "base=localtime",
         "-machine",
         "q35",
         "-accel",

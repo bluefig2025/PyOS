@@ -2,7 +2,7 @@
 
 from graphics import Surface, Color, bold, regular
 
-NIGHT = 0x101B30
+NIGHT = 0x111627
 WHITE = 0xF4F8FF
 MINT = 0x69EFCB
 COLORS = (0x32445F, 0xFFBD64, 0x58BBFF, 0x42DEB2, 0xB49AFE, 0xFF927C, 0x62DCF4, 0xFFC897)
@@ -23,48 +23,78 @@ def disc(s, x, y, r, c):
 
 
 def icon(s, i, x, y):
-    c = COLORS[i]
-    s.round(x, y, 40, 40, c, 10)
-    ink = WHITE if i == 0 else NIGHT
-    if i == 0:
-        for j in (0, 1, 2):
-            s.line(x + 9, y + 12 + j, x + 16, y + 19 + j, MINT)
-            s.line(x + 16, y + 19 + j, x + 9, y + 26 + j, MINT)
-        s.rect(x + 20, y + 26, 11, 3, WHITE)
-    if i == 1:
-        s.round(x + 6, y + 10, 13, 9, 0xB46928, 3)
-        s.round(x + 6, y + 14, 28, 17, 0xAB6225, 3)
-        s.round(x + 7, y + 17, 26, 14, 0xFFF1CD, 3)
-    if i == 2:
-        s.round(x + 10, y + 7, 20, 26, WHITE, 3)
-        for j in (13, 18, 23, 28):
-            s.rect(x + 14, y + j, 9 if j == 28 else 12, 2, 0x3775AA)
-    if i == 3:
-        for j, h in enumerate((11, 21, 16, 24)):
-            s.round(x + 9 + j * 6, y + 31 - h, 4, h, ink, 1)
-    if i == 4:
-        for j, v in enumerate((15, 26, 18)):
-            yy = y + 11 + j * 9
-            s.rect(x + 8, yy, 24, 2, ink)
-            disc(s, x + v, yy, 4, ink)
-            disc(s, x + v, yy, 2, WHITE)
-    if i == 5:
-        s.round(x + 9, y + 7, 22, 7, ink, 2)
-        for a in range(3):
-            for b in range(2):
-                s.round(x + 9 + a * 8, y + 18 + b * 8, 6, 6, ink, 2)
-    if i == 7:
-        s.round(x + 7, y + 8, 26, 24, ink, 4)
-        s.rect(x + 10, y + 11, 20, 11, 0x7086A0)
-        s.rect(x + 11, y + 26, 9, 2, WHITE)
-        disc(s, x + 27, y + 27, 2, MINT)
-    if i == 6:
-        disc(s, x + 20, y + 12, 2, ink)
-        s.rect(x + 18, y + 18, 4, 12, ink)
+    from graphics.icons import apps
+
+    s.sprite(x, y, 48, apps[i])
+
+
+def spline(points, t):
+    # Catmull-Rom with fixed-point samples and repeated end knots.
+    i, k = divmod(t * (len(points) - 1), 16384)
+    a, b, c, d = (points[min(len(points) - 1, max(0, i + j))] for j in (-1, 0, 1, 2))
+    p = (2 * a - 5 * b + 4 * c - d) * 16384 + k * (3 * (b - c) + d - a)
+    p = (c - a) * 16384 + k * p // 16384
+    return 2 * b * 16384 + k * p // 16384
+
+
+def flow(s):
+    import pyhal
+
+    # Each edge has an independent curvature and a horizontal color gradient.
+    curves = [
+        (0, 0, 0, 0, 0, 0, 0, 0),
+        (13, 19, 25, 26, 19, 10, 7, 9),
+        (36, 43, 49, 42, 25, 14, 13, 19),
+        (50, 56, 53, 43, 27, 20, 21, 33),
+        (71, 64, 55, 45, 35, 34, 46, 55),
+        (76, 70, 59, 51, 50, 61, 69, 66),
+        (79, 81, 84, 82, 77, 73, 70, 67),
+        (95, 96, 97, 93, 84, 79, 74, 69),
+        (100, 100, 100, 100, 100, 100, 100, 100),
+    ]
+    palettes = [
+        (0x101435, 0x182160, 0x081232),
+        (0x24336F, 0x255BE0, 0x103E9D),
+        (0x795FF7, 0x50CAFF, 0x3365F7),
+        (0xE3ADFF, 0x90FAFF, 0x808AFF),
+        (0xFF8FBA, 0x524DEC, 0x5238B5),
+        (0x9342CD, 0x232492, 0x170F51),
+        (0x312083, 0x101E62, 0x111342),
+        (0x4C6DFF, 0x1B2E89, 0x161841),
+        (0x111E57, 0x0C1646, 0x090E29),
+    ]
+    edges = [
+        (0x979BFF, 0x38BBFF, 0x344FED),
+        (0xFBD0FF, 0x2427A6, 0x13134A),
+        (0x42259A, 0x1A174B, 0x200D49),
+        (0x784CFF, 0x5080FF, 0x3738B5),
+    ]
+    stops = [0] * 26
+    for x in range(s.w):
+        t = x * 16384 // s.w
+        part = t // 8192
+        phase = t % 8192
+        colors = [mix(row[part], row[part + 1], phase, 8192) for row in palettes + edges]
+        prev = idx = 0
+        for i, row in enumerate(curves):
+            pos = max(prev, spline(row, t) * s.h // 12800)
+            stops[idx] = pos
+            stops[idx + 1] = colors[i]
+            idx += 2
+            if i in (2, 3, 4, 6):
+                pos += 384
+                stops[idx] = pos
+                stops[idx + 1] = colors[9 + (2, 3, 4, 6).index(i)]
+                idx += 2
+            prev = pos
+        pyhal.ramp(s.data, s.w, x, s.h, stops)
+    return s
 
 
 def landscape(w, h, style, tint):
     s = Surface(w, h)
+    if style == 3:
+        return flow(s)
     if style == 2:
         s.fill(tint)
         return s

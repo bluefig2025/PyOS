@@ -1,10 +1,12 @@
-# PyOS 0.3.0 guest captures
+# PyOS 0.3.1 guest captures
 
-These 1024×768 images came from a live QEMU framebuffer during the interactive
-and persistence tests. The PNG copies under `dist/screenshots` have identical bytes.
+These 1024×768 images came from a live QEMU framebuffer during the interactive,
+workspace and persistence tests. The PNG copies under `dist/screenshots` have identical bytes.
 
 ![Clean desktop](desktop-clean.png)
 ![Application launcher](desktop-launcher.png)
+![Tiled editor and terminal](desktop-workspaces.png)
+![Calendar on workspace two](desktop-calendar.png)
 ![PyTerminal running PyShell](desktop-terminal.png)
 ![Maximized terminal after a Python expression](desktop-maximized-window.png)
 ![PyEdit above PyTerminal](desktop-multiple-windows.png)

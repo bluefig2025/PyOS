@@ -6,6 +6,7 @@ set "data="
 set "bus=virtio"
 set "ro=off"
 set "mode=G"
+set "resolution=1024x768"
 set "create="
 set "nodata="
 set "display=sdl"
@@ -21,6 +22,11 @@ if /i "%~1"=="--tcg" (
     set "accel=tcg"
 ) else if /i "%~1"=="--whpx" (
     set "accel=whpx"
+) else if /i "%~1"=="--resolution" (
+    set "resolution="
+    for %%R in (800x600 1024x768 1280x720 1280x800 1920x1080) do if /i "%~2"=="%%R" set "resolution=%%R"
+    if not defined resolution goto usage
+    shift
 ) else if /i "%~1"=="--text" (
     set "mode=T"
 ) else if /i "%~1"=="--serial" (
@@ -91,12 +97,12 @@ echo Data disk "%data%" via %bus%, read-only=%ro%
 set "run=%TEMP%\PyOS-%RANDOM%-%RANDOM%"
 mkdir "%run%" || goto failed
 copy /b "%firmware%\edk2-i386-vars.fd" "%run%\vars.fd" >nul || goto failed
-echo Starting PyOS %version%. Use System - Shut down or the shutdown command to exit.
-"%qemu%" -name "PyOS %version%" -machine q35,accel=%accel% -m 512M -smp 1 ^
+echo Starting PyOS %version%. Use the power menu - Shut down or the shutdown command to exit.
+"%qemu%" -name "PyOS %version%" -machine q35,accel=%accel% -rtc base=localtime -m 512M -smp 1 ^
     -drive "if=pflash,format=raw,readonly=on,file=%firmware%\edk2-x86_64-code.fd" ^
     -drive "if=pflash,format=raw,file=%run%\vars.fd" ^
     -drive "format=raw,if=virtio,readonly=on,file=%image%" %storage% ^
-    -fw_cfg name=opt/pyos,string=%mode%1024x768 -display %display% ^
+    -fw_cfg name=opt/pyos,string=%mode%%resolution% -display %display% ^
     -serial stdio -monitor none -net none -no-reboot
 set "result=%errorlevel%"
 del /q "%run%\vars.fd"
@@ -109,7 +115,8 @@ popd
 exit /b 0
 
 :usage
-echo Launch-PyOS.bat [--create-data ^| --data file.img ^| --no-data] [--virtio ^| --ahci] [--readonly] [--tcg ^| --whpx] [--text ^| --serial]
+echo Launch-PyOS.bat [--create-data ^| --data file.img ^| --no-data] [--virtio ^| --ahci] [--readonly] [--tcg ^| --whpx] [--text ^| --serial] [--resolution WIDTHxHEIGHT]
+echo Modes: 800x600 1024x768 1280x720 1280x800 1920x1080
 echo Read-only data requires VirtIO. Create-data always uses a new data\home.img.
 goto failed
 :missingFirmware
