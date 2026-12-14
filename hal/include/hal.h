@@ -21,3 +21,6 @@ unsigned input_depth(void);
 extern int mouse_ready;
 uint64_t keyboard_dropped(void);
 void runtime_start(void) __attribute__((noreturn));
+extern volatile uint64_t irq_stats[256];
+extern volatile uint32_t *local_apic;
+int map_io(uint64_t, size_t);

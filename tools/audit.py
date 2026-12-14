@@ -1,4 +1,5 @@
 """Physical source counts. Subsystems are subsets of runtime Python."""
+
 import argparse
 import collections
 import json
@@ -25,17 +26,54 @@ def audit():
         target[name]["bytes"] += len(data)
 
     totals, subsystems = table(), table()
-    groups = {"graphics": "PyGraphics", "pyinput": "PyInput", "desktop": "PyDesktop",
-              "gui": "PyGUI", "applications": "Graphical applications"}
+    groups = {
+        "graphics": "PyGraphics",
+        "pyinput": "PyInput",
+        "desktop": "PyDesktop",
+        "gui": "PyGUI",
+        "applications": "Graphical applications",
+    }
     for path in tracked(ROOT):
         rel = path.relative_to(ROOT)
         name, top, suffix = rel.as_posix(), rel.parts[0], path.suffix.lower()
+        subsystem = {
+            "kernel/devices.py": "PyDriver",
+            "kernel/pci.py": "PyPCI",
+            "kernel/acpi.py": "PyACPI",
+            "kernel/dma.py": "DMA",
+            "drivers/virtio.py": "VirtIO transport",
+            "drivers/virtblk.py": "VirtIO Block",
+            "drivers/ahci.py": "AHCI",
+            "kernel/partitions.py": "Partition parsing",
+            "kernel/vfs.py": "VFS",
+            "kernel/fat.py": "FAT32",
+            "kernel/devfs.py": "DevFS",
+            "kernel/sysfs.py": "SysFS",
+            "kernel/procfs.py": "ProcFS",
+            "kernel/descriptors.py": "File descriptors",
+            "kernel/block.py": "PyBlock",
+        }.get(name)
+        if subsystem:
+            count(subsystems, subsystem, path)
         if name in ("drivers/font.py", "graphics/atlas.py"):
             category = "Generated font resources"
-        elif top in ("tests", "tools", "scripts") or path.name == "Makefile" or suffix in (".mk", ".ld"):
-            if path.name != "Makefile" and suffix not in (".py", ".ps1", ".c", ".h", ".sh", ".mk", ".ld"):
+        elif (
+            top in ("tests", "tools", "scripts")
+            or path.name == "Makefile"
+            or suffix in (".mk", ".ld", ".bat")
+        ):
+            if path.name != "Makefile" and suffix not in (
+                ".py",
+                ".ps1",
+                ".c",
+                ".h",
+                ".sh",
+                ".bat",
+                ".mk",
+                ".ld",
+            ):
                 continue
-            category = "Build and test scripts (including native tests)"
+            category = "Tests (including native tests)" if top == "tests" else "Build and launch tools"
         elif suffix == ".py":
             category = "First-party Python"
             group = groups.get(top)

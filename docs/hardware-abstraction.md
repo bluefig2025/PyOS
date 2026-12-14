@@ -43,3 +43,9 @@ serial and framebuffer while in text mode. In graphics mode the console uses ser
 Shell application and REPL `print` route through it. Imports'
 ordinary built-in `print` and native traceback printing currently use serial only.
 Native panic diagnostics report vector/error/RIP/CR2 without requiring Python.
+
+## Hardware interfaces in 0.3.0
+
+`platform()` returns RSDP, DMA base and length, framebuffer base and length. `region(i)` returns a UEFI type, physical base and length until None. `firmware(address, size)` copies bounded firmware bytes. `port` and `reg` accept address, width and optional value. MMIO requires `iomap(base, size)`. `dma_copy(address, bytes_or_length)` and `fence()` provide arena transfer and ordering. `apic` performs the native interrupt handoff and `irqs(vector)` reads a native counter. `fb_read` bounds read-only framebuffer access. See [resources](hardware-resource-management.md) and [driver development](driver-development-guide.md).
+
+`physical(address, length)` translates a numeric mapped span under the current identity map. It accepts non-null low 4 GiB spans or explicit high register windows. Translation does not confer ownership or imply usable RAM. `kernel.dma.Buffer` applies it only to the reserved pool.

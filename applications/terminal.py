@@ -1,7 +1,7 @@
 from gui.window import Window
 from gui import TextField
 from graphics import mono
-from userspace.pyshell import split, dispatch
+from userspace.pyshell import run_line
 from userspace.pycoreutils import execute, application_globals
 
 
@@ -9,6 +9,10 @@ class Terminal(Window):
     def __init__(self, d, spec):
         super().__init__(d, spec)
         self.stdout = self
+        from kernel.devfs import Endpoint, Descriptors
+
+        self.hw = self.context.hw
+        self.fd = Descriptors(self.fs, Endpoint(self.context, "console", console=self))
         self.log, self.scheduler, self.commands = (
             self.context.log,
             self.context.scheduler,
@@ -16,6 +20,7 @@ class Terminal(Window):
         )
         self.env = self.context.env.copy()
         self.cwd = self.fs.cwd
+        self.fs.retain(self.cwd)
         self.history = []
         self.index = 0
         self.line = TextField()
@@ -59,13 +64,14 @@ class Terminal(Window):
                 if source:
                     execute(source, self.repl, self, True)
                 return
-            argv = split(source, self.env)
-            if argv == ["python"]:
+            if source.strip() == "python":
                 self.repl = application_globals(self, "<terminal>")
                 self.write("MicroPython on PyOS   |   Ctrl+D to return\n")
             else:
-                self.env["?"] = str(dispatch(argv, self))
+                self.env["?"] = str(run_line(source, self))
+                self.fs.release(self.cwd)
                 self.cwd = self.fs.cwd
+                self.fs.retain(self.cwd)
         except Exception as err:
             self.write(str(err) + "\n")
             self.env["?"] = "2"
@@ -129,3 +135,9 @@ class Terminal(Window):
             s.rect(14 + 8 * (len(p) + self.line.pos - start), y + 1, 2, 17, prompt)
         else:
             s.text(14, y, "Page Down to resume", prompt, mono)
+
+    def destroy(self):
+        self.fs.release(self.cwd)
+        for fd in list(self.fd.table):
+            self.fd.close(fd)
+        super().destroy()

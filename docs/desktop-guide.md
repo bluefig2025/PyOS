@@ -19,8 +19,7 @@ send relative mouse input. Ctrl+Alt releases the QEMU grab on typical GTK displa
 The bottom panel shows actual windows and optional uptime. The uptime display
 gives way to tabs when seven or more windows are open. Up to eight windows may
 be open if heap space permits. Switching to text closes all windows and clears
-the clipboard. Files and preferences survive that transition, then disappear at
-reset. Save before exiting even when a file is already open in another app.
+the clipboard. Files and preferences survive that transition. Changes in RAM disappear at reset. A writable [data disk](persistent-storage-guide.md) retains home files and supported preferences. Save before exiting even when a file is already open in another app.
 
 Start directly in text with `python3 tools/run.py --text` or use `--serial` for
 headless text. During a desktop session COM1 accepts single-line shell commands,

@@ -63,6 +63,15 @@ ISR 33
 ISR 39
 ISR 44
 ISR 47
+ISR 64
+ISR 65
+ISR 66
+ISR 67
+ISR 68
+ISR 69
+ISR 70
+ISR 71
+ISR 255
 common_interrupt:
  cld
  push %rax
@@ -103,6 +112,9 @@ common_interrupt:
  add $16,%rsp
  iretq
 .section .rodata
+.global msi_table
+msi_table:
+.quad isr64,isr65,isr66,isr67,isr68,isr69,isr70,isr71
 .global isr_table
 isr_table:
 .quad isr0,isr1,isr2,isr3,isr4,isr5,isr6,isr7,isr8,isr9,isr10,isr11,isr12,isr13,isr14,isr15

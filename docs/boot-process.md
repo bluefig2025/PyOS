@@ -14,12 +14,12 @@
 6. With interrupts disabled, it selects its stack and calls the kernel. The kernel
    installs its own CR3, GDT, TSS with double-fault IST, and IDT, then enables IRQs.
 7. MicroPython initializes its GC and stack bounds, then imports the frozen Python
-   kernel. Later filesystem imports can read source modules from the RAM VFS.
+   kernel. Later filesystem imports can read source modules from the mounted VFS.
 
-`boot_info` is a 104-byte, naturally aligned, little-endian x64 record. Fields in
+`boot_info` is a 112-byte, naturally aligned, little-endian x64 record. Fields in
 order: 64-bit magic `0x50594f53424f4f54`, map pointer, map byte size, descriptor
 stride, framebuffer pointer and byte size; 32-bit width, height, stride and pixel
-format; 64-bit heap pointer/size and stack pointer/size, followed by a 64-bit text_only flag. The map must be traversed
+format; 64-bit heap pointer/size and stack pointer/size, followed by 64-bit text_only and RSDP fields. The map must be traversed
 using descriptor stride, not `sizeof(memory_descriptor)`. The documented descriptor
 prefix is 40 bytes. Static assertions and native tests enforce the structure sizes.
 

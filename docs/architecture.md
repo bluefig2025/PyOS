@@ -6,7 +6,7 @@ a private stack and invokes the SysV kernel entry. No EFI runtime service is use
 The kernel sets up its own identity mapping, descriptor tables, interrupt model,
 physical allocator, and embedded runtime, then imports `kernel.main`.
 
-PyKernel coordinates services in Python. PyInit mounts the RAM VFS, registers
+PyKernel coordinates services in Python. PyInit prepares a RAM root, initializes [PyDriver](driver-framework.md), discovers PCI and ACPI, probes block storage, mounts the [PyFS volumes](vfs-architecture.md), publishes
 dynamic system files and the utility registry, and registers PyShell. PyDesktop starts by default on a supported framebuffer. Applications
 execute as Python code in the same interpreter; modules and filesystem are shared.
 The scheduler is cooperative, not a process manager. Timer, keyboard and mouse IRQs do
@@ -15,7 +15,7 @@ not call Python. Input polling at interpreter-safe points advances scheduled tas
 Native components are deliberately limited to work requiring machine instructions
 or to runtime bootstrap: ELF/EFI interaction before Python exists; GDT/TSS/IDT and
 IRQ stubs; CR3/page tables; physical bootstrap allocation; UART and port I/O;
-GC root scanning; synchronous runtime hooks; bounded pixel loops for speed. Python
+volatile MMIO, bounded firmware reads, DMA copies and fences, GC root scanning; synchronous runtime hooks; bounded pixel loops for speed. Python
 owns filesystem semantics, shell parsing, command behavior, scancode translation,
 task policy, logging and framebuffer placement/scroll decisions.
 

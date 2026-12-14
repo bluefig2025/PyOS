@@ -11,22 +11,19 @@
   privilege and a 64 MiB GC heap. No native extension loader.
 - Cooperative generator tasks run at safe polling points. A non-yielding Python
   program can block all Python services. IRQs still update ticks/queue input;
-  input ring overflow drops new bytes. There is no APIC or SMP initialization.
+  input ring overflow drops new bytes. Q35 supports xAPIC with IOAPIC routing. There is no SMP initialization.
 - PIT-derived milliseconds have 10 ms resolution and divisor drift. No wall-clock,
   RTC calibration or persistent time. Python floats and true division are disabled.
-- RAM VFS stores text, not binary streams; no persistence, block drivers, POSIX
-  descriptors, permissions, timestamps, hardlinks/symlinks or directory-tree moves.
-  All RAM files disappear on reboot. The firmware ESP is not mounted at runtime.
+- The root filesystem is volatile. A marked FAT32 volume can persist `/home`. No Unix permissions, reliable timestamps, hardlinks, symlinks, directory-tree moves or atomic rename. The firmware ESP stays read-only.
 - PS/2 translated Set 1 and ASCII only; no USB, international layouts, keyboard
   LEDs, Pause/PrintScreen sequence support or hotplug. Console line editing has a
   logical cursor but renders it at line end; wrapping/history redraw is basic.
-- The shell has no pipelines, redirection, globbing, jobs, POSIX scripts, command
-  substitution or assignment syntax. Interactive REPL block support is basic.
+- Shell pipelines use bounded sequential text buffers. Wildcards expand only the final path component. No jobs, POSIX scripts, command substitution or assignment syntax. Interactive REPL block support is basic.
 - Native diagnostics, imports' ordinary print and traceback output are serial
   only. In text mode PyShell also writes to GOP. During a graphical session PyCompositor owns GOP.
 - Reset/poweroff are Q35 register mechanisms, not general ACPI discovery. Other
   platforms may reject shutdown; reset failure panics rather than claiming success.
-- No persistent storage, package manager, network stack, audio, restricted userspace or Linux binary compatibility.
+- No persistent root, package manager, network stack, audio, restricted userspace or Linux binary compatibility.
 
 These are explicit development-release boundaries. Future roadmap entries are
 not implemented features. See the final report for the tested acceptance scope.
@@ -53,3 +50,11 @@ not implemented features. See the final report for the tested acceptance scope.
 - All applications can import privileged interfaces. Guest loss of data,
   hangs or crashes remain possible. A short QEMU soak cannot establish long-term
   stability or physical hardware compatibility.
+
+## Storage and hardware
+
+- Only the tested Q35 topology is validated. PCI scans segment zero, depends on configured bridges and uses firmware BAR addresses. Static ACPI parsing excludes AML. MSI is limited to a single message per AHCI controller. No MSI-X, IOMMU, NVMe, USB, SMP or hotplug.
+- One outstanding chain per VirtIO device or command per SATA port. AHCI supports up to six Q35 ports with LBA48 ATA disks, no ATAPI or NCQ. Synchronous operations can delay redraws. A transport timeout can require restarting the VM.
+- GPT needs two valid mirrored copies. MBR support covers primary entries. FAT32 uses printable ASCII long names, a 4 MiB file limit, a 4 MiB per-table cap and a fixed 65,536-cluster traversal bound. No journaling or exhaustive corruption detection. Replacing a file needs temporary free clusters. Back up valuable data offline.
+- Open references are path-based. Avoid manipulating a file under another case or short alias while it is open. Manual mounts do not opt into automatic preference storage. Each session has at most 64 descriptors.
+- On this Windows host QEMU emitted an “Ignoring request for interrupt vector 0” warning during default accelerated starts. The graphical desktop still opened. Use `--tcg` if accelerated execution has problems.

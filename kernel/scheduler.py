@@ -30,6 +30,7 @@ class Scheduler:
                 t.state, t.event = "runnable", None
 
     def step(self):
+        if hasattr(self,"poll"):self.poll()
         now = self.clock()
         for t in self.tasks:
             if t.state == "sleeping" and now >= t.deadline:

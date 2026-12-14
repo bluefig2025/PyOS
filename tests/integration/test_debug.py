@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="pyos-gdb-") as temp:
         vm = subprocess.Popen(command(True, True, serial_path=base / "serial.sock", variables=vars_copy(temp)), stdout=log, stderr=log)
         try:
             time.sleep(0.3)
-            result = subprocess.run(["gdb", "-batch", str(ROOT / "dist/PyOS-0.2.0-x86_64.elf"),
+            result = subprocess.run(["gdb", "-batch", str(ROOT / "dist/PyOS-0.3.0-x86_64.elf"),
                 "-ex", "set pagination off", "-ex", "target remote 127.0.0.1:1234",
                 "-ex", "hbreak kernel_entry", "-ex", "continue", "-ex", "info registers rip", "-ex", "detach"],
                 capture_output=True, text=True, timeout=45)

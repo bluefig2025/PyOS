@@ -5,7 +5,7 @@ from graphics import Surface, Color, bold, regular
 NIGHT = 0x101B30
 WHITE = 0xF4F8FF
 MINT = 0x69EFCB
-COLORS = (0x32445F, 0xFFBD64, 0x58BBFF, 0x42DEB2, 0xB49AFE, 0xFF927C, 0x62DCF4)
+COLORS = (0x32445F, 0xFFBD64, 0x58BBFF, 0x42DEB2, 0xB49AFE, 0xFF927C, 0x62DCF4, 0xFFC897)
 
 
 def mix(a, b, n, d):
@@ -53,6 +53,11 @@ def icon(s, i, x, y):
         for a in range(3):
             for b in range(2):
                 s.round(x + 9 + a * 8, y + 18 + b * 8, 6, 6, ink, 2)
+    if i == 7:
+        s.round(x + 7, y + 8, 26, 24, ink, 4)
+        s.rect(x + 10, y + 11, 20, 11, 0x7086A0)
+        s.rect(x + 11, y + 26, 9, 2, WHITE)
+        disc(s, x + 27, y + 27, 2, MINT)
     if i == 6:
         disc(s, x + 20, y + 12, 2, ink)
         s.rect(x + 18, y + 18, 4, 12, ink)

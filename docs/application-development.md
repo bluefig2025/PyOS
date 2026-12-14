@@ -1,7 +1,7 @@
 # Developing a graphical application
 
 PyDesktop supplies the event loop. Subclass `gui.window.Window` and let the
-desktop own creation, focus, rendering and teardown. The seven bundled apps
+desktop own creation, focus, rendering and teardown. The eight bundled apps
 are working examples. For a small local experiment, add `applications/hello.py`.
 
 ```python
@@ -37,7 +37,7 @@ and space in the launcher at the smallest supported resolution.
 The registry fields are command, label, description, category, icon color,
 initial size and factory. The entry order determines the icon artwork.
 When opening files from another window, call `self.desktop.launch("pyedit", path)`.
-Use `self.fs` for RAM storage and `self.context.scheduler` for cooperative work.
+Use `self.fs` for RAM and mounted storage and `self.context.scheduler` for cooperative work.
 Keep `update(now)` short, invalidate only after changes and never wait inside a
 button handler for more input. Use `ask` for confirmations. Override `close` to
 protect unsaved edits and call `self.desktop.remove(self)` after approval.

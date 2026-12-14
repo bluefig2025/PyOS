@@ -21,6 +21,9 @@ def install(context):
             sys.print_exception(error)
             context.log.log("ERROR", "Desktop stopped: " + str(error))
         finally:
+            if context.desktop:
+                for window in context.desktop.windows[:]:
+                    context.desktop.remove(window)
             context.desktop = None
             context.stdout.graphical = False
             context.stdout.clear()

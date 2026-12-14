@@ -18,8 +18,8 @@ Built-in `pyhal` provides kernel-only primitives. Higher-level API and kernel
 modules are frozen at build time. `mpy-cross` runs on the build host only. Frozen
 long integers use 32-bit MPZ digits matching the target. The VFS mounts callbacks
 after runtime startup; module lookup before this point searches frozen modules.
-Subsequent Python source imports search RAM through `sys.path`. `open` supports
-positional path/mode parameters and text `r`, `w`, `a`; no byte streams or POSIX FDs.
+Subsequent Python source imports search the VFS through `sys.path`. `open` supports
+positional path/mode parameters and text `r`, `w`, `a`; byte access is separate through [session descriptors](file-descriptors.md).
 
 Enabled: source compilation, exceptions, generators, arbitrary-size integers, GC,
 basic strings/containers, `sys`, source imports and frozen bytecode. Disabled:

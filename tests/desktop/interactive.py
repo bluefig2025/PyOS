@@ -15,12 +15,12 @@ def main():
         )
         g.click(48, 742)
         assert g.shot("launcher") != clean
-        g.click(126, 314)
+        g.click(126, 255)
         x, y, w, h = g.window("pyterminal")
         g.move(960, 630)
         for line in ["version", "uname", "mkdir /tmp/demo", "cd /tmp/demo", "touch notes.txt", "ls"]:
             g.type(line + "\n")
-        g.check("'PyOS 0.2.0' in a.output and 'x86_64 PyKernel' in a.output and 'notes.txt' in a.output")
+        g.check("'PyOS 0.3.0' in a.output and 'x86_64 PyKernel' in a.output and 'notes.txt' in a.output")
         g.cmd("ls /tmp/demo", "notes.txt")
         g.shot("terminal")
         g.type("python\nprint(2+2)\n")

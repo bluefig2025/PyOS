@@ -187,6 +187,16 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   uefi_call_wrapper(root->Close, 1, root);
   boot_info *b = (void *)pages(bs, 1);
   b->magic = BOOT_MAGIC;
+  EFI_GUID acpi2 = ACPI_20_TABLE_GUID, acpi1 = ACPI_TABLE_GUID;
+  for (UINTN i = 0; i < st->NumberOfTableEntries; i++) {
+    EFI_CONFIGURATION_TABLE *entry = &st->ConfigurationTable[i];
+    if (!CompareGuid(&entry->VendorGuid, &acpi2)) {
+      b->rsdp = (UINTN)entry->VendorTable;
+      break;
+    }
+    if (!CompareGuid(&entry->VendorGuid, &acpi1))
+      b->rsdp = (UINTN)entry->VendorTable;
+  }
   b->heap_size = 64 * 1024 * 1024;
   b->heap = pages(bs, b->heap_size / 4096);
   b->stack_size = 1024 * 1024;

@@ -7,7 +7,7 @@ JOBS ?= $(shell nproc)
 export QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL
 .PHONY: help deps configure build image iso run run-serial debug test test-boot clean distclean audit
 help:
-	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots release'
+	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots test-storage test-storage-guest test-persistence data-disk release'
 	@echo 'Options: CC BUILD_TYPE QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL (auto/kvm/tcg)'
 deps:
 	bash scripts/deps.sh
@@ -57,3 +57,13 @@ test-stress: image
 	python3 tests/desktop/stress.py
 release: image
 	python3 tools/report.py
+	python3 tools/package_windows.py
+.PHONY: test-storage test-storage-guest test-persistence data-disk
+test-storage:
+	python3 -m unittest discover -s tests/storage -p test_storage.py -v
+test-storage-guest: image
+	python3 tests/storage/guest_storage.py
+test-persistence: image
+	python3 tests/storage/persistence.py
+data-disk:
+	python3 tools/data_disk.py

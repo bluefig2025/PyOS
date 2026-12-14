@@ -8,8 +8,8 @@ from test_boot import Guest
 
 
 class DesktopGuest(Guest):
-    def __init__(self, medium="img", accel=None, resolution="1024x768", label="desktop"):
-        super().__init__(medium, accel, label, True, resolution)
+    def __init__(self, medium="img", accel=None, resolution="1024x768", label="desktop",disks=()):
+        super().__init__(medium, accel, label, True, resolution,disks)
         self.width, self.height = map(int, resolution.split("x"))
         self.x, self.y = self.width // 2, self.height // 2
 
@@ -135,7 +135,7 @@ class DesktopGuest(Guest):
 
     def restart(self):
         self.contains(self.cmd("logout"), "Text console restored")
-        self.cmd("version", "PyOS 0.2.0")
+        self.cmd("version", "PyOS 0.3.0")
         self.cmd("startdesktop", "PyDesktop interactive")
         self.x, self.y = self.width // 2, self.height // 2
 

@@ -9,10 +9,9 @@ failures 2 and recoverable command failures 1. Exceptions retain diagnostics.
 Parsing supports whitespace, single/double quotes, empty quoted arguments,
 backslash escapes, `$NAME` and `$?` expansion outside single quotes. Backslashes
 before ordinary characters inside double quotes are preserved for Python source.
-Pipes/redirection are explicitly rejected. No globbing, substitutions, jobs,
-background processes, full POSIX semantics or command scripts are claimed.
+Use `<`, `>`, `>>` and `|` for redirection and buffered pipelines. Unquoted final components accept `*` and `?`. See [Unix utilities](unix-compatibility.md) for PATH lookup, administration commands and stream limits. No job control or command substitution.
 Environment values are in a Python dictionary; `env` displays them. `hostname`
-updates the hostname and its RAM file. Shell assignment syntax is not supported.
+updates the hostname and the RAM configuration and, when writable, the configured home volume. Shell assignment syntax is not supported.
 
 Input: printable ASCII, Backspace, Ctrl-C to discard a line, history Up/Down,
 logical Left/Right edits and a 64-entry history. Lines are limited to 512 characters.
@@ -28,14 +27,14 @@ unsupported options are checked. `ls` lists actual VFS nodes; `ps` labels actual
 cooperative tasks; `free` reports allocator and GC domains; `dmesg` reads the
 bounded kernel log. These are independent implementations, not GNU programs.
 
-`python /path.py` executes RAM source with a fresh globals dictionary. `python -c
+`python /path.py` executes VFS source with a fresh globals dictionary. `python -c
 "source"` executes an inline program. Bare `python` starts a shared-state REPL
 namespace with expression display, statements and indented blocks terminated by
 an empty line. Application print/open are bound to console/VFS. The Python
 interpreter and imported modules remain shared; a fresh globals dictionary does
 not confer process isolation or restricted access.
 
-`shutdown` uses Q35's PM1 control and must actually stop QEMU or report failure.
+`shutdown` and `reboot` synchronize mounted filesystems, flush disks and stop storage controllers first. `shutdown` uses Q35's PM1 control and must actually stop QEMU or report failure.
 `reboot` writes the Q35 reset-control register; with the launcher's `-no-reboot`,
 QEMU exits. Neither command reports fabricated success.
 
@@ -44,7 +43,7 @@ QEMU exits. Neither command reports fabricated success.
 `startdesktop` starts graphical ownership and `logout` returns to text.
 `desktop-info` reports the active display, cursor, input counters, surfaces,
 frame timings, garbage collections, window geometry and focus. The commands
-`pyterminal pyfiles pyedit pytop pysettings pycalculator about` open the
+`pyterminal pyfiles pyedit pytop pysettings pycalculator about pydisk` open the
 corresponding [applications](graphical-applications.md). During desktop operation
 the serial command reader polls up to 128 bytes per pass, accepts a 1,024-character
 line and dispatches synchronously. Use a terminal window for interactive input.

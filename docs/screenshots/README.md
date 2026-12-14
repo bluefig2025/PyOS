@@ -1,7 +1,7 @@
-# PyOS 0.2.0 guest captures
+# PyOS 0.3.0 guest captures
 
 These 1024×768 images came from a live QEMU framebuffer during the interactive
-test. The PNG copies under `dist/screenshots` have identical bytes.
+and persistence tests. The PNG copies under `dist/screenshots` have identical bytes.
 
 ![Clean desktop](desktop-clean.png)
 ![Application launcher](desktop-launcher.png)
@@ -14,3 +14,12 @@ test. The PNG copies under `dist/screenshots` have identical bytes.
 ![Dark theme and Aurora wallpaper](desktop-settings.png)
 ![Calculator after mouse input](desktop-calculator.png)
 ![About PyOS](desktop-about.png)
+
+## Two separate boots with one disk
+
+![PyEdit saved a script into the FAT32 home](desktop-saved-script.png)
+![First boot showing settings and script execution](desktop-persistence-boot1.png)
+![Second boot browsing the saved document](desktop-persistent-files.png)
+![Restored wallpaper, script output and lsblk](desktop-persistence-boot2.png)
+![PyDisk inspecting the mounted GPT partition](desktop-disk.png)
+![Hardware, DMA and storage measurements from PyTop](desktop-hardware.png)

@@ -1,86 +1,62 @@
-# PyOS 0.2.0 · Graphical Desktop Update
+# PyOS 0.3.0 · Hardware and Unix Foundation
 
-PyOS is an independent, bare-metal, Python-first operating system for x86-64 UEFI.
-It boots its own kernel on QEMU Q35, enters MicroPython and draws PyDesktop
-directly into the firmware framebuffer. PyShell, the editor and the file
-manager work on the same RAM filesystem.
+PyOS is an independent x86-64 UEFI operating system. PyKernel runs MicroPython on bare metal and draws the desktop into the firmware framebuffer. Python drivers now discover PCI devices, issue VirtIO and AHCI DMA requests and store files in a FAT32 home directory.
 
-![PyEdit over PyTerminal on the running PyOS guest](docs/screenshots/desktop-multiple-windows.png)
+![PyDisk inspecting a mounted data partition](docs/screenshots/desktop-disk.png)
 
-[Desktop guide](docs/desktop-guide.md) · [11 guest screenshots](docs/screenshots/README.md) ·
-[Implementation report](docs/implementation-report-0.2.0.md) · [Known limitations](docs/known-limitations.md)
+[Start using persistent storage](docs/persistent-storage-guide.md) · [Desktop guide](docs/desktop-guide.md) · [Guest gallery](docs/screenshots/README.md) · [Implementation report](docs/implementation-report-0.3.0.md) · [Limitations](docs/known-limitations.md)
 
-## Run on Windows
+## Windows
 
-1. Install [QEMU for Windows](https://www.qemu.org/download/#windows) with the x86-64 emulator, SDL and EDK2 firmware. Use its default installation directory or add QEMU to your PATH.
-2. Extract the entire `PyOS-0.2.0-Windows-x86_64.zip` release package. If you already have the source checkout, put the matching `PyOS-0.2.0-x86_64.img` in `dist\`.
-3. Double-click **[Launch-PyOS.bat](Launch-PyOS.bat)**. This starts the graphical desktop directly in Windows. No WSL, Python or administrator privileges are needed to launch it.
+Install [QEMU for Windows](https://www.qemu.org/download/#windows) with the x86-64 emulator, SDL and EDK2 files. Extract the **entire** `PyOS-0.3.0-Windows-x86_64.zip` package. A Git checkout or automatic GitHub source ZIP needs separately built images under `dist`.
 
-The launcher uses Q35 UEFI, one virtual CPU, 512 MiB RAM and a read-only disk.
-It tries Windows Hypervisor Platform first and falls back to software emulation.
-To force software emulation, run `./Launch-PyOS.bat --tcg` from PowerShell.
-Press **Ctrl+Alt+G** to release captured input. Use **System → Shut down** to exit.
-The console shows boot diagnostics. Leave it open while the guest runs.
+Double-click [Launch-PyOS.bat](Launch-PyOS.bat) for a RAM session or run the following once from PowerShell in the extracted folder to create a persistent disk and boot.
 
-Disk images and the Windows ZIP are release assets. A Git clone or GitHub's
-automatic source ZIP contains the launcher and source code only. See
-[packaging instructions](docs/build-guide.md#windows-release-package) to create the Windows ZIP from a built disk.
-
-## Run on Linux
-
-From the repository root with the images in `dist/`, choose a launch mode.
-
-```sh
-python3 tools/run.py             # graphical disk
-python3 tools/run.py --iso       # graphical ISO
-python3 tools/run.py --text      # windowed text
-python3 tools/run.py --serial    # headless text
+```powershell
+.\Launch-PyOS.bat --create-data
 ```
 
-The Linux launcher uses KVM when accessible and otherwise TCG. Add
-`--resolution 1280x800` to request another GOP mode.
+The launcher reuses `data\home.img` on later launches. It runs natively on Windows, tries WHPX then TCG, and keeps the system image read-only. Use `--tcg` for software emulation or `--no-data` for a temporary session. Press Ctrl+Alt+G to release input. Choose **System → Shut down** to flush storage. Leave the console open until QEMU exits.
 
-## Explore PyDesktop
+## Try the desktop
 
-Select **PyOS** or press **Super** to open the launcher. Drag a title bar to move a
-window. Use **System → Exit desktop** for PyShell and `startdesktop` to return.
-Try saving a script in PyEdit, browsing it in PyFiles, then running
-`python /home/user/demo.py` in PyTerminal.
+1. Open PyEdit, type `print(6*7)` and press Ctrl+S. Append `demo.py` to `/home/user/`.
+2. Open PyFiles, browse to `home/user` and open the script. The Disks button opens PyDisk.
+3. Run `mount` in PyTerminal. Look for `/home fat32 rw`, then run `python /home/user/demo.py`.
+4. Change the wallpaper in PySettings. Shut down, relaunch with the same disk and run the script again.
 
-**Reboot and shutdown erase all RAM files and settings.** Use trusted code only.
-Applications share one privileged interpreter. Use a disposable QEMU VM.
+**Only a mounted writable data volume saves changes across boots.** The rest of the root filesystem lives in RAM. Use trusted code in a disposable VM. Applications share kernel privilege. Back up your disk while the VM is off.
 
-![PyTop reporting live memory and scheduler data](docs/screenshots/desktop-system-monitor.png)
+![Running the saved script after a fresh boot](docs/screenshots/desktop-persistence-boot2.png)
 
-## Build and verify in Debian
+## Debian or WSL
 
 ```sh
 git submodule update --init runtime/micropython
-make deps                # only for missing system packages, uses sudo
-make JOBS=6 image        # build EFI loader, ELF, GPT disk and UEFI ISO
-python3 tools/run.py     # or make run-desktop to rebuild first
-make test test-input test-graphics
-IDLE_SECONDS=180 make release
+make deps                       # only if packages are missing, uses sudo
+make JOBS=6 image
+python3 tools/data_disk.py      # once, refuses an existing data/home.img
+python3 tools/run.py --data-disk data/home.img
+```
+
+Use `python3 tools/run.py --iso` for the bootable ISO, `--text` for a windowed console or `--serial` for headless text. QEMU uses Q35, one virtual CPU, 512 MiB RAM and KVM where accessible, otherwise TCG.
+
+```sh
+make test test-graphics test-input test-storage
+IDLE_SECONDS=60 make release
 (cd dist && sha256sum -c SHA256SUMS && sha256sum -c SCREENSHOTS.sha256)
 ```
 
-Ordinary builds use the pinned submodule and checked-in artwork and font data.
-No network or root access is needed after dependency setup. Image generation
-creates fresh filesystem metadata, so rebuilding changes the release hashes.
-See the [build guide](docs/build-guide.md), [test strategy](docs/testing.md) and
-[desktop test procedures](docs/desktop-testing.md).
+See [building and packaging](docs/build-guide.md), [storage tests](docs/storage-testing.md) and [desktop tests](docs/desktop-testing.md). Ordinary builds use the pinned runtime and checked-in font masks. Fresh GPT identifiers and FAT timestamps change checksums between builds.
 
-## Source guide
+## Inside PyOS
 
-| Directory | Role |
+| Source | Responsibility |
 |---|---|
-| `boot/uefi`, `hal` | EFI loader, machine interfaces, memory and IRQ handling |
-| `runtime/ports/pyos`, `runtime/micropython` | Freestanding port and pinned upstream runtime |
-| `kernel`, `drivers`, `userspace`, `libraries/pyos` | Python services, device policy, PyInit, PyShell, utilities and app APIs |
-| `graphics`, `pyinput` | Surfaces, fonts, drawing, damage and device decoding |
-| `desktop`, `gui`, `applications` | Compositor, window manager, controls and seven applications |
-| `tools`, `scripts`, `tests`, `docs` | Build, validation and design references |
-| `build`, `dist` | Ignored build outputs and packaged releases |
+| `boot/uefi`, `hal`, `runtime/ports/pyos` | Loader, machine operations, [interrupts](docs/interrupt-architecture.md) and freestanding MicroPython port |
+| `kernel`, `drivers` | [PyDriver](docs/driver-framework.md), [PCI](docs/pci-subsystem.md), [ACPI](docs/acpi-subsystem.md), [DMA](docs/dma-subsystem.md), [block devices](docs/block-device-api.md) and [PyFS](docs/vfs-architecture.md) |
+| `userspace`, `libraries/pyos` | PyInit, [shell](docs/shell.md), utilities and [file descriptors](docs/file-descriptors.md) |
+| `graphics`, `pyinput`, `gui`, `desktop`, `applications` | Drawing, events, windows and [eight applications](docs/graphical-applications.md) |
+| `tools`, `scripts`, `tests` | Build, launch, packaging and validation |
 
-[Architecture](docs/architecture.md) · [Write an app](docs/application-development.md) ·
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+Read the [driver guide](docs/driver-development-guide.md), [Unix compatibility notes](docs/unix-compatibility.md) and [roadmap](docs/roadmap.md). First-party source is [MIT licensed](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for runtime, font, loader and reference information.

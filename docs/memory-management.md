@@ -34,3 +34,5 @@ also verify a guest page allocation decreases live free memory by exactly 4096.
 Safe oversized physical and GC allocations are tested to raise MemoryError and
 leave the shell usable. Next work: reclamation, explicit allocation ownership,
 page freeing, finer mappings, guards and W^X before process isolation.
+
+The kernel also installs uncached identity leaves for selected MMIO above the initial map, below 64 TiB. The static pool allows 32 additional page directories. The [DMA arena](dma-subsystem.md) is a separate 2 MiB reservation inside the kernel. It is never part of the Python heap or general page allocator. See `/sys/kernel/memmap` and `/sys/kernel/resources`.

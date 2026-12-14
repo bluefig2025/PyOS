@@ -1,6 +1,6 @@
 # Open-source application strategy
 
-PyInit, PyShell, PyCoreutils and all seven graphical applications are independent
+PyInit, PyShell, PyCoreutils and all eight graphical applications are independent
 Python implementations. Conventional tools including GNOME Terminal, Nautilus,
 Gedit, htop and desktop preferences informed their tasks and interaction patterns.
 No upstream application code, binaries, themes or Linux desktop services are

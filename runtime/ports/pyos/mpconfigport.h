@@ -35,3 +35,4 @@
 typedef intptr_t mp_int_t;
 typedef uintptr_t mp_uint_t;
 typedef long mp_off_t;
+#define MICROPY_PY_ARRAY_SLICE_ASSIGN (1)

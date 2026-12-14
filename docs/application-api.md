@@ -1,6 +1,6 @@
 # Application API
 
-Create a RAM text file with `pyos.filesystem.write`, then use `python /path.py`:
+Create a VFS text file with `pyos.filesystem.write`, then use `python /path.py`:
 
 ```python
 from pyos import system, filesystem, console
@@ -23,7 +23,7 @@ currently emit to serial; call `console.write` for explicit mirrored output.
 Code runs in a shared interpreter, one address space and ring 0. It can access
 kernel modules and PyHAL, exhaust shared resources or hang the system. The API
 is a convenience layer, not sandboxing. There are no user IDs, privilege checks,
-isolated processes, POSIX APIs, networking or persistent writes. No CPython
+isolated processes, full POSIX APIs or networking. See [descriptors](file-descriptors.md) for binary files and [storage](persistent-storage-guide.md) for persistence. No CPython
 extension/standard-library compatibility is implied. Floating point is disabled.
 
 Application exceptions print MicroPython tracebacks on serial and a summary on

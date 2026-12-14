@@ -39,7 +39,8 @@ class Compositor:
         self.panel_dirty = True
 
     def tile(self, i):
-        return 10, 18 + i * 73, 98, 71
+        step = min(73, (self.work - 16) // 8)
+        return 10, 10 + i * step if step < 73 else 18 + i * 73, 98, min(71, step)
 
     def cursor_rect(self):
         m = self.input.mouse

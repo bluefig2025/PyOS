@@ -30,11 +30,10 @@ vector and panic diagnostic. All fault tests run on disposable VM images.
 
 Retained outputs: `build/boot-*.log`, `build/qemu-*.log`,
 `build/framebuffer-*.ppm`; `tools/ppm-to-png.py` can encode captures as PNG for
-inspection. `docs/implementation-report-0.2.0.md` records actual executed results and
+inspection. `docs/implementation-report-0.3.0.md` records actual executed results and
 release hashes. Failure logs must be kept, and any failing criterion means the
 release must not be declared validated until resolved or explicitly blocked.
 
 Coverage limits: no physical hardware, USB, unusual firmware maps, large-memory
-systems, sustained keyboard-ring overflow, arbitrary ACPI power control, SMP or
-persistent filesystem tests. The RGB/BGR conversion and stride code is bounded,
+systems, sustained keyboard-ring overflow, arbitrary ACPI power control, SMP or real power-cut recovery. See [storage tests](storage-testing.md) for persistent media coverage. The RGB/BGR conversion and stride code is bounded,
 but only the actual QEMU GOP format has graphical integration coverage.

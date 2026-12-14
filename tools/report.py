@@ -1,4 +1,5 @@
 """Validate the built images and retain evidence without editing historical reports."""
+
 from pathlib import Path
 import subprocess
 import sys
@@ -9,8 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def run(log, *command, cwd=ROOT):
     print("$", *command, flush=True)
     with (ROOT / "build" / log).open("w") as f:
-        process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   text=True)
+        process = subprocess.Popen(
+            command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+        )
         for line in process.stdout:
             f.write(line)
             f.flush()
@@ -22,11 +24,13 @@ def run(log, *command, cwd=ROOT):
 def main():
     if not __debug__ or sys.flags.optimize:
         raise SystemExit("Guest assertions require Python without -O")
-    run("unit.log", "make", "test", "test-graphics", "test-input")
+    run("unit.log", "make", "test", "test-graphics", "test-input", "test-storage")
     run("regression.log", "python3", "tests/boot/test_boot.py", "--all")
     run("debug.log", "python3", "tests/integration/test_debug.py")
     run("modes.log", "python3", "tests/desktop/modes.py")
     run("interaction.log", "python3", "tests/desktop/interactive.py", "--screenshots")
+    run("storage.log", "python3", "tests/storage/guest_storage.py")
+    run("persistence.log", "python3", "tests/storage/persistence.py")
     run("stress.log", "python3", "tests/desktop/stress.py")
     run("source-audit.txt", "python3", "tools/audit.py")
     dist = ROOT / "dist"

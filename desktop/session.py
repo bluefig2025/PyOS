@@ -3,7 +3,7 @@ from desktop.compositor import Compositor
 from gui import Theme, Clipboard
 from pyinput import Input, Event
 from graphics import inside
-from userspace.pyshell import split, dispatch
+from userspace.pyshell import run_line, dispatch
 
 PREF = "/etc/desktop.conf"
 
@@ -31,16 +31,20 @@ class Desktop(Compositor):
                 self.settings = values
         except (OSError, ValueError):
             pass
-        self.apply()
+        self.apply(False)
         context.log.log(
             "INFO", "PyGraphics %dx%d stride %d format %d" % (self.w, self.h, self.stride, self.format)
         )
         context.log.log("INFO", "PyInput IRQ1 / IRQ12 mouse=" + str(pyhal.input_info()[2]))
 
-    def apply(self):
+    def apply(self, save=True):
         self.theme = Theme(self.settings[2])
         self.input.mouse.speed = 1 + self.settings[3]
-        self.context.fs.write(PREF, " ".join(str(i) for i in self.settings))
+        value = " ".join(str(i) for i in self.settings)
+        if save:
+            self.context.fs.preference("desktop.conf", value)
+        else:
+            self.context.fs.write(PREF, value)
         self.rebuild()
 
     def active(self):
@@ -346,7 +350,7 @@ class Desktop(Compositor):
                 line, self.serial = self.serial, ""
                 print()
                 try:
-                    status = dispatch(split(line, self.context.env), self.context)
+                    status = run_line(line, self.context)
                     self.context.env["?"] = str(status)
                 except Exception as err:
                     sys.print_exception(err)

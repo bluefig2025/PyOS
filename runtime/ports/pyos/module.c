@@ -4,6 +4,7 @@
 #include "py/runtime.h"
 #include "version.h"
 #include <string.h>
+#include "py/objint.h"
 static mp_obj_t ticks(void) {
   return mp_obj_new_int_from_ull(timer_ticks * 10);
 }
@@ -198,7 +199,20 @@ static mp_obj_t gc_stats(void) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(gc_stats_obj, gc_stats);
 #include "pixels.h"
+#include "hardware.h"
 static const mp_rom_map_elem_t globals[] = {
+    {MP_ROM_QSTR(MP_QSTR_port), MP_ROM_PTR(&hw_port_obj)},
+    {MP_ROM_QSTR(MP_QSTR_iomap), MP_ROM_PTR(&hw_iomap_obj)},
+    {MP_ROM_QSTR(MP_QSTR_reg), MP_ROM_PTR(&hw_reg_obj)},
+    {MP_ROM_QSTR(MP_QSTR_firmware), MP_ROM_PTR(&hw_firmware_obj)},
+    {MP_ROM_QSTR(MP_QSTR_fb_read), MP_ROM_PTR(&hw_fb_read_obj)},
+    {MP_ROM_QSTR(MP_QSTR_region), MP_ROM_PTR(&hw_region_obj)},
+    {MP_ROM_QSTR(MP_QSTR_physical), MP_ROM_PTR(&hw_physical_obj)},
+    {MP_ROM_QSTR(MP_QSTR_platform), MP_ROM_PTR(&hw_platform_obj)},
+    {MP_ROM_QSTR(MP_QSTR_dma_copy), MP_ROM_PTR(&hw_dma_copy_obj)},
+    {MP_ROM_QSTR(MP_QSTR_fence), MP_ROM_PTR(&hw_fence_obj)},
+    {MP_ROM_QSTR(MP_QSTR_irqs), MP_ROM_PTR(&hw_irqs_obj)},
+    {MP_ROM_QSTR(MP_QSTR_apic), MP_ROM_PTR(&hw_apic_obj)},
     {MP_ROM_QSTR(MP_QSTR_gc_stats), MP_ROM_PTR(&gc_stats_obj)},
     {MP_ROM_QSTR(MP_QSTR_pixels), MP_ROM_PTR(&pixels_obj)},
     {MP_ROM_QSTR(MP_QSTR_mask), MP_ROM_PTR(&mask_obj)},

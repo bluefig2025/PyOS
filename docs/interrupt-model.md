@@ -18,7 +18,7 @@ RTC/NTP synchronization. Delays round up to a tick and idle with HLT.
 IRQ0 increments the native 64-bit tick counter. IRQ1 and IRQ12 read the PS/2 data port and
 queue tagged bytes into a 1,024-slot ring. When full it drops incoming bytes and counts losses.
 See [PyInput](input-subsystem.md) for recovery. Native handlers
-acknowledge the PIC before IRET. They never allocate Python objects or run Python.
+acknowledge the active controller before IRET. They never allocate Python objects or run Python.
 The interpreter/input loop consumes events synchronously, translates scancodes in
 Python and wakes cooperative tasks at safe points; GC cannot reenter from an IRQ.
 Long-running Python applications must yield/control their execution explicitly;
@@ -29,6 +29,4 @@ enable-scanning. Python tracks press/release, both Shift keys, Ctrl, Caps Lock,
 ASCII, Enter, Backspace, Escape and extended arrows. USB, international layouts,
 PrintScreen/Pause sequences, hotplug and LEDs are outside this version.
 
-APIC migration will require ACPI MADT discovery, local/IOAPIC routing, interrupt
-mask/EOI abstraction, calibrated per-CPU clocks and SMP-safe event queues. No APIC
-or secondary-CPU support is claimed in 0.2.0.
+After ACPI discovery the supported Q35 configuration switches to [IOAPIC routing and optional AHCI MSI](interrupt-architecture.md). The PIC remains a fallback. There is no secondary CPU startup.

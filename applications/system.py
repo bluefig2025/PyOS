@@ -103,14 +103,43 @@ class Monitor(Window):
             % (len(d.windows), d.frames, d.regions, d.input.drops),
             t.accent,
         )
-        s.rect(20, 319, s.w - 40, 1, t.border)
-        s.text(20, 336, "Cooperative tasks", t.ink, bold)
+        r = self.context.hw
+        disks = [d for d in self.fs.disks.values() if not d.parent]
+        dma = sum(end - start for _, k, start, end, _ in r.resources.items if k == "dma")
+        drivers = set(d.driver for d in r.devices.values() if d.driver)
+        cache = sum(len(d.cache) * d.sector for d in disks) + sum(
+            len(v.table) for v in self.fs.mounts.values() if hasattr(v, "table")
+        )
+        irq = sum(pyhal.irqs(v) for v in r.interrupts.lines.values())
+        s.text(
+            20,
+            309,
+            "PCI %d    Drivers %d    Disks %d    Mounts %d    IRQs %d"
+            % (len(r.pci), len(drivers), len(disks), len(self.fs.mounts), irq),
+            t.ink,
+        )
+        s.text(
+            20,
+            334,
+            "DMA %d KiB    Cache %d KiB    Reads %d    Writes %d    Errors %d"
+            % (
+                dma // 1024,
+                cache // 1024,
+                sum(x.reads for x in disks),
+                sum(x.writes for x in disks),
+                sum(x.errors for x in disks),
+            ),
+            t.muted,
+            limit=s.w - 34,
+        )
+        s.rect(20, 365, s.w - 40, 1, t.border)
+        s.text(20, 377, "Cooperative tasks", t.ink, bold)
         for i, a in enumerate(self.scheduler.tasks[self.top :]):
-            if 387 + i * 22 >= s.h:
+            if 432 + i * 22 >= s.h:
                 break
             s.text(
                 20,
-                367 + i * 22,
+                409 + i * 22,
                 "%3d   %-22s %-12s %d runs" % (a.id, a.name, a.state, a.runs),
                 t.ink,
                 mono,
@@ -133,13 +162,29 @@ class Settings(Window):
         self.minimum = 565, 484
 
     def set_value(self, i, j):
+        old = self.desktop.settings[i]
         self.desktop.settings[i] = j
-        self.desktop.apply()
+        try:
+            self.desktop.apply()
+        except Exception:
+            self.desktop.settings[i] = old
+            self.desktop.apply(False)
+            raise
 
     def paint(self, s, t):
         d = self.desktop
         s.text(20, 53, "Preferences", t.ink, heading)
-        s.text(s.w - 20, 60, "RAM only   /   Resets on reboot", t.muted, align="right")
+        s.text(
+            s.w - 20,
+            60,
+            (
+                "Persistent   /   /home"
+                if self.fs.persistent and not self.fs.persistent.ro
+                else "Volatile   /   Resets on reboot"
+            ),
+            t.muted,
+            align="right",
+        )
         for i, (title, options) in enumerate(self.options):
             y = 100 + 43 * i
             s.text(22, y + 6, title, t.ink, bold)
@@ -181,7 +226,7 @@ class About(Window):
     def paint(self, s, t):
         icon(s, 6, 26, 65)
         s.text(84, 59, "PyOS " + pyhal.VERSION, t.ink, heading)
-        s.text(85, 88, "Graphical Desktop Update", t.accent, bold)
+        s.text(85, 88, "Hardware and Unix Foundation", t.accent, bold)
         s.text(26, 130, "PyOS is an independent, bare-metal, Python-first operating system.", t.ink)
         runtime = "MicroPython %d.%d.%d" % sys.implementation.version[:3]
         entries = (

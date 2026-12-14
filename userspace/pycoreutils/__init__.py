@@ -1,4 +1,5 @@
 """Independent Python utilities; no GNU implementation code is incorporated."""
+
 from kernel import system
 
 
@@ -37,7 +38,10 @@ def ls(argv, c):
 
 
 def cat(argv, c):
-    arity(argv, 1)
+    if not argv:
+        if getattr(c, "stdin", None) is None:
+            raise ValueError("input required")
+        c.stdout.write(c.stdin)
     for path in argv:
         c.stdout.write(c.fs.read(path))
 
@@ -94,10 +98,14 @@ def version(argv, c):
 def hostname(argv, c):
     arity(argv, 0, 1)
     if argv:
-        if not argv[0] or "/" in argv[0]:
+        if not 1 <= len(argv[0]) <= 63 or not all(
+            ch.isalpha() or ch.isdigit() or ch in ".-" for ch in argv[0]
+        ):
             raise ValueError("invalid hostname")
+        c.fs.preference("hostname", argv[0] + "\n")
         c.env["HOSTNAME"] = argv[0]
-        c.fs.write("/etc/hostname", argv[0] + "\n")
+        if hasattr(c, "context"):
+            c.context.env["HOSTNAME"] = argv[0]
     c.stdout.write(c.env["HOSTNAME"] + "\n")
 
 
@@ -130,7 +138,14 @@ def env(argv, c):
 def application_globals(c, filename):
     def output(*values, **kwargs):
         c.stdout.write(kwargs.get("sep", " ").join(str(v) for v in values) + kwargs.get("end", "\n"))
-    return {"__name__": "__main__", "__file__": filename, "print": output, "open": c.fs.open}
+
+    return {
+        "fd": getattr(c, "fd", None),
+        "__name__": "__main__",
+        "__file__": filename,
+        "print": output,
+        "open": c.fs.open,
+    }
 
 
 def execute(source, namespace, c, expression=False):
@@ -151,6 +166,7 @@ def execute(source, namespace, c, expression=False):
         return 0
     except Exception as error:
         import sys
+
         sys.print_exception(error)
         c.stdout.write(type(error).__name__ + ": " + str(error) + "\n")
         return 1
@@ -162,9 +178,10 @@ def python(argv, c):
             arity(argv, 2, 2)
             source, filename = argv[1], "<command>"
         else:
-            arity(argv, 1, 1)
             source, filename = c.fs.read(argv[0]), c.fs.path(argv[0])
-        return execute(source, application_globals(c, filename), c)
+        namespace = application_globals(c, filename)
+        namespace["argv"] = argv if argv[0] != "-c" else [filename]
+        return execute(source, namespace, c)
     if getattr(c.stdout, "graphical", False):
         raise ValueError("Use PyTerminal for interactive Python or python -c for serial")
     c.stdout.write("MicroPython on PyOS; Ctrl-D returns to PyShell\n")
@@ -190,19 +207,61 @@ def python(argv, c):
 def reboot(argv, c):
     arity(argv, 0, 0)
     import pyhal
+
+    quiesce(c)
     pyhal.reboot()
 
 
 def shutdown(argv, c):
     arity(argv, 0, 0)
     import pyhal
+
+    quiesce(c)
     pyhal.shutdown()
 
 
 def register(context):
-    context.commands.update({"help": help_cmd, "echo": echo, "clear": clear,
-        "pwd": pwd, "cd": cd, "ls": ls, "cat": cat, "touch": touch,
-        "mkdir": mkdir, "rmdir": rmdir, "rm": rm, "cp": cp, "mv": mv,
-        "uname": uname, "version": version, "hostname": hostname,
-        "uptime": uptime, "free": free, "ps": ps, "dmesg": dmesg,
-        "env": env, "python": python, "reboot": reboot, "shutdown": shutdown})
+    context.commands.update(
+        {
+            "help": help_cmd,
+            "echo": echo,
+            "clear": clear,
+            "pwd": pwd,
+            "cd": cd,
+            "ls": ls,
+            "cat": cat,
+            "touch": touch,
+            "mkdir": mkdir,
+            "rmdir": rmdir,
+            "rm": rm,
+            "cp": cp,
+            "mv": mv,
+            "uname": uname,
+            "version": version,
+            "hostname": hostname,
+            "uptime": uptime,
+            "free": free,
+            "ps": ps,
+            "dmesg": dmesg,
+            "env": env,
+            "python": python,
+            "reboot": reboot,
+            "shutdown": shutdown,
+        }
+    )
+
+
+def quiesce(c):
+    c.fs.stopping = True
+    try:
+        c.fs.sync()
+        for d in c.fs.disks.values():
+            d.mount = ""
+        for dev in c.hw.pci:
+            if dev.instance and dev.state == "ACTIVE":
+                dev.instance.stop()
+        c.log.log("INFO", "Storage synchronized and stopped")
+    except Exception as e:
+        c.fs.stopping = False
+        c.log.log("ERROR", "shutdown synchronization: " + str(e))
+        raise

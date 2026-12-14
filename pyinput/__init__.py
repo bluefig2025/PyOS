@@ -117,6 +117,8 @@ class Input:
                 break
             for e in self.decode(b, pyhal.ticks_ms()):
                 self.count += 1
+                if hasattr(desktop.context,"latest"):
+                    desktop.context.latest["input/event1" if b>=256 else "input/event0"]=("%d %s %d %d %d %d\n"%(e.time,e.kind,e.code,e.x,e.y,e.buttons)).encode()
                 desktop.dispatch(e)
 
     def clicked(self, e, target):

@@ -7,7 +7,7 @@ uint64_t physical_total, physical_free, physical_initial;
 static pmm_state physical;
 static uint64_t pml4[512] __attribute__((aligned(4096)));
 static uint64_t pdpt[512] __attribute__((aligned(4096)));
-static uint64_t pd[4][512] __attribute__((aligned(4096)));
+static uint64_t pd[36][512] __attribute__((aligned(4096)));
 static uint64_t gdt[5] = {0, 0x00af9a000000ffffULL, 0x00cf92000000ffffULL, 0,
                           0};
 static struct __attribute__((packed)) {
@@ -87,8 +87,34 @@ int keyboard_read(void) {
   return c;
 }
 uint64_t keyboard_dropped(void) { return dropped; }
+volatile uint64_t irq_stats[256];
+volatile uint32_t *local_apic;
+static uint64_t high[128][512] __attribute__((aligned(4096)));
+int map_io(uint64_t start, size_t size) {
+  static unsigned allocated = 4;
+  for (uint64_t p = start & ~0x1fffffULL; p < start + size; p += 0x200000) {
+    unsigned top = p >> 39, i = (p >> 30) & 511, j = (p >> 21) & 511;
+    if (top >= 128)
+      return 0;
+    uint64_t *table = top ? high[top] : pdpt;
+    if (top)
+      pml4[top] = (uintptr_t)table | 3;
+    if (!table[i]) {
+      if (allocated == 36)
+        return 0;
+      table[i] = (uintptr_t)pd[allocated++] | 3;
+    }
+    uint64_t *leaf = (void *)(table[i] & ~4095ULL);
+    leaf[j] = p | 0x9b;
+    __asm__ volatile("invlpg (%0)" ::"r"(p) : "memory");
+  }
+  return 1;
+}
 void interrupt_dispatch(uint64_t *r) {
   uint64_t v = r[15];
+  irq_stats[v]++;
+  if (v == 255)
+    return;
   if (v < 32) {
     uint64_t cr2;
     __asm__ volatile("mov %%cr2,%0" : "=r"(cr2));
@@ -115,8 +141,12 @@ void interrupt_dispatch(uint64_t *r) {
       } else
         dropped++;
     }
-    if (v == 44)
+    if (!local_apic && v == 44)
       out8(0xa0, 0x20);
+  }
+  if (local_apic) {
+    local_apic[0xb0 / 4] = 0;
+    return;
   }
   if (v == 39) {
     out8(0x20, 0x0b);
@@ -191,6 +221,11 @@ void hardware_init(void) {
   load_gdt(&gd);
   for (unsigned i = 0; i < 34; i++)
     set_gate(i, isr_table[i]);
+  extern void isr255(void);
+  extern void *msi_table[];
+  for (unsigned i = 0; i < 8; i++)
+    set_gate(i + 64, msi_table[i]);
+  set_gate(255, isr255);
   set_gate(39, isr39);
   set_gate(44, isr44);
   set_gate(47, isr47);

@@ -3,15 +3,52 @@ from kernel import system
 
 def start(context):
     fs = context.fs
-    for path in ("/bin", "/dev", "/etc", "/home", "/home/user", "/proc", "/sys", "/tmp", "/usr", "/usr/bin", "/usr/lib"):
+    for path in (
+        "/bin",
+        "/dev",
+        "/etc",
+        "/home",
+        "/home/user",
+        "/proc",
+        "/sys",
+        "/tmp",
+        "/usr",
+        "/usr/bin",
+        "/usr/lib",
+    ):
         fs.mkdir(path)
+    from kernel.vfs import RAMFS
+
+    for path in (
+        "/boot",
+        "/lib",
+        "/mnt",
+        "/opt",
+        "/root",
+        "/run",
+        "/sbin",
+        "/usr/share",
+        "/usr/include",
+        "/var",
+        "/var/log",
+        "/var/cache",
+        "/var/lib",
+    ):
+        fs.mkdir(path)
+    for path, kind in (("/sys", "sysfs"), ("/proc", "procfs"), ("/dev", "devfs")):
+        volume = RAMFS()
+        volume.kind = kind
+        fs.mount(path, volume)
     fs.virtual("/proc/meminfo", system.memory_report)
     fs.virtual("/proc/uptime", lambda: str(system.uptime()) + "\n")
     fs.virtual("/proc/tasks", context.scheduler.report)
     fs.virtual("/sys/version", lambda: system.version() + "\n")
     fs.virtual("/sys/architecture", lambda: "x86_64\n")
     fs.write("/etc/hostname", "pyos\n")
-    fs.write("/home/user/hello.py", "from pyos import system\nprint('Hello from PyOS!')\nprint(system.version())\n")
+    fs.write(
+        "/home/user/hello.py",
+        "from pyos import system\nprint('Hello from PyOS!')\nprint(system.version())\n",
+    )
     import pyhal
     import sys
 
@@ -25,10 +62,12 @@ def start(context):
     sys.path.append("/usr/lib")
     context.log.log("INFO", "RAM filesystem initialized")
     from pyos import filesystem, console
+
     filesystem.bind(fs)
     console.bind(context.stdout)
     from userspace.pycoreutils import register
     from userspace.pyshell import Shell
+
     register(context)
 
     def service():
@@ -39,6 +78,27 @@ def start(context):
     context.scheduler.step()
     context.log.log("INFO", "PyInit started")
     context.log.log("INFO", "PyShell ready")
+    from kernel.hardware import setup
+
+    try:
+        setup(context)
+        from kernel.storage import discover
+
+        discover(context)
+        from kernel import devfs, sysfs, procfs
+
+        devfs.install(context)
+        procfs.install(context)
+        sysfs.install(context)
+        for path in ("/dev", "/sys", "/proc"):
+            fs.mounts[path].ro = True
+        context.scheduler.poll = context.hw.interrupts.poll
+        from userspace import admin
+
+        admin.install(context)
+    except Exception as e:
+        sys.print_exception(e)
     from desktop import install
+
     install(context)
     Shell(context).run()

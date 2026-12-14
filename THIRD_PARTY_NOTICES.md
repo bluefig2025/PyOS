@@ -23,4 +23,14 @@ When adding dependencies, record the exact revision, license, modifications and
 distribution obligations here. Rewriting GPL-derived source in Python does not
 remove its license obligations. Do not infer license compatibility from language.
 
-All seven desktop applications, wallpaper, icons and pointer drawings are original PyOS implementations. The optional font generator uses Pillow on the build host. The checked-in masks are sufficient for normal builds.
+All eight desktop applications, wallpaper, icons and pointer drawings are original PyOS implementations. The optional font generator uses Pillow on the build host. The checked-in masks are sufficient for normal builds.
+
+## Storage and hardware references
+
+The PyOS PCI and ACPI readers, DMA management, VirtIO and AHCI drivers, partition decoder and FAT32 implementation are independent first-party code. No Linux or BSD driver source was copied or translated. The references describe hardware interfaces and disk formats. Their text and tables are not distributed as part of PyOS.
+
+- [ACPI 6.5, system description tables](https://uefi.org/specs/ACPI/6.5/05_ACPI_Software_Programming_Model.html)
+- [OASIS Virtual I/O Device 1.2](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html)
+- [Intel Serial ATA AHCI 1.3.1](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf)
+- [UEFI 2.10, partition table format](https://uefi.org/specs/UEFI/2.10/05_GUID_Partition_Table_Format.html)
+- [Microsoft FAT on-disk format, public mirror](https://www.cs.fsu.edu/~cop4610t/assignments/project3/spec/fatspec.pdf)

@@ -13,9 +13,21 @@ class Editor(Window):
         self.modified = False
         self.minimum = 470, 290
 
+    def track(self, path):
+        if self.path:
+            self.fs.release(self.path)
+        self.path = self.fs.path(path) if path else None
+        if self.path:
+            self.fs.retain(self.path)
+
+    def destroy(self):
+        self.track(None)
+        super().destroy()
+
     def open(self, path):
         data = self.fs.read(path) if path else ""
-        self.path, self.saved_text = path, data
+        self.track(path)
+        self.saved_text = data
         self.area = TextArea(data)
         self.area.move(0)
         self.changed()
@@ -36,7 +48,8 @@ class Editor(Window):
 
     def save(self, path):
         self.fs.write(path, self.area.text)
-        self.saved_text, self.path = self.area.text, self.fs.path(path)
+        self.track(path)
+        self.saved_text = self.area.text
         self.changed()
 
     def destination(self, path):
@@ -53,7 +66,7 @@ class Editor(Window):
         elif name == "Save" and self.path:
             self.save(self.path)
         elif name in ("Save", "Save As"):
-            self.ask("Save document to RAM", self.destination, self.path or "/home/user/")
+            self.ask("Save document", self.destination, self.path or "/home/user/")
         elif name == "Help":
             self.message("Ctrl+S save, Ctrl+O open, Ctrl+A select all")
         else:
@@ -104,7 +117,16 @@ class Editor(Window):
             t.muted,
         )
         s.text(
-            s.w - 22, s.h - 28, "Unsaved" if self.modified else "RAM document", t.accent, bold, "right"
+            s.w - 22,
+            s.h - 28,
+            (
+                "Unsaved"
+                if self.modified
+                else self.fs.resolve(self.path or "/")[0].kind.upper() + " document"
+            ),
+            t.accent,
+            bold,
+            "right",
         )
 
     def pointer(self, e):
@@ -238,6 +260,7 @@ class Files(Window):
                 lambda op=op: self.perform(op),
                 enabled=enable,
             )
+        self.button(510, 50, 88, "Disks", lambda: self.desktop.launch("pydisk"))
         s.text(18, 93, self.path, t.accent, bold, limit=s.w - 36)
         s.rect(12, 122, s.w - 24, 1, t.border)
         self.rows = (s.h - 211) // 30
@@ -267,5 +290,19 @@ class Files(Window):
             self.button(
                 12 + i * 92, s.h - 78, 86, op, lambda op=op: self.perform(op), enabled=self.index >= 0
             )
-        s.text(16, s.h - 34, "RAM only    /    Changes are lost on reboot", t.muted)
+        vol = self.fs.resolve(self.path)[0]
+        status = vol.kind.upper()
+        if hasattr(vol, "disk"):
+            status += "   /   " + vol.disk.name + "   /   %d KiB free" % (vol.capacity()[1] // 1024)
+        elif vol.kind == "ramfs":
+            status += "   /   Volatile"
+        if vol.ro:
+            status += "   /   Read only"
+        s.text(
+            16,
+            s.h - 34,
+            status + "   /   %d block devices" % len(self.fs.disks),
+            t.muted,
+            limit=s.w - 120,
+        )
         s.text(s.w - 24, s.h - 34, str(len(self.names)) + " items", t.accent, bold, "right")
