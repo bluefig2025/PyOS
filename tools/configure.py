@@ -1,0 +1,64 @@
+"""Validate dependencies and stage only first-party frozen modules."""
+import pathlib
+import shutil
+import subprocess
+import argparse
+import os
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PIN = "ecfdd5d6f9be971852003c2049600dc7b3e2a838"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--build-type", choices=["development", "debug", "release"], default="development")
+    parser.add_argument("--debug-logging", choices=["0", "1"], default="1")
+    options = parser.parse_args()
+    for tool in ("gcc", "make", "ld", "objcopy", "git", "python3"):
+        if not shutil.which(tool):
+            raise SystemExit("missing " + tool + "; run make deps")
+    if not pathlib.Path("/usr/include/efi/efi.h").exists():
+        raise SystemExit("missing gnu-efi; run make deps")
+    mp = ROOT / "runtime/micropython"
+    if not (mp / "py/runtime.h").exists():
+        raise SystemExit("run git submodule update --init runtime/micropython")
+    if subprocess.check_output(["git", "-C", str(mp), "rev-parse", "HEAD"], text=True).strip() != PIN:
+        raise SystemExit("MicroPython revision mismatch; expected " + PIN)
+    version = (ROOT / "VERSION").read_text().strip()
+    build = ROOT / "build"
+    build.mkdir(exist_ok=True)
+    flags = options.build_type + "\n" + os.environ.get("CC", "cc") + "\n"
+    if not (build / "compiler.flags").exists() or (build / "compiler.flags").read_text() != flags:
+        (build / "compiler.flags").write_text(flags)
+    header = '#define PYOS_VERSION "' + version + '"\n#define PYOS_BUILD_TYPE "' + options.build_type + '"\n#define PYOS_DEBUG_LOGGING ' + options.debug_logging + '\n'
+    if not (build / "version.h").exists() or (build / "version.h").read_text() != header:
+        (build / "version.h").write_text(header)
+    frozen = build / "frozen"
+    frozen.mkdir(exist_ok=True)
+    expected = set()
+    for source, dest in (("kernel", "kernel"), ("drivers", "drivers"), ("userspace", "userspace"), ("libraries/pyos", "pyos")):
+        for path in (ROOT / source).rglob("*.py"):
+            target = frozen / dest / path.relative_to(ROOT / source)
+            expected.add(target)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists() or target.read_bytes() != path.read_bytes():
+                target.write_bytes(path.read_bytes())
+    for obsolete in frozen.rglob("*.py"):
+        if obsolete not in expected:
+            obsolete.unlink()
+    print("Configured PyOS", version, "MicroPython", PIN)
+    licenses = build / "licenses"
+    licenses.mkdir(exist_ok=True)
+    gcc_major = subprocess.check_output(["gcc", "-dumpversion"], text=True).strip().split(".")[0]
+    for source, name in ((mp / "LICENSE", "MICROPYTHON-LICENSE.txt"),
+                         (pathlib.Path("/usr/share/doc/gnu-efi/copyright"), "GNU-EFI-COPYRIGHT.txt"),
+                         (pathlib.Path("/usr/share/doc/gcc-" + gcc_major + "-base/copyright"), "GCC-RUNTIME-COPYRIGHT.txt"),
+                         (ROOT / "LICENSE", "PYOS-LICENSE.txt"),
+                         (ROOT / "licenses/FONT8X8-NOTICE.txt", "FONT8X8-NOTICE.txt")):
+        if not source.exists():
+            raise SystemExit("Required license notice missing: " + str(source))
+        shutil.copyfile(source, licenses / name)
+
+
+if __name__ == "__main__":
+    main()

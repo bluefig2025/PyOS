@@ -1,0 +1,43 @@
+SHELL := /bin/bash
+VERSION := $(shell cat VERSION)
+CC ?= gcc
+BUILD_TYPE ?= development
+DEBUG_LOGGING ?= 1
+JOBS ?= $(shell nproc)
+export QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL
+.PHONY: help deps configure build image iso run run-serial debug test test-boot clean distclean audit
+help:
+	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean'
+	@echo 'Options: CC BUILD_TYPE QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL (auto/kvm/tcg)'
+deps:
+	bash scripts/deps.sh
+configure:
+	python3 tools/configure.py --build-type $(BUILD_TYPE) --debug-logging $(DEBUG_LOGGING)
+build: configure
+	$(MAKE) -C runtime/ports/pyos -j$(JOBS) BUILD_TYPE=$(BUILD_TYPE) all
+	mkdir -p build dist
+	$(CC) -I/usr/include/efi -I/usr/include/efi/x86_64 -Ihal/include -fpic -fshort-wchar -mno-red-zone -fno-stack-protector -DEFI_FUNCTION_WRAPPER -g -c boot/uefi/main.c -o build/loader.o
+	ld -nostdlib -znocombreloc -T /usr/lib/elf_x86_64_efi.lds -shared -Bsymbolic /usr/lib/crt0-efi-x86_64.o build/loader.o -L/usr/lib -lefi -lgnuefi -o build/loader.so
+	objcopy -j .text -j .rodata -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j .reloc --target=efi-app-x86_64 build/loader.so build/BOOTX64.EFI
+	cp runtime/ports/pyos/build/kernel.elf dist/PyOS-$(VERSION)-x86_64.elf
+image: build
+	python3 tools/image.py
+iso: image
+run: image
+	python3 tools/run.py
+run-serial: image
+	python3 tools/run.py --serial
+debug: image
+	python3 tools/run.py --serial --debug
+test:
+	python3 -m unittest discover -s tests/unit -v
+	$(CC) -std=c11 -Wall -Wextra -Ihal/include tests/native.c hal/x86_64/memory/physical.c -o /tmp/pyos-native-test
+	/tmp/pyos-native-test
+test-boot: image
+	python3 tests/boot/test_boot.py
+audit:
+	python3 tools/audit.py
+clean:
+	rm -rf build runtime/ports/pyos/build
+distclean: clean
+	rm -rf dist

@@ -1,0 +1,60 @@
+#include "memory.h"
+#include <string.h>
+/* Only EfiConventionalMemory is made available. Loader and firmware pages
+ * remain reserved, so bootstrap, GC heap, stack, tables and map cannot overlap.
+ */
+int pmm_init(pmm_state *s, const boot_info *b) {
+  memset(s, 0, sizeof(*s));
+  if (b->magic != BOOT_MAGIC || b->desc_size < sizeof(memory_descriptor) ||
+      b->map_size % b->desc_size)
+    return -1;
+  for (uint64_t off = 0; off < b->map_size; off += b->desc_size) {
+    const memory_descriptor *d = (const void *)(b->map + off);
+    if (d->physical % 4096 || d->pages > (UINT64_MAX - d->physical) / 4096)
+      return -1;
+    uint64_t end = d->physical + d->pages * 4096;
+    if ((d->type >= 1 && d->type <= 7) || d->type == 9 || d->type == 10)
+      s->total += d->pages * 4096;
+    if (d->type != 7 || !d->pages || d->physical < 0x100000 ||
+        end > 0x100000000ULL)
+      continue;
+    /* Defensive exclusions even for a malformed map labelling these usable. */
+    uint64_t starts[4] = {b->heap, b->stack, b->map, b->framebuffer};
+    uint64_t sizes[4] = {b->heap_size, b->stack_size, b->map_size,
+                         b->framebuffer_size};
+    for (unsigned i = 0; i < 4; i++)
+      if (sizes[i] && d->physical < starts[i] + sizes[i] && end > starts[i])
+        return -1;
+    for (unsigned i = 0; i < s->count; i++)
+      if (d->physical < s->regions[i].end && end > s->regions[i].next)
+        return -1;
+    if (s->count == PMM_REGIONS)
+      return -1;
+    s->regions[s->count++] = (pmm_region){d->physical, end};
+    s->available += d->pages * 4096;
+  }
+  s->initial = s->available;
+  return 0;
+}
+uint64_t pmm_allocate(pmm_state *s, size_t count) {
+  if (!count || count > UINT64_MAX / 4096)
+    return 0;
+  uint64_t bytes = count * 4096;
+  for (unsigned i = 0; i < s->count; i++)
+    if (s->regions[i].end - s->regions[i].next >= bytes) {
+      uint64_t p = s->regions[i].next;
+      s->regions[i].next += bytes;
+      s->available -= bytes;
+      return p;
+    }
+  return 0;
+}
+int framebuffer_bounds(const boot_info *b, int x, int y, int w, int h) {
+  if (!b->framebuffer || b->stride < b->width || b->pixel_format > 1 || x < 0 ||
+      y < 0 || w < 0 || h < 0)
+    return 0;
+  if ((unsigned)x >= b->width || (unsigned)y >= b->height ||
+      (unsigned)w > b->width - x || (unsigned)h > b->height - y)
+    return 0;
+  return ((uint64_t)y + h) * b->stride * 4 <= b->framebuffer_size;
+}

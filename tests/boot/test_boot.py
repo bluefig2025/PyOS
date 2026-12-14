@@ -1,0 +1,253 @@
+"""Actual artifact tests: UEFI, serial command IO, QMP keyboard and framebuffer."""
+import argparse
+import json
+import os
+import pathlib
+import re
+import select
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.run import command, vars_copy
+TIMEOUT = int(os.environ.get("BOOT_TIMEOUT", "45"))
+PROMPT = re.compile(rb"pyos:[^\r\n]*\$ $")
+
+
+class Guest:
+    def __init__(self, medium="img", accel=None, label=None):
+        self.medium, self.accel = medium, accel
+        self.label = label or medium + "-" + (accel or "auto")
+        self.temp = tempfile.TemporaryDirectory(prefix="pyos-test-")
+        self.base = pathlib.Path(self.temp.name)
+        self.log, self.checks = bytearray(), 0
+
+    def __enter__(self):
+        self.stderr = (self.base / "stderr.log").open("w+")
+        self.process = subprocess.Popen(command(True, medium=self.medium,
+            serial_path=self.base / "serial.sock", qmp_path=self.base / "qmp.sock",
+            accel=self.accel, variables=vars_copy(self.base)), stdout=self.stderr, stderr=self.stderr)
+        try:
+            self.serial = self.connect("serial.sock")
+            self.qmp = self.connect("qmp.sock")
+            self.qmp_file = self.qmp.makefile("rwb", buffering=0)
+            self.qmp_file.readline()
+            self.qcmd("qmp_capabilities")
+            boot = self.until(PROMPT)
+            for marker in ("PyOS UEFI bootstrap", "Boot services terminated", "PyKernel native entry", "Physical memory initialized", "MicroPython initialized", "Python kernel started", "Framebuffer console initialized", "Hardware timer ticks advance", "RAM filesystem initialized", "PyInit started", "PyShell ready"):
+                self.contains(boot, marker)
+            print("BOOT", self.label, "reached PyShell", flush=True)
+            return self
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
+
+    def connect(self, name):
+        end = time.monotonic() + TIMEOUT
+        while time.monotonic() < end:
+            s = socket.socket(socket.AF_UNIX)
+            try:
+                s.connect(str(self.base / name))
+                s.settimeout(5)
+                return s
+            except OSError:
+                s.close()
+                if self.process.poll() is not None:
+                    raise RuntimeError("QEMU exited during startup")
+                time.sleep(0.05)
+        raise TimeoutError("QEMU socket: " + name)
+
+    def qcmd(self, name, arguments=None):
+        msg = {"execute": name}
+        if arguments is not None:
+            msg["arguments"] = arguments
+        self.qmp_file.write(json.dumps(msg).encode() + b"\n")
+        while True:
+            result = json.loads(self.qmp_file.readline())
+            if "error" in result:
+                raise AssertionError(result)
+            if "return" in result:
+                return result["return"]
+
+    def until(self, pattern, timeout=TIMEOUT):
+        out = bytearray()
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if select.select([self.serial], [], [], 0.1)[0]:
+                data = self.serial.recv(65536)
+                if not data:
+                    raise RuntimeError("serial closed: " + out.decode(errors="replace"))
+                out.extend(data)
+                self.log.extend(data)
+                if b"CRITICAL PANIC" in out and b"CRITICAL PANIC" not in pattern.pattern:
+                    raise AssertionError(out.decode(errors="replace"))
+                if pattern.search(out):
+                    return out.decode(errors="replace").replace("\r", "")
+        raise TimeoutError("waiting for " + repr(pattern.pattern) + ": " + out.decode(errors="replace"))
+
+    def send(self, text):
+        self.serial.sendall(text.encode())
+
+    def cmd(self, text, expected=None):
+        self.send(text + "\r")
+        result = self.until(PROMPT)
+        self.checks += 1
+        if expected is not None:
+            self.contains(result, expected)
+        return result
+
+    def contains(self, result, expected):
+        assert expected in result, repr(expected) + " not found in " + repr(result)
+        self.checks += 1
+
+    def screenshot(self):
+        path = ROOT / "build" / ("framebuffer-" + self.label + ".ppm")
+        self.qcmd("screendump", {"filename": str(path)})
+        content = path.read_bytes()
+        assert content.startswith(b"P6\n")
+        assert len(set(content[content.find(b"255\n") + 4:])) > 3, "blank framebuffer"
+        self.checks += 1
+
+    def keyboard(self, text):
+        for char in text:
+            key = "ret" if char == "\n" else "spc" if char == " " else char
+            self.qcmd("human-monitor-command", {"command-line": "sendkey " + key + " 20"})
+            time.sleep(0.04)
+
+    def power(self, verb):
+        self.send(verb + "\r")
+        assert self.process.wait(timeout=10) == 0, "QEMU did not exit after " + verb
+        self.checks += 1
+
+    def __exit__(self, *error):
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        (ROOT / "build" / ("boot-" + self.label + ".log")).write_bytes(self.log)
+        self.stderr.seek(0)
+        (ROOT / "build" / ("qemu-" + self.label + ".log")).write_text(self.stderr.read())
+        for name in ("serial", "qmp_file", "qmp", "stderr"):
+            stream = getattr(self, name, None)
+            if stream:
+                stream.close()
+        self.temp.cleanup()
+
+
+def full(medium, accel=None):
+    with Guest(medium, accel) as g:
+        for cmd, expected in (("version", "\nPyOS 0.1.0\n"), ("uname", "x86_64 PyKernel"),
+                ("uptime", "seconds"), ("pwd", "\n/\n"), ("help", "shutdown"),
+                ("hostname", "\npyos\n"), ("env", "HOME=/home/user"),
+                ("mkdir /tmp/test", None), ("cd /tmp/test", "pyos:/tmp/test$ "),
+                ("touch hello.txt", None), ("ls", "hello.txt"), ("cat hello.txt", None),
+                ("cp hello.txt copy.txt", None), ("mv copy.txt renamed.txt", None),
+                ("rm renamed.txt", None), ("ls", "hello.txt"),
+                ("ps", "pyinit-service sleeping"), ("dmesg", "INFO PyShell ready"),
+                ("cat /missing", "no such file"), ("nonesuch", "unknown command"),
+                ("echo $?", "\n127\n"), ("cp", "invalid argument count"),
+                ("echo 'broken", "unclosed quote"), ("rm /tmp", "wrong file type"),
+                ("python /home/user/hello.py", "Hello from PyOS!")):
+            g.cmd(cmd, expected)
+        memory = g.cmd("free", "GCFree:")
+        total = int(re.search(r"PhysicalTotal: (\d+)", memory).group(1))
+        available = int(re.search(r"PhysicalAvailable: (\d+)", memory).group(1))
+        assert 128*1024*1024 < available < total <= 1024*1024*1024
+        g.cmd('python -c "from pyos import filesystem as f; f.write(\'/tmp/test/hello.txt\', \'REAL_CONTENT\')"')
+        g.cmd("cat hello.txt", "\nREAL_CONTENT")
+        g.cmd("cp hello.txt content-copy")
+        g.cmd("cat content-copy", "\nREAL_CONTENT")
+        g.cmd("mv content-copy content-renamed")
+        g.cmd("cat content-renamed", "\nREAL_CONTENT")
+        g.cmd("cat content-copy", "no such file")
+        g.cmd("rm content-renamed")
+        g.cmd("cat content-renamed", "no such file")
+        g.cmd('python -c "with open(\'/tmp/open.txt\', \'w\') as f: f.write(\'OPEN_OK\')"')
+        g.cmd("cat /tmp/open.txt", "\nOPEN_OK")
+        g.cmd('python -c "from pyos import filesystem as f; f.write(\'/home/user/checkmod.py\', \'answer=42\'); import checkmod; print(checkmod.answer)"', "\n42\n")
+        g.cmd('python -c "import gc; a=[bytearray(1024) for i in range(200)]; gc.collect(); print(len(a), len(a[199]))"', "\n200 1024\n")
+        g.cmd('python -c "import pyhal; p=pyhal.alloc_pages(1); print(p % 4096)"', "\n0\n")
+        after = g.cmd("free")
+        assert int(re.search(r"PhysicalAvailable: (\d+)", after).group(1)) == available-4096
+        g.cmd('python -c "bytearray(32*1024*1024)"', "MemoryError")
+        g.cmd('python -c "import pyhal; pyhal.alloc_pages(1048576)"', "MemoryError")
+        g.cmd('python -c "1//0"', "ZeroDivisionError")
+        g.cmd('python -c "import pyhal; pyhal.fill(-1, 0, 1, 1, 0)"', "ValueError")
+        g.cmd("version", "\nPyOS 0.1.0\n")
+        a = g.cmd('python -c "import pyhal; print(pyhal.ticks_ms())"')
+        time.sleep(0.05)
+        b = g.cmd('python -c "import pyhal; print(pyhal.ticks_ms())"')
+        assert int(re.search(r"\n(\d+)\n", b).group(1)) > int(re.search(r"\n(\d+)\n", a).group(1))
+        g.cmd('python -c "import sys; sys.exit(7)"')
+        g.cmd("echo $?", "\n7\n")
+        g.cmd('python -c "from kernel.main import context as c; t=c.scheduler.register(\'integration\',(x for x in [20,0])); c.scheduler.step(); print(t.state)"', "\nsleeping\n")
+        time.sleep(0.08)
+        g.cmd('python -c "print(t.state,t.runs)"', "NameError")
+        g.cmd('python -c "from kernel.main import context as c; print(c.scheduler.tasks[-1].state,c.scheduler.tasks[-1].runs)"', "\ncomplete 2\n")
+        g.cmd('python -c "from kernel.main import context as c; t=c.scheduler.register(\'event-test\',(x for x in [(\'wait\',\'wake\'),0])); c.scheduler.step(); print(t.state)"', "\nwaiting\n")
+        g.cmd('python -c "from kernel.main import context as c; c.scheduler.notify(\'wake\'); print(c.scheduler.tasks[-1].state); print(c.scheduler.cancel(c.scheduler.tasks[-1].id))"', "\nrunnable\nTrue\n")
+        g.send("python\r")
+        g.until(re.compile(rb">>> $"))
+        g.send("print(2 + 2)\r")
+        g.contains(g.until(re.compile(rb">>> $")), "\n4\n")
+        g.send('print("PYOS_RUNTIME_TEST")\r')
+        g.contains(g.until(re.compile(rb">>> $")), "\nPYOS_RUNTIME_TEST\n")
+        g.send("\x04")
+        g.until(PROMPT)
+        g.keyboard("version\n")
+        g.contains(g.until(PROMPT), "\nPyOS 0.1.0\n")
+        for key in ("e", "c", "h", "o", "spc", "shift-a", "shift-1", "ret"):
+            g.qcmd("human-monitor-command", {"command-line": "sendkey " + key + " 20"})
+            time.sleep(0.04)
+        g.contains(g.until(PROMPT), "\nA!\n")
+        g.qcmd("human-monitor-command", {"command-line": "sendkey up 20"})
+        time.sleep(0.04)
+        g.keyboard("\n")
+        g.contains(g.until(PROMPT), "\nA!\n")
+        g.cmd("clear")
+        g.cmd("version", "PyOS 0.1.0")
+        g.screenshot()
+        g.cmd('python -c "from pyos import console; console.write(\'scroll\\n\'*70)"', "scroll\n")
+        g.cmd("rm hello.txt")
+        g.cmd("cd /")
+        g.cmd("rmdir /tmp/test")
+        g.power("shutdown")
+        print("PASS", g.label, g.checks, "checks; serial, PS/2, framebuffer, poweroff", flush=True)
+        return g.checks
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--medium", choices=["img", "iso", "both"], default="both")
+    parser.add_argument("--accel", choices=["kvm", "tcg"])
+    args = parser.parse_args()
+    count = 0
+    for medium in (("img", "iso") if args.medium == "both" else (args.medium,)):
+        count += full(medium, args.accel)
+    if args.all:
+        with Guest("img", "tcg") as g:
+            g.cmd("version", "\nPyOS 0.1.0\n")
+            g.cmd("python /home/user/hello.py", "Hello from PyOS!")
+            g.power("reboot")
+            print("PASS TCG boot, Python application, platform reset", flush=True)
+            count += g.checks
+        for name, vector in (("divide", 0), ("opcode", 6), ("protection", 13), ("page", 14), ("double", 8)):
+            with Guest("img", args.accel, "fault-" + name) as g:
+                g.send('python -c "import pyhal; pyhal._test_fault(\'' + name + '\')"\r')
+                result = g.until(re.compile(rb"CRITICAL PANIC: native exception"))
+                g.contains(result, "vector=0x%016x" % vector)
+                print("PASS native", name, "exception diagnostics", flush=True)
+                count += g.checks
+    print("ALL BOOT TESTS PASSED:", count, "checks", flush=True)
+
+
+if __name__ == "__main__":
+    main()

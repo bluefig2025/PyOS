@@ -1,0 +1,109 @@
+.text
+.global load_gdt
+load_gdt:
+ lgdt (%rdi)
+ pushq $8
+ leaq 1f(%rip),%rax
+ pushq %rax
+ lretq
+1:
+ mov $16,%ax
+ mov %ax,%ds
+ mov %ax,%es
+ mov %ax,%ss
+ xor %eax,%eax
+ mov %ax,%fs
+ mov %ax,%gs
+ mov $24,%ax
+ ltr %ax
+ ret
+.macro ISR num err=0
+.global isr\num
+isr\num:
+ .if !\err
+ pushq $0
+ .endif
+ pushq $\num
+ jmp common_interrupt
+.endm
+ISR 0
+ISR 1
+ISR 2
+ISR 3
+ISR 4
+ISR 5
+ISR 6
+ISR 7
+ISR 8,1
+ISR 9
+ISR 10,1
+ISR 11,1
+ISR 12,1
+ISR 13,1
+ISR 14,1
+ISR 15
+ISR 16
+ISR 17,1
+ISR 18
+ISR 19
+ISR 20
+ISR 21,1
+ISR 22
+ISR 23
+ISR 24
+ISR 25
+ISR 26
+ISR 27
+ISR 28
+ISR 29,1
+ISR 30,1
+ISR 31
+ISR 32
+ISR 33
+ISR 39
+ISR 47
+common_interrupt:
+ cld
+ push %rax
+ push %rbx
+ push %rcx
+ push %rdx
+ push %rsi
+ push %rdi
+ push %rbp
+ push %r8
+ push %r9
+ push %r10
+ push %r11
+ push %r12
+ push %r13
+ push %r14
+ push %r15
+ mov %rsp,%rdi
+ mov %rsp,%rbx
+ and $-16,%rsp
+ call interrupt_dispatch
+ mov %rbx,%rsp
+ pop %r15
+ pop %r14
+ pop %r13
+ pop %r12
+ pop %r11
+ pop %r10
+ pop %r9
+ pop %r8
+ pop %rbp
+ pop %rdi
+ pop %rsi
+ pop %rdx
+ pop %rcx
+ pop %rbx
+ pop %rax
+ add $16,%rsp
+ iretq
+.section .rodata
+.global isr_table
+isr_table:
+.quad isr0,isr1,isr2,isr3,isr4,isr5,isr6,isr7,isr8,isr9,isr10,isr11,isr12,isr13,isr14,isr15
+.quad isr16,isr17,isr18,isr19,isr20,isr21,isr22,isr23,isr24,isr25,isr26,isr27,isr28,isr29,isr30,isr31,isr32,isr33
+.section .note.GNU-stack,"",@progbits

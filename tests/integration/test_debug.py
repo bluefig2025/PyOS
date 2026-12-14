@@ -1,0 +1,32 @@
+"""Verify GDB can resume firmware and stop at the real native kernel entry."""
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.run import command, vars_copy
+
+with tempfile.TemporaryDirectory(prefix="pyos-gdb-") as temp:
+    base = pathlib.Path(temp)
+    with (base / "qemu.log").open("w+") as log:
+        vm = subprocess.Popen(command(True, True, serial_path=base / "serial.sock", variables=vars_copy(temp)), stdout=log, stderr=log)
+        try:
+            time.sleep(0.3)
+            result = subprocess.run(["gdb", "-batch", str(ROOT / "dist/PyOS-0.1.0-x86_64.elf"),
+                "-ex", "set pagination off", "-ex", "target remote 127.0.0.1:1234",
+                "-ex", "hbreak kernel_entry", "-ex", "continue", "-ex", "info registers rip", "-ex", "detach"],
+                capture_output=True, text=True, timeout=45)
+            output = result.stdout + result.stderr
+            (ROOT / "build/gdb-results.log").write_text(output)
+            assert result.returncode == 0 and "Breakpoint 1, kernel_entry" in output, output
+            print("PASS GDB: resumed UEFI and stopped at kernel_entry with symbols")
+        finally:
+            vm.terminate()
+            try:
+                vm.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                vm.kill()
+                vm.wait()

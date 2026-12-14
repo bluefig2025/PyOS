@@ -1,0 +1,20 @@
+#pragma once
+#include "boot.h"
+extern boot_info *boot;
+extern volatile uint64_t timer_ticks;
+extern uint64_t physical_total, physical_free, physical_initial;
+static inline void out8(uint16_t p, uint8_t v) {
+  __asm__ volatile("outb %0,%1" ::"a"(v), "Nd"(p));
+}
+static inline uint8_t in8(uint16_t p) {
+  uint8_t v;
+  __asm__ volatile("inb %1,%0" : "=a"(v) : "Nd"(p));
+  return v;
+}
+void serial_write(const char *, size_t);
+void panic(const char *) __attribute__((noreturn));
+void hardware_init(void);
+uint64_t alloc_pages(size_t);
+int keyboard_read(void);
+uint64_t keyboard_dropped(void);
+void runtime_start(void) __attribute__((noreturn));

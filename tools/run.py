@@ -1,0 +1,64 @@
+"""Q35/OVMF launcher. Only generated image files are attached as storage."""
+import argparse
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def command(serial=False, debug=False, medium="img", serial_path=None, qmp_path=None, accel=None, variables=None):
+    version = (ROOT / "VERSION").read_text().strip()
+    qemu = os.environ.get("QEMU") or "qemu-system-x86_64"
+    code = os.environ.get("OVMF_CODE") or "/usr/share/OVMF/OVMF_CODE_4M.fd"
+    if not pathlib.Path(code).is_file():
+        raise RuntimeError("OVMF_CODE is missing: " + code)
+    acceleration = accel or os.environ.get("ACCEL") or "auto"
+    if acceleration == "auto":
+        acceleration = "kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg"
+    if acceleration not in ("kvm", "tcg"):
+        raise ValueError("ACCEL must be auto, kvm or tcg")
+    args = [qemu, "-machine", "q35", "-accel", acceleration, "-m", os.environ.get("MEMORY") or "512M",
+            "-smp", os.environ.get("CPUS") or "1", "-drive", "if=pflash,format=raw,readonly=on,file=" + code,
+            "-drive", "if=pflash,format=raw,file=" + str(variables), "-no-reboot", "-net", "none"]
+    image = ROOT / "dist" / ("PyOS-" + version + "-x86_64." + medium)
+    if medium == "iso":
+        args += ["-cdrom", str(image)]
+    else:
+        args += ["-drive", "format=raw,file=" + str(image) + ",if=virtio,readonly=on"]
+    args += ["-serial", "unix:" + str(serial_path) + ",server=on,wait=off" if serial_path else "stdio"]
+    if serial:
+        args += ["-display", "none"]
+    if qmp_path:
+        args += ["-qmp", "unix:" + str(qmp_path) + ",server=on,wait=off"]
+    else:
+        args += ["-monitor", "none"]
+    if debug:
+        args += ["-S", "-gdb", "tcp:127.0.0.1:1234"]
+    return args
+
+
+def vars_copy(directory):
+    source = os.environ.get("OVMF_VARS") or "/usr/share/OVMF/OVMF_VARS_4M.fd"
+    dest = pathlib.Path(directory) / "OVMF_VARS.fd"
+    shutil.copyfile(source, dest)
+    return dest
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--serial", action="store_true")
+    parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--iso", action="store_true")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="pyos-vm-") as temp:
+        cmd = command(args.serial, args.debug, "iso" if args.iso else "img", variables=vars_copy(temp))
+        print("Launching", " ".join(cmd), flush=True)
+        result = subprocess.call(cmd, cwd=ROOT)
+        raise SystemExit(result)
+
+
+if __name__ == "__main__":
+    main()

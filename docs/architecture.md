@@ -1,0 +1,25 @@
+# Architecture
+
+The PE32+ removable-media loader at `EFI/BOOT/BOOTX64.EFI` loads a separate ELF64
+kernel at physical/virtual 64 MiB. After terminating boot services it switches to
+a private stack and invokes the SysV kernel entry. No EFI runtime service is used.
+The kernel sets up its own identity mapping, descriptor tables, interrupt model,
+physical allocator, and embedded runtime, then imports `kernel.main`.
+
+PyKernel coordinates services in Python. PyInit mounts the RAM VFS, registers
+dynamic system files and the utility registry, and starts PyShell. Applications
+execute as Python code in the same interpreter; modules and filesystem are shared.
+The scheduler is cooperative, not a process manager. Timer and keyboard IRQs do
+not call Python. Input polling at interpreter-safe points advances scheduled tasks.
+
+Native components are deliberately limited to work requiring machine instructions
+or to runtime bootstrap: ELF/EFI interaction before Python exists; GDT/TSS/IDT and
+IRQ stubs; CR3/page tables; physical bootstrap allocation; UART and port I/O;
+GC root scanning; synchronous runtime hooks; bounded pixel loops for speed. Python
+owns filesystem semantics, shell parsing, command behavior, scancode translation,
+task policy, logging and framebuffer placement/scroll decisions.
+
+Maintain the ABI in `hal/include/boot.h`. Do not move any bootstrap work into Python
+until the interpreter has a heap and valid stack. Pixel bulk loops can later move
+behind a graphics buffer API; the low-level PS/2 initialization policy is another
+candidate for Python once boot ordering no longer requires it.
