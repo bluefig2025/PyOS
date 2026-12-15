@@ -161,7 +161,7 @@ def files(root):
             ("cat /proc/dma", "00:1f.2"),
             ("cat /proc/filesystems", "fat32"),
             ("cat /proc/cpuinfo", "vendor"),
-            ("cat /proc/version", "0.3.1"),
+            ("cat /proc/version", g.version),
             ("fdisk -l", "start=2048"),
             ("blkid", "fat32"),
             ("dmesg", "GPT header CRC"),

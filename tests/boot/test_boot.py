@@ -19,6 +19,8 @@ PROMPT = re.compile(rb"pyos:[^\r\n]*\$ $")
 
 
 class Guest:
+    version = (ROOT / "VERSION").read_text().strip()
+
     def __init__(self, medium="img", accel=None, label=None, graphical=False, resolution="1024x768",disks=(),bridge=False):
         self.disks,self.bridge=disks,bridge
         self.graphical, self.resolution = graphical, resolution
@@ -145,7 +147,7 @@ class Guest:
 
 def full(medium, accel=None):
     with Guest(medium, accel) as g:
-        for cmd, expected in (("version", "\nPyOS 0.3.1\n"), ("uname", "x86_64 PyKernel"),
+        for cmd, expected in (("version", f"\nPyOS {g.version}\n"), ("uname", "x86_64 PyKernel"),
                 ("uptime", "seconds"), ("pwd", "\n/\n"), ("help", "shutdown"),
                 ("hostname", "\npyos\n"), ("env", "HOME=/home/user"),
                 ("mkdir /tmp/test", None), ("cd /tmp/test", "pyos:/tmp/test$ "),
@@ -182,7 +184,7 @@ def full(medium, accel=None):
         g.cmd('python -c "import pyhal; pyhal.alloc_pages(1048576)"', "MemoryError")
         g.cmd('python -c "1//0"', "ZeroDivisionError")
         g.cmd('python -c "import pyhal; pyhal.fill(-1, 0, 1, 1, 0)"', "ValueError")
-        g.cmd("version", "\nPyOS 0.3.1\n")
+        g.cmd("version", f"\nPyOS {g.version}\n")
         a = g.cmd('python -c "import pyhal; print(pyhal.ticks_ms())"')
         time.sleep(0.05)
         b = g.cmd('python -c "import pyhal; print(pyhal.ticks_ms())"')
@@ -204,7 +206,7 @@ def full(medium, accel=None):
         g.send("\x04")
         g.until(PROMPT)
         g.keyboard("version\n")
-        g.contains(g.until(PROMPT), "\nPyOS 0.3.1\n")
+        g.contains(g.until(PROMPT), f"\nPyOS {g.version}\n")
         for key in ("e", "c", "h", "o", "spc", "shift-a", "shift-1", "ret"):
             g.qcmd("human-monitor-command", {"command-line": "sendkey " + key + " 20"})
             time.sleep(0.04)
@@ -214,7 +216,7 @@ def full(medium, accel=None):
         g.keyboard("\n")
         g.contains(g.until(PROMPT), "\nA!\n")
         g.cmd("clear")
-        g.cmd("version", "PyOS 0.3.1")
+        g.cmd("version", f"PyOS {g.version}")
         g.screenshot()
         g.cmd('python -c "from pyos import console; console.write(\'scroll\\n\'*70)"', "scroll\n")
         g.cmd("rm hello.txt")
@@ -236,7 +238,7 @@ def main():
         count += full(medium, args.accel)
     if args.all:
         with Guest("img", "tcg") as g:
-            g.cmd("version", "\nPyOS 0.3.1\n")
+            g.cmd("version", f"\nPyOS {g.version}\n")
             g.cmd("python /home/user/hello.py", "Hello from PyOS!")
             g.power("reboot")
             print("PASS TCG boot, Python application, platform reset", flush=True)

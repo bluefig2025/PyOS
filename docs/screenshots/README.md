@@ -1,4 +1,4 @@
-# PyOS 0.3.1 guest captures
+# PyOS 26.0 guest captures
 
 These 1024×768 images came from a live QEMU framebuffer during the interactive,
 workspace and persistence tests. The PNG copies under `dist/screenshots` have identical bytes.

@@ -1,4 +1,4 @@
-# PyOS 0.3.1 · PyDesktop
+# PyOS 26.0
 
 PyOS is an independent x86-64 UEFI operating system. PyKernel runs MicroPython on bare metal and draws the desktop into the firmware framebuffer. Its native window manager supports four workspaces, tiling and a searchable launcher. Python drivers discover PCI devices, issue VirtIO and AHCI DMA requests and store files in a FAT32 home directory.
 
@@ -6,9 +6,11 @@ PyOS is an independent x86-64 UEFI operating system. PyKernel runs MicroPython o
 
 [Start using persistent storage](docs/persistent-storage-guide.md) · [Desktop guide](docs/desktop-guide.md) · [Guest gallery](docs/screenshots/README.md) · [Desktop update](docs/desktop-update-0.3.1.md) · [Limitations](docs/known-limitations.md)
 
+**Development version** stays at `26.0` until the project owner requests a change. See the [capability roadmap](docs/roadmap.md) for the next steps.
+
 ## Windows
 
-Install [QEMU for Windows](https://www.qemu.org/download/#windows) with the x86-64 emulator, SDL and EDK2 files. Extract the **entire** `PyOS-0.3.1-Windows-x86_64.zip` package. A Git checkout or automatic GitHub source ZIP needs separately built images under `dist`.
+Install [QEMU for Windows](https://www.qemu.org/download/#windows) with the x86-64 emulator, SDL and EDK2 files. Extract the **entire** `PyOS-26.0-Windows-x86_64.zip` package. A Git checkout or automatic GitHub source ZIP needs separately built images under `dist`.
 
 Double-click [Launch-PyOS.bat](Launch-PyOS.bat) for a RAM session or run the following once from PowerShell in the extracted folder to create a persistent disk and boot.
 

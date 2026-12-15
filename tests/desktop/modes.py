@@ -14,7 +14,7 @@ for medium, accel, mode in [
         g.cmd("pyterminal")
         time.sleep(0.25)
         g.type("version\n")
-        g.check("'PyOS 0.3.1' in a.output and 'version' in a.output")
+        g.check(f"'PyOS {g.version}' in a.output and 'version' in a.output")
         g.key("alt", "f4")
         time.sleep(0.2)
         assert g.stats()["windows"] == 0

@@ -44,7 +44,7 @@ profile invalidates object dependencies.
 `make debug` starts QEMU paused with a GDB stub on localhost port 1234:
 
 ```sh
-gdb dist/PyOS-0.3.1-x86_64.elf
+gdb dist/PyOS-26.0-x86_64.elf
 # target remote :1234
 # hbreak kernel_entry
 # continue

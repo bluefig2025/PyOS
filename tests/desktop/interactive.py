@@ -20,7 +20,7 @@ def main():
         g.move(960, 630)
         for line in ["version", "uname", "mkdir /tmp/demo", "cd /tmp/demo", "touch notes.txt", "ls"]:
             g.type(line + "\n")
-        g.check("'PyOS 0.3.1' in a.output and 'x86_64 PyKernel' in a.output and 'notes.txt' in a.output")
+        g.check(f"'PyOS {g.version}' in a.output and 'x86_64 PyKernel' in a.output and 'notes.txt' in a.output")
         g.cmd("ls /tmp/demo", "notes.txt")
         g.shot("terminal")
         g.type("python\nprint(2+2)\n")

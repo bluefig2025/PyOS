@@ -1,15 +1,30 @@
-# Proposed roadmap
+# PyOS 26.0 development roadmap
 
-These are development goals following 0.3.1. None of the milestones below represents a completed release.
+Keep [VERSION](../VERSION) at `26.0` until the project owner explicitly asks for a change. Track progress by tested capabilities and identify builds by Git revision and artifact checksums. Keep historical reports and release files under their original names.
 
-| Version | Proposed work |
+PyOS boots through UEFI, initializes its own kernel, handles hardware interrupts and runs a Python desktop. It has a shell, a virtual filesystem, block drivers and an optional persistent home directory. The [current limits](known-limitations.md) matter most when more than one application is running.
+
+## First goal — a program can fail while the desktop keeps working
+
+Today a Python script runs inside the same privileged interpreter as the desktop. A script that loops forever can prevent input and redraws. The cooperative scheduler only gets control back when the running code returns or yields.
+
+1. Give the kernel a way to allocate, track and reclaim pages for each process. Keep kernel memory supervisor-only. Map code, data and a guarded stack with distinct permissions.
+2. Launch a small test program in x86 user mode (ring 3). Give it a process ID and a minimal system call interface for writing to the terminal and exiting. Validate user memory ranges before accessing them.
+3. Handle a user-mode fault by stopping only the offending process. Record the reason and return its memory and file descriptors. Preserve kernel diagnostics for genuine kernel faults.
+4. Add timer-driven scheduling and process controls. Keep the desktop responsive while a test process loops, then stop that process from PyTop or the shell.
+5. Run a Python program in a separate interpreter with its own heap and a restricted set of services. Move application drawing and input across a message interface. Built-in windows still share privileges until they are migrated.
+
+The first demonstration should start a small program, print its PID, trigger an invalid memory access and leave an already-open editor usable. Repeat the launch to check that resources are reclaimed. Test a busy loop separately once preemption is available. Use disposable QEMU guests for both tests.
+
+## Further goals
+
+| Capability | What a passing demonstration looks like |
 |---|---|
-| 0.4.0 · Unix kernel infrastructure | Separate address spaces, ring 3, syscall entry, memory protection, preemption, process IDs and lifecycle, ELF loading, independent Python runtimes, descriptor inheritance, concurrent pipes, signals, wait and initial native C ABI |
-| 0.5.0 · Expanded hardware | NVMe, xHCI, USB enumeration, HID and mass storage, additional interrupt and ACPI paths, physical hardware tests |
-| 0.6.0 · Networking | Device framework, VirtIO Network, E1000, Ethernet, ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS and sockets |
-| 0.7.0 · Unix userspace | Users, groups, permissions, authentication, services, process groups, sessions, TTYs, utilities, shell compatibility and a Unix-native persistent filesystem |
-| 0.8.0 · Applications | PyPkg, signed repositories, installation, SDK, standard library, C library, software ports and broader Python compatibility |
-| 0.9.0 · Hardware and installation | Installer, persistent root, graphics, audio, drivers, boot management and recovery tools |
-| 1.0.0 | Stable independent general-purpose Unix-like operating system |
+| Reliable storage and recovery | Install to a blank virtual disk, boot without the ISO, save system settings and applications, then recover from an interrupted update. |
+| Users and permissions | Two accounts have private home directories. The kernel enforces access rules even when an application bypasses the file manager. The filesystem supports ownership and permissions. |
+| Shell and services | Start a background job, connect two live programs with a pipe, interrupt one with Ctrl+C, and restart a failed service without rebooting. |
+| Networking | A VirtIO network driver obtains an address, resolves a name and fetches a test page over TCP. Add TLS and reliable time before online updates. |
+| Applications and updates | Install a signed package with dependencies, launch it from the desktop, update it and revert to a known working copy. |
+| Hardware support | Test USB input and storage, NVMe, sound, display acceleration and power management individually. Validate on spare hardware after the VM checks pass. |
 
-Start the next milestone by isolating one minimal userspace task, validating user buffers and moving descriptor operations across that boundary before expanding concurrency.
+A persistent system can use a read-only system image plus writable system state or a writable root filesystem. The current FAT32 home volume preserves documents and selected preferences. It does not provide Unix ownership or crash recovery.

@@ -9,13 +9,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.run import command, vars_copy
 
+VERSION = (ROOT / "VERSION").read_text().strip()
+
 with tempfile.TemporaryDirectory(prefix="pyos-gdb-") as temp:
     base = pathlib.Path(temp)
     with (base / "qemu.log").open("w+") as log:
         vm = subprocess.Popen(command(True, True, serial_path=base / "serial.sock", variables=vars_copy(temp)), stdout=log, stderr=log)
         try:
             time.sleep(0.3)
-            result = subprocess.run(["gdb", "-batch", str(ROOT / "dist/PyOS-0.3.1-x86_64.elf"),
+            result = subprocess.run(["gdb", "-batch", str(ROOT / f"dist/PyOS-{VERSION}-x86_64.elf"),
                 "-ex", "set pagination off", "-ex", "target remote 127.0.0.1:1234",
                 "-ex", "hbreak kernel_entry", "-ex", "continue", "-ex", "info registers rip", "-ex", "detach"],
                 capture_output=True, text=True, timeout=45)

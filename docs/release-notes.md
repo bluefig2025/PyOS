@@ -1,6 +1,8 @@
-# PyOS 0.3.1 · PyDesktop
+# PyOS 26.0 · Development build
 
-PyDesktop gains four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with one CPU and 512 MiB of memory.
+The development version remains `26.0` across builds. Use the source revision in `dist/BUILD-INFO.txt` and artifact checksums to distinguish builds.
+
+PyDesktop includes four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with one CPU and 512 MiB of memory.
 
 ## First launch
 
@@ -8,7 +10,7 @@ Extract the complete Windows release ZIP. Install QEMU with SDL and EDK2. Run `.
 
 Save documents under `/home/user`. Verify the mount with `mount` and use `shutdown` or the power menu → Shut down before closing the VM. Back up the data image while the VM is off. Never share a writable image between VMs.
 
-## Desktop changes
+## Desktop features
 
 - Click PyOS or press Super to search. Select a workspace by number or use Ctrl+Alt+Left or Right. Hold Shift to bring the active window along.
 - Use Alt+Left or Right to tile a window, Alt+Up to maximize and Alt+Down to restore or minimize. Double-click a title bar to toggle maximization.
