@@ -12,6 +12,7 @@ workspace and persistence tests. The PNG copies under `dist/screenshots` have id
 ![PyEdit above PyTerminal](desktop-multiple-windows.png)
 ![PyFiles browsing RAM storage](desktop-files.png)
 ![Script reopened from PyFiles](desktop-editor.png)
+![Preempted processes in PyTop](desktop-processes.png)
 ![PyTop showing memory and cooperative tasks](desktop-system-monitor.png)
 ![Dark theme and Aurora wallpaper](desktop-settings.png)
 ![Calculator after mouse input](desktop-calculator.png)

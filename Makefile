@@ -7,13 +7,14 @@ JOBS ?= $(shell nproc)
 export QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL
 .PHONY: help deps configure build image iso run run-serial debug test test-boot clean distclean audit
 help:
-	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots test-storage test-storage-guest test-persistence data-disk release'
+	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots test-storage test-storage-guest test-persistence test-processes data-disk release'
 	@echo 'Options: CC BUILD_TYPE QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL (auto/kvm/tcg)'
 deps:
 	bash scripts/deps.sh
 configure:
 	python3 tools/configure.py --build-type $(BUILD_TYPE) --debug-logging $(DEBUG_LOGGING)
 build: configure
+	$(MAKE) -C runtime/ports/process -j$(JOBS) all
 	$(MAKE) -C runtime/ports/pyos -j$(JOBS) BUILD_TYPE=$(BUILD_TYPE) all
 	mkdir -p build dist
 	$(CC) -I/usr/include/efi -I/usr/include/efi/x86_64 -Ihal/include -fpic -fshort-wchar -mno-red-zone -fno-stack-protector -DEFI_FUNCTION_WRAPPER -g -c boot/uefi/main.c -o build/loader.o
@@ -38,7 +39,7 @@ test-boot: image
 audit:
 	python3 tools/audit.py
 clean:
-	rm -rf build runtime/ports/pyos/build
+	rm -rf build runtime/ports/pyos/build runtime/ports/process/build
 distclean: clean
 	rm -rf dist
 
@@ -54,6 +55,10 @@ test-desktop-boot: image
 test-desktop screenshots: image
 	python3 tests/desktop/interactive.py --screenshots
 	python3 tests/desktop/workspaces.py --screenshots
+.PHONY: test-processes
+test-processes: image
+	python3 tests/desktop/processes.py --screenshots
+	python3 tests/desktop/processes.py --tcg
 test-stress: image
 	python3 tests/desktop/stress.py
 release: image

@@ -51,18 +51,38 @@ class Monitor(Window):
     def __init__(self, d, spec):
         super().__init__(d, spec)
         self.minimum = 580, 465
+        self.rows = []
         self.next = 0
         self.sample = 0
+        self.previous_ticks = pyhal.user_ticks()
+        self.sample_start = pyhal.ticks_ms()
+        self.share = "..."
         self.top = 0
+        self.selected = None
 
     def update(self, now):
         if now >= self.next:
-            self.next = now + 1000
+            self.next = now + 500
             self.invalidate()
 
     def key(self, k, e):
         if k in ("DOWN", "UP"):
-            self.top = max(0, min(len(self.scheduler.tasks) - 1, self.top + (1 if k == "DOWN" else -1)))
+            self.top = max(0, min(len(self.rows) - 1, self.top + (1 if k == "DOWN" else -1)))
+            self.selected = self.rows[self.top][0] if self.rows else None
+
+    def select(self, pid):
+        self.selected = pid
+        self.invalidate()
+
+    def manage(self, pid, done):
+        from kernel import processes
+
+        if done:
+            pyhal.process_control(pid, True)
+            self.selected = None
+            self.invalidate()
+        else:
+            self.ask("Stop process %d?" % pid, lambda: processes.stop(pid))
 
     def paint(self, s, t):
         d = self.desktop
@@ -70,12 +90,19 @@ class Monitor(Window):
         total, free, allocated, capacity = pyhal.memory()
         used = gc.mem_alloc()
         self.sample = pyhal.ticks_ms()
+        if self.sample - self.sample_start >= 400:
+            ticks = pyhal.user_ticks()
+            self.share = "%d%%" % min(
+                100, 1000 * (ticks - self.previous_ticks) // (self.sample - self.sample_start)
+            )
+            self.sample_start = self.sample
+            self.previous_ticks = ticks
         self.stats = (total, free, allocated, used, d.memory(), self.scheduler.tasks[0].runs)
         s.text(20, 56, "System activity", t.ink, heading)
         s.text(
             s.w - 22,
             63,
-            "UP %d s    /    CPU unavailable" % (self.sample // 1000),
+            "UP %d s    /    User CPU %s" % (self.sample // 1000, self.share),
             t.muted,
             align="right",
         )
@@ -133,6 +160,53 @@ class Monitor(Window):
             limit=s.w - 34,
         )
         s.rect(20, 365, s.w - 40, 1, t.border)
+        self.rows = pyhal.processes()
+        if self.rows:
+            from kernel import processes
+
+            self.top = min(self.top, len(self.rows) - 1)
+            p = self.rows[self.top]
+            for item in self.rows:
+                if item[0] == self.selected:
+                    p = item
+            self.selected = p[0]
+            done = p[2] in processes.DONE
+            s.text(
+                20,
+                377,
+                "Processes    /    %d total    /    PID %d" % (len(self.rows), self.selected),
+                t.ink,
+                bold,
+            )
+            self.button(
+                s.w - 152,
+                371,
+                130,
+                "Reap" if done else "End process",
+                lambda: self.manage(p[0], done),
+                selected=True,
+            )
+            for i, row in enumerate(self.rows[self.top :]):
+                y = 407 + i * 34
+                if y + 31 >= s.h:
+                    break
+                pid, name, state, slices, preempt = row[:5]
+                self.button(
+                    20, y, 80, str(pid), lambda pid=pid: self.select(pid), selected=self.selected == pid
+                )
+                s.text(114, y + 6, name[:17], t.ink, mono)
+                s.text(265, y + 6, state, t.accent, mono)
+                s.text(
+                    s.w - 22,
+                    y + 6,
+                    "%d slices   %d preemptions" % (slices, preempt),
+                    t.muted,
+                    mono,
+                    "right",
+                )
+            return
+        self.selected = None
+        self.top = 0
         s.text(20, 377, "Cooperative tasks", t.ink, bold)
         for i, a in enumerate(self.scheduler.tasks[self.top :]):
             if 432 + i * 22 >= s.h:

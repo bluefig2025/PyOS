@@ -7,10 +7,11 @@ The kernel sets up its own identity mapping, descriptor tables, interrupt model,
 physical allocator, and embedded runtime, then imports `kernel.main`.
 
 PyKernel coordinates services in Python. PyInit prepares a RAM root, initializes [PyDriver](driver-framework.md), discovers PCI and ACPI, probes block storage, mounts the [PyFS volumes](vfs-architecture.md), publishes
-dynamic system files and the utility registry, and registers PyShell. PyDesktop starts by default on a supported framebuffer. Applications
-execute as Python code in the same interpreter; modules and filesystem are shared.
-The scheduler is cooperative, not a process manager. Timer, keyboard and mouse IRQs do
-not call Python. Input polling at interpreter-safe points advances scheduled tasks.
+dynamic system files and the utility registry, and registers PyShell. PyDesktop starts by default on a supported framebuffer. The supervisor interpreter hosts built-in desktop windows and cooperative
+kernel services. Normal programs run in the [user runtime](processes.md) with
+private CR3 mappings, separate MicroPython state and timer-driven switching.
+The native timer interrupt only saves state, acknowledges the controller and
+selects a return frame. Keyboard and mouse IRQs enqueue bytes for later processing.
 
 Native components are deliberately limited to work requiring machine instructions
 or to runtime bootstrap: ELF/EFI interaction before Python exists; GDT/TSS/IDT and

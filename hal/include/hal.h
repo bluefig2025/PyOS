@@ -24,3 +24,14 @@ void runtime_start(void) __attribute__((noreturn));
 extern volatile uint64_t irq_stats[256];
 extern volatile uint32_t *local_apic;
 int map_io(uint64_t, size_t);
+
+static inline uint64_t irq_save(void) {
+  uint64_t flags;
+  __asm__ volatile("pushfq; popq %0; cli" : "=r"(flags)::"memory");
+  return flags;
+}
+static inline void irq_restore(uint64_t flags) {
+  if (flags & 512)
+    __asm__ volatile("sti" ::: "memory");
+}
+void release_pages(uint64_t addr, size_t pages);

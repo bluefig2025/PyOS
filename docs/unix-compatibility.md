@@ -1,6 +1,6 @@
 # Unix-inspired interfaces
 
-PyOS provides a hierarchical mount namespace, per-session descriptors, standard streams, shell exit codes and a subset of familiar commands. All run as Python in one privileged interpreter. There is no Linux binary interface, fork, process address space, preemptive scheduler, signal handling, permission enforcement or POSIX conformance claim.
+PyOS provides a hierarchical mount namespace, per-session descriptors, standard streams, shell exit codes and a subset of familiar commands. The shell launches [isolated, preemptible Python processes](processes.md). Built-in commands remain privileged. There is no Linux binary interface, fork, general signal handling, permission enforcement or POSIX conformance claim.
 
 | Command | Supported behavior |
 |---|---|

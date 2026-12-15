@@ -72,7 +72,7 @@ graphical disk, or `python3 tools/run.py --iso` for the existing ISO.
 `--resolution` values are 800x600, 1024x768, 1280x720, 1280x800 and 1920x1080.
 The Windows launcher accepts the same choices after `--resolution`. Selection happens before EFI boot services terminate.
 
-The build stages desktop code and the checked-in glyph and icon atlases automatically.
+The build first compiles the isolated user-mode MicroPython image under `runtime/ports/process`, then embeds it in the supervisor ELF. The build stages desktop code and the checked-in glyph and icon atlases automatically.
 The pinned MicroPython revision is checked by configure. The Debian tool versions
 used for these binaries are in `dist/BUILD-INFO.txt`. Build from the Linux Git
 checkout with its submodule initialized. The Windows checkout has its own Git history and the same upstream pin. Use `make release` for the [full suite](desktop-testing.md).

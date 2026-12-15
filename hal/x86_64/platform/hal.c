@@ -1,5 +1,6 @@
 #include "hal.h"
 #include "memory.h"
+#include "process.h"
 #include <string.h>
 boot_info *boot;
 volatile uint64_t timer_ticks;
@@ -8,8 +9,8 @@ static pmm_state physical;
 static uint64_t pml4[512] __attribute__((aligned(4096)));
 static uint64_t pdpt[512] __attribute__((aligned(4096)));
 static uint64_t pd[36][512] __attribute__((aligned(4096)));
-static uint64_t gdt[5] = {0, 0x00af9a000000ffffULL, 0x00cf92000000ffffULL, 0,
-                          0};
+static uint64_t gdt[7] = {0, 0x00af9a000000ffffULL, 0x00cf92000000ffffULL, 0,
+                          0, 0x00affa000000ffffULL, 0x00cff2000000ffffULL};
 static struct __attribute__((packed)) {
   uint32_t reserved;
   uint64_t rsp[3];
@@ -62,11 +63,19 @@ void panic(const char *s) {
     __asm__ volatile("hlt");
 }
 uint64_t alloc_pages(size_t count) {
+  uint64_t flags = irq_save();
   uint64_t p = pmm_allocate(&physical, count);
   physical_free = physical.available;
+  irq_restore(flags);
   if (p)
     memset((void *)p, 0, count * 4096);
   return p;
+}
+// Only the scheduler releases its own complete allocations, with IRQs masked.
+void release_pages(uint64_t addr, size_t pages) {
+  if (pmm_release(&physical, addr, pages))
+    panic("process page accounting");
+  physical_free = physical.available;
 }
 unsigned input_depth(void) { return (kw - kr) & 1023; }
 int input_read(void) {
@@ -110,9 +119,9 @@ int map_io(uint64_t start, size_t size) {
   }
   return 1;
 }
-void interrupt_dispatch(uint64_t *r) {
+static void handle_interrupt(uint64_t *r) {
   uint64_t v = r[15];
-  irq_stats[v]++;
+
   if (v == 255)
     return;
   if (v < 32) {
@@ -163,6 +172,15 @@ void interrupt_dispatch(uint64_t *r) {
   }
   out8(0x20, 0x20);
 }
+uint64_t *interrupt_dispatch(uint64_t *r) {
+  uint64_t v = r[15];
+  irq_stats[v]++;
+  if ((r[18] & 3) == 3 && (v == 128 || (v < 32 && v != 2 && v != 8 && v != 18)))
+    return process_trap(r);
+  handle_interrupt(
+      r); // Complete device acknowledgement before switching stacks.
+  return v == 32 ? process_tick(r) : r;
+}
 static void set_gate(unsigned n, void *fn) {
   uint64_t p = (uint64_t)fn;
   idt[n] =
@@ -210,6 +228,7 @@ void hardware_init(void) {
   uint64_t p = (uint64_t)&tss;
   tss.ist[0] = (uint64_t)fault_stack + sizeof(fault_stack);
   tss.iomap = sizeof(tss);
+  tss.rsp[0] = process_init(pml4);
   gdt[3] = (sizeof(tss) - 1) | ((p & 0xffffff) << 16) | (0x89ULL << 40) |
            (((p >> 24) & 255) << 56);
   gdt[4] = p >> 32;
@@ -221,7 +240,9 @@ void hardware_init(void) {
   load_gdt(&gd);
   for (unsigned i = 0; i < 34; i++)
     set_gate(i, isr_table[i]);
-  extern void isr255(void);
+  extern void isr255(void), isr128(void);
+  set_gate(128, isr128);
+  idt[128].type = 0xee;
   extern void *msi_table[];
   for (unsigned i = 0; i < 8; i++)
     set_gate(i + 64, msi_table[i]);

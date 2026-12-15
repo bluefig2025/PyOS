@@ -23,6 +23,17 @@ int main(void) {
   assert(s.available == 4 * 4096);
   assert(pmm_allocate(&s, 4) == 0x204000);
   assert(s.available == 0);
+  assert(pmm_release(&s, 0x200001, 4) < 0);
+  assert(pmm_release(&s, 0x201000, 3) < 0);
+  assert(pmm_release(&s, 0x200000, 3) < 0);
+  assert(pmm_release(&s, 0x200000, 5) < 0);
+  assert(pmm_release(&s, 0x200000, (size_t)-1) < 0);
+  assert(s.available == 0);
+  assert(!pmm_release(&s, 0x200000, 4));
+  assert(pmm_release(&s, 0x200000, 4) < 0);
+  assert(s.available == 4 * 4096);
+  assert(!pmm_release(&s, 0x204000, 4));
+  assert(pmm_allocate(&s, 8) == 0x200000);
   b.heap = 0x200000;
   b.heap_size = 4096;
   assert(pmm_init(&s, &b) < 0);

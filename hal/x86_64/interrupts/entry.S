@@ -71,6 +71,7 @@ ISR 68
 ISR 69
 ISR 70
 ISR 71
+ISR 128
 ISR 255
 common_interrupt:
  cld
@@ -90,10 +91,10 @@ common_interrupt:
  push %r14
  push %r15
  mov %rsp,%rdi
- mov %rsp,%rbx
  and $-16,%rsp
  call interrupt_dispatch
- mov %rbx,%rsp
+ # Dispatcher returns the selected task interrupt frame.
+ mov %rax,%rsp
  pop %r15
  pop %r14
  pop %r13

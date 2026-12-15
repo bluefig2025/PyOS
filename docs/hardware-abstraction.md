@@ -1,9 +1,9 @@
 # PyHAL interface
 
-All `pyhal` APIs are **kernel privilege**. Applications currently can import them
-because no isolation boundary exists. Future restricted APIs must not expose port
-I/O or addresses. Proposed nested interfaces from the design brief are represented
-by the following flat built-in API in this initial port:
+`pyhal` runs with kernel privileges. The built-in desktop and trusted
+diagnostic commands can import it. The ring 3 runtime has its own
+[process API](processes.md). Only supervisor code can call `spawn`,
+`processes`, `process_control`, `process_line` and `user_ticks` directly.
 
 | Function | Actual behavior |
 |---|---|

@@ -2,7 +2,8 @@ from gui.window import Window
 from gui import TextField
 from graphics import mono
 from userspace.pyshell import run_line
-from userspace.pycoreutils import execute, application_globals
+from kernel import processes
+import pyhal
 
 
 class Terminal(Window):
@@ -30,10 +31,45 @@ class Terminal(Window):
             + "    |    PyShell\nType help for commands.\n\n"
         )
         self.offset = 0
-        self.repl = None
+        self.repl = self.job = None
+        self.printed = 0
         self.block = ""
 
+    def update(self, now):
+        if self.job is None:
+            if self.repl is None:
+                return
+            try:
+                if processes.status(self.repl)[2] == "input":
+                    return
+            except ValueError:
+                pass
+            self.job = self.repl
+        try:
+            p = processes.status(self.job)
+            if p[2] in ("ready", "sleeping"):
+                if len(p[10]) > self.printed:
+                    processes.display(p, self, self.printed)
+                    self.printed = len(p[10])
+                return
+            self.job = None
+            if p[2] == "input":
+                processes.display(p, self, self.printed)
+            else:
+                self.repl = None
+                self.block = ""
+                self.env["?"] = str(processes.collect(p, self, self.printed))
+        except (ValueError, OSError) as error:
+            self.job = self.repl = None
+            self.write(str(error) + "\n")
+        if self.output and not self.output.endswith("\n"):
+            self.write("\n")
+        self.printed = 0
+        self.invalidate()
+
     def prompt(self):
+        if self.job is not None:
+            return "[PID %d] Ctrl+C to stop " % self.job
         return ("... " if self.block else ">>> ") if self.repl is not None else "pyos:%s$ " % self.cwd
 
     def clear(self):
@@ -62,11 +98,13 @@ class Terminal(Window):
                         return
                     source, self.block = self.block, ""
                 if source:
-                    execute(source, self.repl, self, True)
+                    pyhal.process_line(self.repl, source + "\n")
+                    self.job = self.repl
                 return
             if source.strip() == "python":
-                self.repl = application_globals(self, "<terminal>")
-                self.write("MicroPython on PyOS   |   Ctrl+D to return\n")
+                self.repl = processes.launch([], self, True)
+                self.job = self.repl
+                self.write("MicroPython in user mode   |   Ctrl+D to return\n")
             else:
                 self.env["?"] = str(run_line(source, self))
                 self.fs.release(self.cwd)
@@ -84,6 +122,15 @@ class Terminal(Window):
 
     def key(self, k, e):
         cb = self.desktop.clipboard
+        if self.job is not None:
+            if k == "\x03":
+                processes.discard(self.job)
+                self.job = self.repl = None
+                self.block = ""
+                self.printed = 0
+                self.env["?"] = "130"
+                self.write("^C\n")
+            return
         if k == "ENTER":
             self.run(self.line.text)
         elif k in ("PAGEUP", "PAGEDOWN"):
@@ -99,6 +146,8 @@ class Terminal(Window):
             self.line = TextField()
             self.write("^C\n")
         elif k == "\x04":
+            if self.repl is not None:
+                processes.discard(self.repl)
             self.repl = None
             self.block = ""
         elif k == "\x0c":
@@ -140,6 +189,9 @@ class Terminal(Window):
             s.text(14, y, "Page Down to resume", prompt, mono)
 
     def destroy(self):
+        pid = self.job or self.repl
+        if pid:
+            processes.discard(pid)
         self.fs.release(self.cwd)
         for fd in list(self.fd.table):
             self.fd.close(fd)

@@ -4,17 +4,24 @@ Keep [VERSION](../VERSION) at `26.0` until the project owner explicitly asks for
 
 PyOS boots through UEFI, initializes its own kernel, handles hardware interrupts and runs a Python desktop. It has a shell, a virtual filesystem, block drivers and an optional persistent home directory. The [current limits](known-limitations.md) matter most when more than one application is running.
 
-## First goal — a program can fail while the desktop keeps working
+## Implemented — isolated Python programs
 
-Today a Python script runs inside the same privileged interpreter as the desktop. A script that loops forever can prevent input and redraws. The cooperative scheduler only gets control back when the running code returns or yields.
+The [kernel process manager](processes.md) runs ordinary Python programs and
+the REPL at ring 3. Private page tables, a guarded stack, per-process heaps,
+timer preemption, sleep, process controls and fault recovery work in QEMU.
+The guest suite holds an unsaved document open while programs fault and busy
+loops compete for CPU time. It checks memory reuse and continued editing.
 
-1. Give the kernel a way to allocate, track and reclaim pages for each process. Keep kernel memory supervisor-only. Map code, data and a guarded stack with distinct permissions.
-2. Launch a small test program in x86 user mode (ring 3). Give it a process ID and a minimal system call interface for writing to the terminal and exiting. Validate user memory ranges before accessing them.
-3. Handle a user-mode fault by stopping only the offending process. Record the reason and return its memory and file descriptors. Preserve kernel diagnostics for genuine kernel faults.
-4. Add timer-driven scheduling and process controls. Keep the desktop responsive while a test process loops, then stop that process from PyTop or the shell.
-5. Run a Python program in a separate interpreter with its own heap and a restricted set of services. Move application drawing and input across a message interface. Built-in windows still share privileges until they are migrated.
+## Next kernel work
 
-The first demonstration should start a small program, print its PID, trigger an invalid memory access and leave an already-open editor usable. Repeat the launch to check that resources are reclaimed. Test a busy loop separately once preemption is available. Use disposable QEMU guests for both tests.
+1. Provide a mediated filesystem interface with per-process descriptors,
+   access checks, cleanup on exit and explicit inheritance.
+2. Add a message interface for input and drawing. Move one graphical application
+   into its own process and confirm the desktop can replace it after a crash.
+3. Add supervisor page permissions, guarded kernel stacks and account-based
+   authorization. Restrict privileged diagnostics before enabling untrusted logins.
+4. Add process groups, signals, streaming pipes, a native executable loader and
+   per-process SIMD state. Keep these separate from the current fixed user image.
 
 ## Further goals
 

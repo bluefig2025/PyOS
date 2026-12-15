@@ -1,0 +1,198 @@
+"""Exercise real user page tables, traps and timer switches using QMP and COM1."""
+
+import argparse
+import ast
+import re
+import shutil
+from guest import DesktopGuest, ROOT, subprocess, time
+
+
+def run(g, screenshots):
+    def inspect(expr):
+        data = g.cmd('kpython -c "import pyhal as h; print(' + expr + ')"')
+        return ast.literal_eval(data.splitlines()[1])
+
+    def available():
+        return inspect("h.memory()[1]")
+
+    def jobs():
+        return {p[0]: p for p in inspect("h.processes()")}
+
+    def launch(cmd):
+        output = g.cmd("spawn " + cmd)
+        match = re.search(r"\nPID (\d+)\n", output)
+        assert match, output
+        return int(match[1])
+
+    def until(pid, state):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            row = jobs()[pid]
+            if row[2] == state:
+                return row
+            time.sleep(0.03)
+        raise AssertionError((pid, state, row))
+
+    def collect(pid, expected, status=0):
+        g.cmd("wait %d" % pid, expected)
+        g.cmd("echo $?", "\n%d\n" % status)
+        assert pid not in jobs()
+
+    baseline = available()
+    g.cmd("pyedit")
+    g.type("unsaved text")
+    g.check("a.modified and a.area.text=='unsaved text'")
+    # page-fault bits P, W, U, I distinguish supervisor, read-only, NX and absent.
+    base = 0x400000000000
+    for name, addr, error in (
+        ("read", 0x4000000, 5),
+        ("write", base, 7),
+        ("execute", None, 21),
+        ("guard", base + 0x19F000, 4),
+    ):
+        pid = launch("--probe " + name)
+        row = until(pid, "faulted")
+        assert row[5] == 142 and row[7] == error, row
+        if addr is None:
+            assert base + 0x1A0000 <= row[6] < base + 0x1E0000 and row[6] == row[8], row
+        else:
+            assert row[6] == addr, row
+        assert available() == baseline
+        g.cmd("output %d" % pid, "ring 3")
+        collect(pid, "fault vector=14", 142)
+    pid = launch("--probe copy")
+    until(pid, "exited")
+    collect(pid, "ring 3")
+    print("PASS CPL3 fault containment, guard, NX, write protection and syscall bounds", flush=True)
+
+    # No Python calls or voluntary yields in either infinite loop.
+    first = launch("-c 'while True: pass'")
+    second = launch("--probe spin")
+    time.sleep(0.25)
+    snapshot = jobs()
+    assert available() == baseline - 2 * 516 * 4096
+    g.type(" still here")
+    g.check("a.modified and a.area.text=='unsaved text still here'")
+    g.cmd("ps", "pyinit-service")
+    g.cmd("cat /proc/processes", "test-spin")
+    g.cmd("pyterminal")
+    g.type("python -c 'print(81+17)'\n")
+    time.sleep(0.25)
+    g.check("'98' in a.output and a.job is None")
+    g.close()
+    g.window("pyedit")
+    latest = jobs()
+    progress = [latest[p][4] - snapshot[p][4] for p in (first, second)]
+    assert min(progress) > 1 and abs(progress[0] - progress[1]) <= 1, progress
+    print(
+        "PASS busy Python and native loops preempted while editing and running another script",
+        progress,
+        flush=True,
+    )
+    g.cmd("pytop")
+    x, y, w, h = g.window("pytop")
+    g.move(945, 620)
+    time.sleep(0.7)
+    g.check("a.selected==%d" % first)
+    if screenshots:
+        g.shot("processes")
+    g.click(x + w - 80, y + 386)
+    g.check("a.dialog is not None")
+    g.key("ret")
+    until(first, "killed")
+    collect(first, "killed", 137)
+    g.cmd("kill %d" % second)
+    collect(second, "killed", 137)
+    g.close()
+    g.check("a.modified and a.area.text=='unsaved text still here'")
+    g.close()
+    g.key("ret")
+    assert available() == baseline
+    print("PASS PyTop and shell termination, live editor and page reclamation", flush=True)
+
+    # Identical workloads occupy the same virtual addresses with different values.
+    cmd = """-c 'import process; x=bytearray(65536); x[0]=process.getpid()%256; print(id(x)); process.sleep_ms(500); print(x[0])'"""
+    p, q = launch(cmd), launch(cmd)
+    until(p, "sleeping")
+    until(q, "sleeping")
+    a, b = [g.cmd("output %d" % i).splitlines()[1] for i in (p, q)]
+    assert a == b and a.isdigit(), (a, b)
+    for pid in (p, q):
+        until(pid, "exited")
+        collect(pid, "\n%d\n" % (pid % 256))
+    assert available() == baseline
+    print("PASS same virtual address, independent heaps and sleeping/wakeup", a, flush=True)
+    # Reuse every slot, including the full-table and stale-PID paths.
+    ids = [launch("-c 'import process; process.sleep_ms(60000)'") for _ in range(12)]
+    g.cmd("spawn --probe spin", "process slots full")
+    assert available() == baseline - 12 * 516 * 4096
+    for pid in ids:
+        g.cmd("kill %d" % pid)
+        collect(pid, "killed", 137)
+    assert available() == baseline
+    for _ in range(15):
+        pid = launch("-c 'import sys;sys.exit(7)'")
+        until(pid, "exited")
+        collect(pid, "pyos:", 7)
+        assert available() == baseline
+    g.cmd("kill %d" % ids[0], "no such process")
+    assert not jobs()
+    g.cmd("pyterminal")
+    g.type("python -c 'while True: pass'\n")
+    time.sleep(0.15)
+    g.check("a.job is not None")
+    g.key("ctrl", "c")
+    g.check("a.job is None and a.env['?']=='130'")
+    g.type("python\n")
+    time.sleep(0.18)
+    g.type("x=19\n")
+    time.sleep(0.15)
+    g.type("x+23\n")
+    time.sleep(0.15)
+    g.check("'42' in a.output and a.repl is not None")
+    g.key("ctrl", "d")
+    g.close()
+    assert not jobs() and available() == baseline
+    long_job = launch("-c \"print('z'*9000)\"")
+    until(long_job, "exited")
+    details = inspect("h.processes(%d)[9]" % long_job)
+    assert details == 809, details
+    g.cmd("wait %d" % long_job, "[output truncated]")
+    g.cmd("echo pipe | python -c 'fd.write(1,fd.read(0,20))'", "\npipe\n")
+    g.healthy()
+    print(
+        "PASS PID lifecycle, full table, Ctrl+C, persistent user REPL and no leaked frames", flush=True
+    )
+
+    # These tracebacks belong to the child and are expected in the output log.
+    for source, why in (
+        ("import pyhal", "ImportError"),
+        ("import kernel", "ImportError"),
+        ("open('/tmp/denied','w')", "OSError"),
+        ("bytearray(8388608)", "MemoryError"),
+    ):
+        g.cmd('python -c "' + source + '"', why)
+        g.cmd("echo $?", "\n1\n")
+    g.cmd("python -c 'print(12*12)'", "\n144\n")
+    g.cmd("version", "PyOS " + g.version)
+    assert not jobs() and available() == baseline
+    assert b"CRITICAL" not in g.log
+    print("PASS restricted imports, denied direct VFS, heap exhaustion and recovery", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tcg", action="store_true")
+    parser.add_argument("--screenshots", action="store_true")
+    args = parser.parse_args()
+    with DesktopGuest(
+        accel="tcg" if args.tcg else None, label="process-tcg" if args.tcg else "process"
+    ) as guest:
+        run(guest, args.screenshots)
+        guest.power("shutdown")
+    if args.screenshots:
+        src = ROOT / "build/desktop-processes.ppm"
+        subprocess.run(["python3", "tools/ppm-to-png.py", str(src)], check=True)
+        dest = ROOT / "dist/screenshots"
+        dest.mkdir(exist_ok=True)
+        shutil.copyfile(src.with_suffix(".png"), dest / "desktop-processes.png")

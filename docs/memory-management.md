@@ -8,17 +8,18 @@ GOP framebuffer. Firmware pages are deliberately not reclaimed in this version.
 
 The allocator validates map stride, descriptor alignment and overflow, rejects
 overlapping usable regions, and defensively rejects heap/stack/map/framebuffer
-overlaps. It tracks up to 256 regions; exceeding that limit is a boot failure,
-not silently dropped memory. A 4 KiB-aligned bump allocation advances a real
-region cursor and reduces the available count; it cannot return reserved pages.
-Allocation zeroes actual RAM. There is no physical page free operation yet.
+overlaps. Up to 256 regions are recorded. A two-bit map encodes each frame as
+free, an allocation head or a continuation. The allocator finds a contiguous
+run and zeroes its memory before use. Release verifies alignment, bounds and the
+entire recorded allocation before changing the map. Partial, double and oversized
+releases fail. The scheduler frees each process allocation on exit, fault or kill.
+The supervisor's raw `alloc_pages` interface still has no general free operation.
 
-Virtual mappings are separate: a static four-level table hierarchy in kernel BSS
-identity-maps the first 4 GiB using 2 MiB supervisor pages. These page tables are
-part of the reserved kernel allocation. The kernel loads its own CR3 and does
-not rely on the firmware's page tables. Initial mappings are broad RWX and do
-not provide guard pages or per-process protection. RAM above 4 GiB is not
-allocatable. The mapping is deliberately limited to the initial QEMU target.
+The supervisor identity-maps the first 4 GiB using 2 MiB pages in a private
+four-level hierarchy. These broad supervisor mappings remain inaccessible at
+ring 3. [User processes](processes.md) add a separate branch with 4 KiB leaves,
+NX protection, private runtime memory and a stack guard. RAM above 4 GiB stays
+outside the physical allocator.
 
 Native kernel storage uses reserved static data and the physical allocator. The
 MicroPython GC manages objects exclusively inside the preallocated 64 MiB heap.

@@ -121,7 +121,9 @@ def free(argv, c):
 
 def ps(argv, c):
     arity(argv, 0, 0)
-    c.stdout.write(c.scheduler.report())
+    from kernel.processes import report
+
+    c.stdout.write(report() + c.scheduler.report())
 
 
 def dmesg(argv, c):
@@ -172,36 +174,18 @@ def execute(source, namespace, c, expression=False):
         return 1
 
 
-def python(argv, c):
-    if argv:
-        if argv[0] == "-c":
-            arity(argv, 2, 2)
-            source, filename = argv[1], "<command>"
-        else:
-            source, filename = c.fs.read(argv[0]), c.fs.path(argv[0])
-        namespace = application_globals(c, filename)
-        namespace["argv"] = argv if argv[0] != "-c" else [filename]
-        return execute(source, namespace, c)
-    if getattr(c.stdout, "graphical", False):
-        raise ValueError("Use PyTerminal for interactive Python or python -c for serial")
-    c.stdout.write("MicroPython on PyOS; Ctrl-D returns to PyShell\n")
-    namespace = application_globals(c, "<stdin>")
-    while True:
-        line = c.stdout.readline(">>> ")
-        if line == "\x04":
-            return 0
-        if not line:
-            continue
-        if line.endswith(":"):
-            source = line + "\n"
-            while True:
-                more = c.stdout.readline("... ")
-                if not more:
-                    break
-                source += more + "\n"
-            execute(source, namespace, c)
-        else:
-            execute(line, namespace, c, True)
+def kpython(argv, c):
+    # Explicitly privileged compatibility path for kernel developers.
+    if not argv:
+        raise ValueError("privileged command requires -c or a trusted file")
+    if argv[0] == "-c":
+        arity(argv, 2, 2)
+        source, filename = argv[1], "<command>"
+    else:
+        source, filename = c.fs.read(argv[0]), c.fs.path(argv[0])
+    namespace = application_globals(c, filename)
+    namespace["argv"] = argv if argv[0] != "-c" else [filename]
+    return execute(source, namespace, c)
 
 
 def reboot(argv, c):
@@ -244,7 +228,7 @@ def register(context):
             "ps": ps,
             "dmesg": dmesg,
             "env": env,
-            "python": python,
+            "kpython": kpython,
             "reboot": reboot,
             "shutdown": shutdown,
         }

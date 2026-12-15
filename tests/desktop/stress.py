@@ -8,11 +8,11 @@ def main():
     with DesktopGuest(label="stress") as g:
 
         def sample():
-            g.cmd('python -c "import gc; gc.collect()"')
+            g.cmd('kpython -c "import gc; gc.collect()"')
             return g.healthy()
 
         def native_usage():
-            return int(g.cmd('python -c "import pyhal; print(pyhal.memory()[2])"').splitlines()[1])
+            return int(g.cmd('kpython -c "import pyhal; print(pyhal.memory()[2])"').splitlines()[1])
 
         native_start = native_usage()
         initial = sample()
@@ -62,10 +62,10 @@ def main():
         g.check("a.line.text=='a'*144")
         g.close()
         g.cmd(
-            "python -c \"from pyos import filesystem as f; f.write('/tmp/large', ('abcdef'+chr(10))*6000)\""
+            "kpython -c \"from pyos import filesystem as f; f.write('/tmp/large', ('abcdef'+chr(10))*6000)\""
         )
         g.cmd(
-            "python -c \"from kernel.main import context as c; c.desktop.launch('pyedit','/tmp/large')\""
+            "kpython -c \"from kernel.main import context as c; c.desktop.launch('pyedit','/tmp/large')\""
         )
         g.type("edited")
         g.key("ctrl", "s")

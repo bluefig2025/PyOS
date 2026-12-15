@@ -10,6 +10,7 @@ the checks without regenerating media. Keep Python assertions enabled.
 | `make test test-input test-graphics` | Kernel policies, native memory and bounds checks, mouse and keyboard packets, layout, text, damage, font metrics and decimal parser |
 | `python3 tests/boot/test_boot.py --all` | Text boot from GPT and ISO, QMP keyboard, shell and VFS, framebuffer, poweroff, TCG reset and five CPU faults |
 | `python3 tests/integration/test_debug.py` | GDB hardware breakpoint at kernel entry on localhost port 1234 |
+| `make test-processes` | Ring 3 fault recovery, preemption, foreground and background commands, PyTop termination, private heaps and memory reclamation under automatic acceleration and TCG |
 | `python3 tests/desktop/modes.py` | Graphical ISO, alternate resolutions and TCG. Cursor coordinates, middle button transitions, typed version command and close |
 | `python3 tests/desktop/interactive.py --screenshots` | QMP keyboard and mouse, live window geometry and focus, framebuffer comparison, clipboard, editor, shell, file operations, monitor, theme, calculator and restart |
 | `python3 tests/desktop/workspaces.py --screenshots` | Launcher filtering, workspace focus and movement, snapping, title double-click, calendar, panel actions, Places, drawing bounds and script execution |

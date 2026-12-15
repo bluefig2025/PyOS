@@ -69,6 +69,8 @@ def start(context):
     from userspace.pyshell import Shell
 
     register(context)
+    from kernel import processes
+    processes.install(context)
 
     def service():
         while True:

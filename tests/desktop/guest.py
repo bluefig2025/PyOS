@@ -34,7 +34,7 @@ class DesktopGuest(Guest):
 
     def check(self, expr):
         result = self.cmd(
-            'python -c "from kernel.main import context as c; d=c.desktop; a=d.active(); print(bool('
+            'kpython -c "from kernel.main import context as c; d=c.desktop; a=d.active(); print(bool('
             + expr
             + '))"'
         )

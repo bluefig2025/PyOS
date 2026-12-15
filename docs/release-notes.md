@@ -10,6 +10,13 @@ Extract the complete Windows release ZIP. Install QEMU with SDL and EDK2. Run `.
 
 Save documents under `/home/user`. Verify the mount with `mount` and use `shutdown` or the power menu → Shut down before closing the VM. Back up the data image while the VM is off. Never share a writable image between VMs.
 
+## Kernel and process management
+
+- Normal `python` commands, scripts launched through PATH and interactive Python use private ring 3 MicroPython processes. The hardware timer preempts busy programs. Built-in desktop windows and system services remain privileged.
+- Start a background command with `spawn -c "while True: pass"`. Use `ps`, `output PID`, `kill PID` and `wait PID`. PyTop can also end and reap jobs.
+- Each process has private page tables, an interpreter heap, a guarded stack and bounded input and output. Exit, kill and ordinary user faults release its allocation. The system supports 12 slots on one CPU.
+- Compatibility change for Python programs — isolated scripts have no direct file access, external imports or hardware interfaces. Use shell redirection for text. The explicit `kpython` command grants kernel privileges and is only for trusted diagnostics.
+
 ## Desktop features
 
 - Click PyOS or press Super to search. Select a workspace by number or use Ctrl+Alt+Left or Right. Hold Shift to bring the active window along.
@@ -28,4 +35,4 @@ Save documents under `/home/user`. Verify the mount with `mount` and use `shutdo
 
 ## Boundaries
 
-Tested in QEMU. Use only trusted code and disposable or backed-up virtual media. One privileged interpreter runs applications. The FAT driver limits files and individual FAT copies to 4 MiB each. It supports printable ASCII names and has no journal. Power loss can corrupt a volume. There is no physical installation, networking, multiprocess isolation or POSIX ABI.
+Tested in QEMU. Use only trusted code and disposable or backed-up virtual media. A trusted supervisor still hosts the desktop and privileged commands. The FAT driver limits files and individual FAT copies to 4 MiB each. It supports printable ASCII names and has no journal. Power loss can corrupt a volume. There is no physical installation, networking, multiprocess isolation or POSIX ABI.

@@ -22,6 +22,18 @@ The launcher reuses `data\home.img` on later launches. It runs natively on Windo
 
 For a wider desktop, run `.\Launch-PyOS.bat --resolution 1280x800`. The default is 1024×768. Saved themes and wallpapers carry over. To see the new wallpaper, click the gear and choose **Flow**.
 
+## Try isolated Python processes
+
+Open PyTerminal. Run `spawn -c "while True: pass"` twice and check `ps`.
+Both processes get CPU time even though neither yields. Run `python -c "print(6*7)"`
+or keep working in PyEdit. Use `kill PID` then `wait PID` with each printed PID,
+or select each process in PyTop and choose **End process** and then **Reap**.
+
+![PyTop with two independently scheduled processes](docs/screenshots/desktop-processes.png)
+
+See the [process guide](docs/processes.md) for limitations and [Python API](docs/application-api.md)
+for the restricted runtime. The system console remains privileged.
+
 ## Try the desktop
 
 Click **PyOS** or press **Super** to search for an app. Use **Alt+Left** and **Alt+Right** to tile two windows. Click a number on the panel to change workspaces. See the [desktop guide](docs/desktop-guide.md) for the full controls.
@@ -33,7 +45,7 @@ Click **PyOS** or press **Super** to search for an app. Use **Alt+Left** and **A
 3. Run `mount` in PyTerminal. Look for `/home fat32 rw`, then run `python /home/user/demo.py`.
 4. Change the wallpaper in PySettings. Shut down, relaunch with the same disk and run the script again.
 
-**Only a mounted writable data volume saves changes across boots.** The rest of the root filesystem lives in RAM. Use trusted code in a disposable VM. Applications share kernel privilege. Back up your disk while the VM is off.
+**Only a mounted writable data volume saves changes across boots.** The rest of the root filesystem lives in RAM. Use trusted code in a disposable VM. The shell, built-in desktop windows and `kpython` retain kernel privilege. Normal `python` programs have separate address spaces. Back up your disk while the VM is off.
 
 ![Running the saved script after a fresh boot](docs/screenshots/desktop-persistence-boot2.png)
 
@@ -61,7 +73,7 @@ See [building and packaging](docs/build-guide.md), [storage tests](docs/storage-
 
 | Source | Responsibility |
 |---|---|
-| `boot/uefi`, `hal`, `runtime/ports/pyos` | Loader, machine operations, [interrupts](docs/interrupt-architecture.md) and freestanding MicroPython port |
+| `boot/uefi`, `hal`, `runtime/ports` | Loader, machine operations, [interrupts](docs/interrupt-architecture.md) and freestanding MicroPython port |
 | `kernel`, `drivers` | [PyDriver](docs/driver-framework.md), [PCI](docs/pci-subsystem.md), [ACPI](docs/acpi-subsystem.md), [DMA](docs/dma-subsystem.md), [block devices](docs/block-device-api.md) and [PyFS](docs/vfs-architecture.md) |
 | `userspace`, `libraries/pyos` | PyInit, [shell](docs/shell.md), utilities and [file descriptors](docs/file-descriptors.md) |
 | `graphics`, `pyinput`, `gui`, `desktop`, `applications` | Drawing, events, windows and [eight applications](docs/graphical-applications.md) |

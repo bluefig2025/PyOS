@@ -26,7 +26,7 @@ int pmm_init(pmm_state *s, const boot_info *b) {
       if (sizes[i] && d->physical < starts[i] + sizes[i] && end > starts[i])
         return -1;
     for (unsigned i = 0; i < s->count; i++)
-      if (d->physical < s->regions[i].end && end > s->regions[i].next)
+      if (d->physical < s->regions[i].end && end > s->regions[i].start)
         return -1;
     if (s->count == PMM_REGIONS)
       return -1;
@@ -36,17 +36,47 @@ int pmm_init(pmm_state *s, const boot_info *b) {
   s->initial = s->available;
   return 0;
 }
+static unsigned frame(pmm_state *s, size_t page) {
+  return (s->frames[page / 4] >> ((page % 4) * 2)) & 3;
+}
+static void mark(pmm_state *s, size_t page, unsigned value) {
+  unsigned shift = (page % 4) * 2;
+  uint8_t *v = &s->frames[page / 4];
+  *v = (*v & ~(3U << shift)) | (value << shift);
+}
 uint64_t pmm_allocate(pmm_state *s, size_t count) {
-  if (!count || count > UINT64_MAX / 4096)
+  if (!count || count > s->available / 4096)
     return 0;
-  uint64_t bytes = count * 4096;
-  for (unsigned i = 0; i < s->count; i++)
-    if (s->regions[i].end - s->regions[i].next >= bytes) {
-      uint64_t p = s->regions[i].next;
-      s->regions[i].next += bytes;
-      s->available -= bytes;
-      return p;
+  for (unsigned i = 0; i < s->count; i++) {
+    size_t start = s->regions[i].start / 4096, end = s->regions[i].end / 4096;
+    for (size_t p = start; p + count <= end;) {
+      size_t j = 0;
+      while (j < count && !frame(s, p + j))
+        j++;
+      if (j == count) {
+        for (j = 0; j < count; j++)
+          mark(s, p + j, j ? 2 : 1);
+        s->available -= 4096 * count;
+        return 4096 * p;
+      }
+      p += j + 1;
     }
+  }
+  return 0;
+}
+int pmm_release(pmm_state *s, uint64_t addr, size_t count) {
+  size_t limit = 1u << 20, p = addr / 4096;
+  if (!count || addr % 4096 || p >= limit || count > limit - p ||
+      frame(s, p) != 1)
+    return -1;
+  for (size_t j = 1; j < count; j++)
+    if (frame(s, p + j) != 2)
+      return -1;
+  if (p + count < limit && frame(s, p + count) == 2)
+    return -1;
+  for (size_t j = 0; j < count; j++)
+    mark(s, p + j, 0);
+  s->available += count * 4096;
   return 0;
 }
 int framebuffer_bounds(const boot_info *b, int x, int y, int w, int h) {

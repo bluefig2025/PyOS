@@ -73,7 +73,7 @@ def test_shell(g):
     ):
         source = "try:\n pyhal." + call + "\nexcept ValueError:\n print(4321)"
         g.cmd(
-            'python -c "import pyhal; b=bytearray(4); exec('
+            'kpython -c "import pyhal; b=bytearray(4); exec('
             + "+chr(10)+".join(map(repr, source.splitlines()))
             + ')"',
             "4321",

@@ -29,9 +29,18 @@ or POSIX emulation. `/` on integers requires floating point and is unavailable;
 use `//` where integer division is intended. Modules may behave differently from
 CPython; application portability requires tests, not assumptions.
 
-The shell's REPL uses MicroPython `eval`/`exec`, retaining its own namespace and
-accepting indented blocks terminated by a blank line. Ctrl-D returns to the shell;
-it does not destroy the kernel interpreter. Application invocations get a fresh
-globals dictionary while imported modules, kernel state and privilege are shared.
-Uncaught boot exceptions print a real MicroPython traceback to serial, followed
-by a native panic. Recoverable application errors return shell status 1.
+## User runtime
+
+The build compiles the same pinned MicroPython source a second time under
+`runtime/ports/process`. Its statically linked image has a fixed entry point
+and linker-defined heap start. The kernel embeds the binary as read-only
+data and creates a private copy per PID. Each instance initializes its own
+interpreter, stack scanner and GC pool. This port omits the supervisor's
+frozen modules, VFS hooks and hardware module. It reaches the kernel through
+a small interrupt-based interface. See [processes](processes.md) for memory
+layout, scheduling and limits, and the [application API](application-api.md)
+for Python examples.
+
+The isolated REPL sleeps while waiting for statements. Ordinary user exceptions
+return through the process output channel. Uncaught supervisor boot exceptions
+still print a serial traceback and end in a native panic.

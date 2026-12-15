@@ -6,7 +6,7 @@ import re
 
 def inline(g, s, expect=None):
     cmd = (
-        'python -c "from kernel.main import context as c; import pyhal as h; f=c.fs; r=c.hw; ' + s + '"'
+        'kpython -c "from kernel.main import context as c; import pyhal as h; f=c.fs; r=c.hw; ' + s + '"'
     )
     assert len(cmd) < 510
     output = g.cmd(cmd, expect)

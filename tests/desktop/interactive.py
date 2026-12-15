@@ -10,7 +10,7 @@ def main():
         clean = g.shot("clean")
         initial = g.stats()
         g.cmd(
-            'python -c "from graphics import Surface; s=Surface(8,8); s.fill(123); s.rect(-3,-2,4,4,7); s.scroll(1,0); print(s.pixel(0,1),s.pixel(0,0),s.pixel(1,1))"',
+            'kpython -c "from graphics import Surface; s=Surface(8,8); s.fill(123); s.rect(-3,-2,4,4,7); s.scroll(1,0); print(s.pixel(0,1),s.pixel(0,0),s.pixel(1,1))"',
             "7 0 123",
         )
         g.click(50, 19)
@@ -75,7 +75,7 @@ def main():
 
         def row(name):
             listing = g.cmd(
-                "python -c \"from kernel.main import context as c; print(c.desktop.active().names.index('"
+                "kpython -c \"from kernel.main import context as c; print(c.desktop.active().names.index('"
                 + name
                 + "'))\""
             )
@@ -131,7 +131,7 @@ def main():
         g.cmd("pytop")
         time.sleep(0.12)
         g.check("a.stats[:3]==__import__('pyhal').memory()[:3] and a.stats[4]==d.memory()")
-        g.cmd('python -c "from kernel.main import context as c; a=c.desktop.active(); a.old=a.stats"')
+        g.cmd('kpython -c "from kernel.main import context as c; a=c.desktop.active(); a.old=a.stats"')
         time.sleep(1.3)
         g.check("a.stats[-1]>a.old[-1] and a.stats[3]!=a.old[3]")
         g.shot("system-monitor")

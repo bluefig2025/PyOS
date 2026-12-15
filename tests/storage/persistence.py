@@ -25,7 +25,7 @@ def run(path, stage):
         for target in ["home", "user", "persist.py"]:
             idx = int(
                 g.cmd(
-                    "python -c \"from kernel.main import context as c; print(c.desktop.active().names.index('"
+                    "kpython -c \"from kernel.main import context as c; print(c.desktop.active().names.index('"
                     + target
                     + "'))\""
                 ).splitlines()[1]

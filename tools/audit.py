@@ -95,7 +95,7 @@ def audit():
     for path in tracked(ROOT / UPSTREAM):
         if path.suffix.lower() in (".c", ".h", ".py", ".s") and path.is_file():
             count(totals, "Third-party MicroPython source", path)
-    for folder in ("build", "runtime/ports/pyos/build", UPSTREAM + "/mpy-cross/build"):
+    for folder in ("build", "runtime/ports/pyos/build", "runtime/ports/process/build", UPSTREAM + "/mpy-cross/build"):
         for path in (ROOT / folder).rglob("*"):
             if path.is_file() and path.suffix in (".c", ".h") and "fmt" not in path.parts:
                 count(totals, "Generated C and headers", path)

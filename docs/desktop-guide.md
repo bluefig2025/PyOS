@@ -36,7 +36,7 @@ windows of the same app. A number on the icon shows the group size.
 
 The four workspaces share a clipboard, filesystem and an eight-window limit.
 The front window on the current workspace receives keyboard input. Switching
-workspaces keeps documents open. Applications share a single interpreter.
+workspaces keeps documents open. Built-in windows share the supervisor interpreter. [Python programs](processes.md) run independently.
 
 ## Panel and appearance
 

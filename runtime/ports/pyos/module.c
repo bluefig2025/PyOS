@@ -201,7 +201,13 @@ static MP_DEFINE_CONST_FUN_OBJ_0(gc_stats_obj, gc_stats);
 #include "pixels.h"
 #include "composite.h"
 #include "hardware.h"
+#include "process_api.h"
 static const mp_rom_map_elem_t globals[] = {
+    {MP_ROM_QSTR(MP_QSTR_user_ticks), MP_ROM_PTR(&sampled_ticks_obj)},
+    {MP_ROM_QSTR(MP_QSTR_process_line), MP_ROM_PTR(&py_line_obj)},
+    {MP_ROM_QSTR(MP_QSTR_spawn), MP_ROM_PTR(&py_spawn_obj)},
+    {MP_ROM_QSTR(MP_QSTR_processes), MP_ROM_PTR(&py_processes_obj)},
+    {MP_ROM_QSTR(MP_QSTR_process_control), MP_ROM_PTR(&py_control_obj)},
     {MP_ROM_QSTR(MP_QSTR_port), MP_ROM_PTR(&hw_port_obj)},
     {MP_ROM_QSTR(MP_QSTR_iomap), MP_ROM_PTR(&hw_iomap_obj)},
     {MP_ROM_QSTR(MP_QSTR_reg), MP_ROM_PTR(&hw_reg_obj)},

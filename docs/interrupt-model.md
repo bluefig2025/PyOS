@@ -3,7 +3,7 @@
 The kernel installs a private GDT and IDT, a 64-bit TSS, and an IST stack for
 double faults. Exception stubs normalize hardware/no-error-code frames, save
 general registers, align the SysV call stack and enter the diagnostic dispatcher.
-CPU exceptions print vector, error code, RIP and CR2 through COM1, then halt with
+Supervisor CPU exceptions print vector, error code, RIP and CR2 through COM1, then halt with
 interrupts disabled. Real divide, invalid opcode, GP, page and double faults are
 generated and verified by the expanded VM suite. Double-fault testing deliberately
 uses an unmapped stack so the CPU takes the TSS IST path.
@@ -21,8 +21,9 @@ See [PyInput](input-subsystem.md) for recovery. Native handlers
 acknowledge the active controller before IRET. They never allocate Python objects or run Python.
 The interpreter/input loop consumes events synchronously, translates scancodes in
 Python and wakes cooperative tasks at safe points; GC cannot reenter from an IRQ.
-Long-running Python applications must yield/control their execution explicitly;
-the shell cannot preempt them. Serial input is polled, not interrupt-driven.
+The PIT preempts [user processes](processes.md) and restores their general
+registers through the selected interrupt frame. Kernel services still yield
+cooperatively. User faults terminate the current process. Serial input is polled.
 
 The PS/2 controller enables port 1, IRQ1 and translated Set 1; the keyboard receives
 enable-scanning. Python tracks press/release, both Shift keys, Ctrl, Caps Lock,
