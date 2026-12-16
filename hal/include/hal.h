@@ -13,6 +13,10 @@ static inline uint8_t in8(uint16_t p) {
 }
 void serial_write(const char *, size_t);
 void panic(const char *) __attribute__((noreturn));
+void panic_exception(const uint64_t *frame) __attribute__((noreturn));
+void panic_python(const char *trace, size_t size) __attribute__((noreturn));
+void panic_stop_peers(void);
+void panic_halt(void) __attribute__((noreturn));
 void hardware_init(void);
 uint64_t alloc_pages(size_t);
 int keyboard_read(void);

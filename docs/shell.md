@@ -22,7 +22,7 @@ Serial terminal escape handling supports arrow sequences, not a complete termina
 emulator; bare Escape does not implement a shell action.
 
 Commands: `help echo clear pwd cd ls cat touch mkdir rmdir rm cp mv uname version
-hostname uptime free ps dmesg env python spawn output kill wait kpython reboot shutdown`. Argument counts and
+hostname uptime free ps dmesg env python spawn output kill wait kpython panic reboot shutdown`. Argument counts and
 unsupported options are checked. `ls` lists actual VFS nodes; `ps` shows both user processes and
 cooperative kernel tasks; `free` reports allocator and GC domains; `dmesg` reads the
 bounded kernel log. These are independent implementations, not GNU programs.
@@ -38,6 +38,28 @@ See [process controls](processes.md) and [the Python API](application-api.md).
 `shutdown` and `reboot` synchronize mounted filesystems, flush disks and stop storage controllers first. `shutdown` uses Q35's PM1 control and must actually stop QEMU or report failure.
 `reboot` writes the Q35 reset-control register; with the launcher's `-no-reboot`,
 QEMU exits. Neither command reports fabricated success.
+
+## Deliberate kernel panic
+
+Save your work before running `panic`. The command takes no arguments and
+does not ask for confirmation. It synchronizes mounted filesystems first.
+If synchronization fails, the shell reports the error and cancels the command.
+
+The command then calls the native kernel panic handler. The handler sends
+a stop interrupt to the other CPUs, prints the reason over serial and on
+the framebuffer, and halts with interrupts disabled. On the desktop the
+console prints over the last frame, starting in the upper left. It includes
+CPU and memory state, registers and up to ten native stack frames with
+function names. Hardware exceptions include the vector and error code.
+Uncaught supervisor exceptions include the actual Python traceback. A
+manual panic has no Python exception. Normal user script errors stay
+inside the process. QEMU stays open. No
+reset or shutdown is requested. Unsaved edits and RAM-only files will be
+lost when you close the VM. Close QEMU and launch it again to recover.
+Unexpected kernel panics do not attempt filesystem synchronization.
+See the [manual panic](screenshots/desktop-panic.png),
+[supervisor traceback](screenshots/desktop-panic-traceback.png) and
+[page fault](screenshots/desktop-panic-page.png) captures.
 
 ## Desktop commands
 

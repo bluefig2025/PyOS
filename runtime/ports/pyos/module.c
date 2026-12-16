@@ -105,6 +105,10 @@ static mp_obj_t scroll(mp_obj_t rows, mp_obj_t background) {
   return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(scroll_obj, scroll);
+static mp_obj_t manual_panic(void) {
+  panic("Manual panic requested from PyShell");
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(manual_panic_obj, manual_panic);
 static mp_obj_t reboot(void) {
   out8(0xcf9, 6);
   panic("platform reset returned");
@@ -253,6 +257,7 @@ static const mp_rom_map_elem_t globals[] = {
     {MP_ROM_QSTR(MP_QSTR_fill), MP_ROM_PTR(&fill_obj)},
     {MP_ROM_QSTR(MP_QSTR_glyph), MP_ROM_PTR(&glyph_obj)},
     {MP_ROM_QSTR(MP_QSTR_scroll), MP_ROM_PTR(&scroll_obj)},
+    {MP_ROM_QSTR(MP_QSTR_panic), MP_ROM_PTR(&manual_panic_obj)},
     {MP_ROM_QSTR(MP_QSTR_reboot), MP_ROM_PTR(&reboot_obj)},
     {MP_ROM_QSTR(MP_QSTR_shutdown), MP_ROM_PTR(&shutdown_obj)},
     {MP_ROM_QSTR(MP_QSTR_vendor), MP_ROM_PTR(&vendor_obj)},

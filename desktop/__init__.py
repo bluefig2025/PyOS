@@ -20,15 +20,16 @@ def install(context):
         except Exception as error:
             sys.print_exception(error)
             context.log.log("ERROR", "Desktop stopped: " + str(error))
-        finally:
-            if context.desktop:
-                for window in context.desktop.windows[:]:
-                    context.desktop.remove(window)
-            context.desktop = None
-            context.stdout.graphical = False
-            context.stdout.clear()
-            gc.collect()
-            context.log.log("INFO", "Text console restored")
+        # Restore text on logout and recoverable errors. A fatal exception
+        # escaping the supervisor must leave the last desktop frame intact.
+        if context.desktop:
+            for window in context.desktop.windows[:]:
+                context.desktop.remove(window)
+        context.desktop = None
+        context.stdout.graphical = False
+        context.stdout.clear()
+        gc.collect()
+        context.log.log("INFO", "Text console restored")
 
     def launch(name):
         def command(argv, c):

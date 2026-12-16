@@ -1,5 +1,6 @@
 """Validate dependencies and stage only first-party frozen modules."""
 import pathlib
+import runpy
 import shutil
 import subprocess
 import argparse
@@ -14,7 +15,7 @@ def main():
     parser.add_argument("--build-type", choices=["development", "debug", "release"], default="development")
     parser.add_argument("--debug-logging", choices=["0", "1"], default="1")
     options = parser.parse_args()
-    for tool in ("gcc", "make", "ld", "objcopy", "git", "python3"):
+    for tool in ("gcc", "make", "ld", "nm", "objcopy", "git", "python3"):
         if not shutil.which(tool):
             raise SystemExit("missing " + tool + "; run make deps")
     if not pathlib.Path("/usr/include/efi/efi.h").exists():
@@ -27,12 +28,26 @@ def main():
     version = (ROOT / "VERSION").read_text().strip()
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
-    flags = options.build_type + "\n" + os.environ.get("CC", "cc") + "\n"
+    flags = options.build_type + "\n" + os.environ.get("CC", "cc") + "\nframe-pointers\n"
     if not (build / "compiler.flags").exists() or (build / "compiler.flags").read_text() != flags:
         (build / "compiler.flags").write_text(flags)
     header = '#define PYOS_VERSION "' + version + '"\n#define PYOS_BUILD_TYPE "' + options.build_type + '"\n#define PYOS_DEBUG_LOGGING ' + options.debug_logging + '\n'
     if not (build / "version.h").exists() or (build / "version.h").read_text() != header:
         (build / "version.h").write_text(header)
+    # Flatten PyTerminal's monospace atlas into fixed cells for use without
+    # the compositor or an active interpreter on the kernel's fatal path.
+    mono = runpy.run_path(str(ROOT / "graphics/atlas.py"))["mono"]
+    font = bytearray(95 * 8 * 16)
+    for i, (advance, x, y, w, h, alpha) in enumerate(mono):
+        if advance != 8 or x != 0 or y < 0 or y + h > 16:
+            raise SystemExit("invalid panic glyph")
+        for j in range(h):
+            start = (i * 16 + y + j) * 8
+            font[start:start + min(w, 8)] = alpha[j * w:j * w + min(w, 8)]
+    glyphs = build / "panic_font.h"
+    contents = "static const unsigned char panic_font[] = {" + ",".join(map(str, font)) + "};\n"
+    if not glyphs.exists() or glyphs.read_text() != contents:
+        glyphs.write_text(contents)
     frozen = build / "frozen"
     frozen.mkdir(exist_ok=True)
     expected = set()

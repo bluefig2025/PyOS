@@ -9,6 +9,7 @@ The [native entry path](interrupt-model.md) starts with the 8259 PIC. On a compa
 | PS/2 mouse | 44 | Enqueue auxiliary byte |
 | Scheduling IPI | 48 | Acknowledge on the receiving AP and select a process |
 | Supervisor dispatch | 49 | Run one specified PID for at most one tick, ring 0 only |
+| Panic stop | 50 | Halt other CPUs without taking scheduler locks |
 | PCI MSI | 64–71 | Native interrupt counter and local EOI |
 | System call | 128 | User-callable interrupt gate, no controller EOI |
 | APIC spurious | 255 | Return without ordinary EOI |

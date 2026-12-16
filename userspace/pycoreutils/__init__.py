@@ -188,6 +188,16 @@ def kpython(argv, c):
     return execute(source, namespace, c)
 
 
+def panic(argv, c):
+    """Deliberately halt the guest through the kernel's fatal-error path."""
+    arity(argv, 0, 0)
+    import pyhal
+
+    # This deliberate diagnostic has a healthy VFS. Never do I/O from panic().
+    c.fs.sync()
+    pyhal.panic()
+
+
 def reboot(argv, c):
     arity(argv, 0, 0)
     import pyhal
@@ -229,6 +239,7 @@ def register(context):
             "dmesg": dmesg,
             "env": env,
             "kpython": kpython,
+            "panic": panic,
             "reboot": reboot,
             "shutdown": shutdown,
         }

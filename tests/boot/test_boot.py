@@ -227,6 +227,52 @@ def full(medium, accel=None):
         return g.checks
 
 
+def manual_panic(accel=None, graphical=False):
+    """Require an actual guest halt, not a reset hidden by QEMU's -no-reboot."""
+    label = "panic-desktop" if graphical else "panic-text"
+    with Guest("img", accel, label, graphical) as g:
+        g.cmd("help", "panic")
+        g.cmd("panic extra", "invalid argument count")
+        cpus = g.qcmd("query-cpus-fast")
+        g.cmd("cat /proc/cpuinfo", "active CPUs %d" % len(cpus))
+        for _ in cpus:
+            g.cmd("spawn --probe spin", "PID ")
+        if graphical:
+            g.cmd("pyterminal")
+            time.sleep(0.25)
+            g.screenshot()
+            previous = (ROOT / "build" / ("framebuffer-" + label + ".ppm")).read_bytes()
+            g.keyboard("panic\n")
+        else:
+            g.send("panic\r")
+        diagnostic = g.until(re.compile(
+            rb"CRITICAL PANIC: Manual panic requested from PyShell.*?"
+            rb"System halted\. Automatic restart is disabled\.\r?\n", re.S))
+        for field in ("CPU: ", "RIP: ", "RSP: ", "Kernel call trace", "manual_panic+"):
+            g.contains(diagnostic, field)
+        assert "Traceback (most recent call last)" not in diagnostic
+        g.screenshot()
+        frame = ROOT / "build" / ("framebuffer-" + label + ".ppm")
+        halted = frame.read_bytes()
+        if graphical:
+            # Console text must appear over the desktop without clearing it.
+            assert halted != previous
+            assert halted[-1024*120*3:] == previous[-1024*120*3:]
+        g.send("version\r")
+        time.sleep(2)
+        assert g.process.poll() is None and g.qcmd("query-status")["running"]
+        assert not select.select([g.serial], [], [], 0)[0], "guest resumed or rebooted"
+        for cpu in cpus:
+            regs = g.qcmd("human-monitor-command", {
+                "command-line": "info registers", "cpu-index": cpu["cpu-index"]})
+            assert "HLT=1" in regs and "CPL=0" in regs, regs
+            g.checks += 1
+        g.screenshot()
+        assert frame.read_bytes() == halted, "panic screen changed after halt"
+        print("PASS", label, len(cpus), "CPUs halted, VM still open", flush=True)
+        return g.checks
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--all", action="store_true")
@@ -243,11 +289,38 @@ def main():
             g.power("reboot")
             print("PASS TCG boot, Python application, platform reset", flush=True)
             count += g.checks
+        count += manual_panic(args.accel, graphical=True)
+        count += manual_panic("tcg")
+        with Guest("img", args.accel, "panic-traceback", graphical=True) as g:
+            g.cmd("pyfiles")
+            time.sleep(0.2)
+            g.screenshot()
+            frame = ROOT / "build/framebuffer-panic-traceback.ppm"
+            before = frame.read_bytes()
+            # BaseException reaches the supervisor entry point. Ordinary script
+            # errors are isolated and must never trigger a system panic.
+            g.send('kpython -c "raise BaseException(\'traceback verification\')"\r')
+            diagnostic = g.until(re.compile(
+                rb"CRITICAL PANIC: Python kernel terminated.*?System halted\.", re.S))
+            for marker in ("Traceback (most recent call last)", 'File "kernel/main.py"',
+                           "BaseException: traceback verification", "runtime_start+"):
+                g.contains(diagnostic, marker)
+            g.screenshot()
+            after = frame.read_bytes()
+            assert after != before and after[-1024*120*3:] == before[-1024*120*3:]
+            assert "Text console restored" not in diagnostic
+            print("PASS uncaught supervisor traceback over the desktop", flush=True)
+            count += g.checks
         for name, vector in (("divide", 0), ("opcode", 6), ("protection", 13), ("page", 14), ("double", 8)):
             with Guest("img", args.accel, "fault-" + name) as g:
                 g.send('kpython -c "import pyhal; pyhal._test_fault(\'' + name + '\')"\r')
-                result = g.until(re.compile(rb"CRITICAL PANIC: native exception"))
+                result = g.until(re.compile(rb"CRITICAL PANIC: native exception.*?System halted\.", re.S))
                 g.contains(result, "vector=0x%016x" % vector)
+                for marker in ("CR2: ", "RAX: ", "Kernel call trace"):
+                    g.contains(result, marker)
+                if name == "page":
+                    g.contains(result, "Page fault (#PF)")
+                    g.screenshot()
                 print("PASS native", name, "exception diagnostics", flush=True)
                 count += g.checks
     print("ALL BOOT TESTS PASSED:", count, "checks", flush=True)

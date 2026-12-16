@@ -43,7 +43,13 @@ Native output remains available even without GOP. Python `Console.write` mirrors
 serial and framebuffer while in text mode. In graphics mode the console uses serial only.
 Shell application and REPL `print` route through it. Imports'
 ordinary built-in `print` and native traceback printing currently use serial only.
-Native panic diagnostics report vector/error/RIP/CR2 without requiring Python.
+`pyhal.panic()` enters the native halt path. The `panic` shell command syncs
+mounted filesystems before calling it. Fatal diagnostics use an embedded
+monospace font and a symbol index from the linked kernel. Frame-pointer
+walking stops at the bounds of the supervisor boot stack. Hardware exceptions
+print the vector, error code, CR2 and saved registers. An uncaught supervisor
+exception prints its full traceback on COM1 and as much of its final 4 KiB
+as fits on screen. No window server calls are needed to print the diagnostics.
 
 ## Hardware interfaces in 0.3.0
 

@@ -1,6 +1,8 @@
 #include "hal.h"
 #include "memory.h"
+#include "panic_font.h"
 #include "process.h"
+#include "version.h"
 #include <string.h>
 boot_info *boot;
 volatile uint64_t timer_ticks;
@@ -50,22 +52,6 @@ void serial_write(const char *s, size_t n) {
   }
 }
 static void text(const char *s) { serial_write(s, strlen(s)); }
-static void hex(uint64_t n) {
-  char s[19] = "0x0000000000000000";
-  for (int i = 17; i >= 2; i--) {
-    s[i] = "0123456789abcdef"[n & 15];
-    n >>= 4;
-  }
-  text(s);
-}
-void panic(const char *s) {
-  __asm__ volatile("cli");
-  text("\nCRITICAL PANIC: ");
-  text(s);
-  text("\n");
-  for (;;)
-    __asm__ volatile("hlt");
-}
 static unsigned char pmm_lock;
 static void lock_pmm(void) {
   while (__atomic_test_and_set(&pmm_lock, __ATOMIC_ACQUIRE))
@@ -138,19 +124,8 @@ static void handle_interrupt(uint64_t *r) {
 
   if (v == 255)
     return;
-  if (v < 32) {
-    uint64_t cr2;
-    __asm__ volatile("mov %%cr2,%0" : "=r"(cr2));
-    text("\nCPU EXCEPTION vector=");
-    hex(v);
-    text(" error=");
-    hex(r[16]);
-    text(" rip=");
-    hex(r[17]);
-    text(" cr2=");
-    hex(cr2);
-    panic("native exception");
-  }
+  if (v < 32)
+    panic_exception(r);
   if (v == 32)
     timer_ticks++;
   if (v == 44 || v == 33) {
@@ -189,6 +164,10 @@ static void handle_interrupt(uint64_t *r) {
 uint64_t *interrupt_dispatch(uint64_t *r) {
   uint64_t v = r[15];
   __atomic_add_fetch(&irq_stats[v], 1, __ATOMIC_RELAXED);
+  if (v == 50) {
+    local_apic[0xb0 / 4] = 0;
+    panic_halt();
+  }
   if (v == 49)
     return process_tick(r);
   if (v == 48) {
@@ -285,6 +264,11 @@ static int ipi(unsigned id, unsigned command) {
   }
   return 0;
 }
+void panic_stop_peers(void) {
+  if (local_apic && cpu_count() > 1)
+    ipi(0, 0xc0000 | 50); // all excluding self
+}
+
 extern char ap_start[], ap_end[], ap_cr3[], ap_far[], ap_long[], ap_gdtr[],
     ap_stack[];
 int cpu_start(unsigned id) {
@@ -337,9 +321,10 @@ void hardware_init(void) {
   }
   __asm__ volatile("mov %0,%%cr3" ::"r"(pml4) : "memory");
   cpu_tables(0, process_init(pml4));
-  extern void isr48(void), isr49(void);
+  extern void isr48(void), isr49(void), isr50(void);
   set_gate(48, isr48);
   set_gate(49, isr49);
+  set_gate(50, isr50);
   for (unsigned i = 0; i < 34; i++)
     set_gate(i, isr_table[i]);
   extern void isr255(void), isr128(void);

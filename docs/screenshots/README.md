@@ -1,7 +1,6 @@
 # PyOS 26.0 guest captures
 
-These 1024×768 images came from a live QEMU framebuffer during the interactive,
-workspace and persistence tests. The PNG copies under `dist/screenshots` have identical bytes.
+These 1024×768 images came from a live QEMU framebuffer during desktop, storage and kernel tests. The PNG copies under `dist/screenshots` have identical bytes.
 
 ![Clean desktop](desktop-clean.png)
 ![Application launcher](desktop-launcher.png)
@@ -26,3 +25,12 @@ workspace and persistence tests. The PNG copies under `dist/screenshots` have id
 ![Restored wallpaper, script output and lsblk](desktop-persistence-boot2.png)
 ![PyDisk inspecting the mounted GPT partition](desktop-disk.png)
 ![Hardware, DMA and storage measurements from PyTop](desktop-hardware.png)
+
+## Kernel diagnostics
+
+The manual panic was captured on Windows from a four-CPU QEMU guest. The
+other two images come from the clean build's fault tests in disposable VMs.
+
+![Manual panic from PyTerminal](desktop-panic.png)
+![Fatal Python traceback over PyFiles](desktop-panic-traceback.png)
+![Native page fault with saved registers](desktop-panic-page.png)

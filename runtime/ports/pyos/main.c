@@ -87,6 +87,25 @@ mp_obj_t mp_builtin_open(size_t n, const mp_obj_t *args, mp_map_t *kw) {
   return mp_call_function_n_kw(MP_STATE_PORT(vfs_open), n, 0, args);
 }
 MP_DEFINE_CONST_FUN_OBJ_KW(mp_builtin_open_obj, 1, mp_builtin_open);
+// Keep a bounded tail for the framebuffer. Serial receives the complete
+// exception as before, even when it is longer than the screen.
+static char traceback[4096];
+static size_t trace_length;
+static void capture_trace(void *unused, const char *s, size_t n) {
+  serial_write(s, n);
+  if (n >= sizeof(traceback)) {
+    s += n - sizeof(traceback);
+    n = sizeof(traceback);
+    trace_length = 0;
+  } else if (n > sizeof(traceback) - trace_length) {
+    size_t keep = sizeof(traceback) - n;
+    memmove(traceback, traceback + trace_length - keep, keep);
+    trace_length = keep;
+  }
+  memcpy(traceback + trace_length, s, n);
+  trace_length += n;
+}
+
 void runtime_start(void) {
   mp_stack_ctrl_init();
   mp_stack_set_limit(boot->stack_size - 16384);
@@ -100,8 +119,9 @@ void runtime_start(void) {
     (void)mod;
     nlr_pop();
   } else {
-    mp_obj_print_exception(&mp_plat_print, MP_OBJ_FROM_PTR(nlr.ret_val));
-    panic("Python kernel terminated");
+    const mp_print_t printer = {NULL, capture_trace};
+    mp_obj_print_exception(&printer, MP_OBJ_FROM_PTR(nlr.ret_val));
+    panic_python(traceback, trace_length);
   }
   mp_deinit();
   panic("kernel returned");

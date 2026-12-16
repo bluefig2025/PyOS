@@ -12,6 +12,8 @@ Save documents under `/home/user`. Verify the mount with `mount` and use `shutdo
 
 ## Kernel and process management
 
+- `panic` deliberately halts the kernel and prints the reason, registers and native call trace over the current display. Fatal Python exceptions also show their traceback. Save work first. Close QEMU and relaunch to restart.
+
 - Normal `python` commands, scripts launched through PATH and interactive Python use private ring 3 MicroPython processes. The hardware timer preempts busy programs. All eight graphical applications run in separate user processes. The compositor and shell services remain privileged.
 - Start a background command with `spawn -c "while True: pass"`. Use `ps`, `output PID`, `kill PID` and `wait PID`. PyTop can also end and reap jobs.
 - Each process has private page tables, an interpreter heap, a guarded stack and bounded input and output. Exit, kill and ordinary user faults release its allocation. The scheduler supports 32 slots and up to eight xAPIC CPUs. Use `Launch-PyOS.bat --cpus 4` or `CPUS=4 make run`. See `cat /proc/cpuinfo` for per-CPU ticks.

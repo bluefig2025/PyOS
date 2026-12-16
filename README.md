@@ -42,6 +42,11 @@ or select each process in PyTop and choose **End process** and then **Reap**.
 See the [process guide](docs/processes.md) for limitations and [Python API](docs/application-api.md)
 for the restricted runtime. The system console remains privileged.
 
+**Kernel diagnostic** — Save your work before using `panic` in PyTerminal
+or PyShell. It deliberately halts every CPU. QEMU stays open with the
+[console output over the desktop](docs/screenshots/desktop-panic.png).
+Close the VM and relaunch to recover. See [PyShell](docs/shell.md).
+
 ## Try the desktop
 
 Click **PyOS** or press **Super** to search for an app. Use **Alt+Left** and **Alt+Right** to tile two windows. Click a number on the panel to change workspaces. See the [desktop guide](docs/desktop-guide.md) for the full controls.
