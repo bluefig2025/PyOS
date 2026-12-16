@@ -1,6 +1,5 @@
 #include "hal.h"
 #include "memory.h"
-#include "panic_font.h"
 #include "process.h"
 #include "version.h"
 #include <string.h>

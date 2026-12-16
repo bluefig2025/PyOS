@@ -48,9 +48,10 @@ If synchronization fails, the shell reports the error and cancels the command.
 The command then calls the native kernel panic handler. The handler sends
 a stop interrupt to the other CPUs, prints the reason over serial and on
 the framebuffer, and halts with interrupts disabled. On the desktop the
-console prints over the last frame, starting in the upper left. It includes
-CPU and memory state, registers and up to ten native stack frames with
-function names. Hardware exceptions include the vector and error code.
+console prints over the last frame, starting in the upper left. Each 8×16 bitmap
+character has a black background. The desktop stays visible past the end
+of each line. The report includes CPU and memory state, registers and up to
+ten native stack frames with function names. Hardware exceptions include the vector and error code.
 Uncaught supervisor exceptions include the actual Python traceback. A
 manual panic has no Python exception. Normal user script errors stay
 inside the process. QEMU stays open. No

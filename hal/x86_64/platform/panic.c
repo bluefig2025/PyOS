@@ -24,10 +24,8 @@ static void begin(void) {
     panic_halt();
   panic_stop_peers();
   if (boot && framebuffer_bounds(boot, 0, 0, boot->width, boot->height)) {
-    rows = boot->height / 18;
-    columns = boot->width >= 24 ? (boot->width - 16) / 8 : 0;
-    if (!boot->text_only && columns > 80)
-      columns = 80;
+    rows = boot->height / 16;
+    columns = boot->width / 8;
   }
 }
 
@@ -49,23 +47,18 @@ static void overlay(unsigned rgb, const char *s, size_t n) {
     }
     if (ch < 32 || ch > 126)
       ch = '?';
-    // Erase only the row being written, never the underlying desktop.
-    if (!column) {
-      unsigned width = boot->text_only ? boot->width : columns * 8 + 16;
-      for (unsigned y = 0; y < 18; ++y)
-        for (unsigned x = 0; x < width; ++x)
-          fb[(row * 18 + y) * boot->stride + x] = 0;
+    // Only clear whole lines in text mode, where stale shell output
+    // could run into the diagnostics. On the desktop paint one cell.
+    if (boot->text_only && !column) {
+      for (unsigned y = 0; y < 16; ++y)
+        for (unsigned x = 0; x < boot->width; ++x)
+          fb[(row * 16 + y) * boot->stride + x] = 0;
     }
-    const unsigned char *mask = panic_font + (ch - 32) * 128;
     for (unsigned y = 0; y < 16; ++y) {
-      size_t offset = (row * 18 + y + 1) * boot->stride + column * 8 + 8;
-      for (unsigned x = 0; x < 8; ++x) {
-        unsigned a = *mask++;
-        if (a)
-          fb[offset + x] = (((rgb >> 16) * a / 255) << 16) |
-                           ((((rgb >> 8) & 255) * a / 255) << 8) |
-                           ((rgb & 255) * a / 255);
-      }
+      unsigned bits = panic_font[ch * 8 + y / 2];
+      size_t offset = (row * 16 + y) * boot->stride + column * 8;
+      for (unsigned x = 0; x < 8; ++x)
+        fb[offset + x] = (bits & (1u << x)) ? rgb : 0;
     }
     column++;
   }

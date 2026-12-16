@@ -257,6 +257,19 @@ def manual_panic(accel=None, graphical=False):
         if graphical:
             # Console text must appear over the desktop without clearing it.
             assert halted != previous
+            # The first line starts flush at (0, 0). The desktop directly
+            # after the last 8x16 cell must still be visible.
+            width = len(f"PyOS {g.version}  x86_64  /  kernel diagnostics") * 8
+            before = previous.split(b"\n", 3)[3]
+            after = halted.split(b"\n", 3)[3]
+            stride = int(halted.split(b"\n", 2)[1].split()[0]) * 3
+            for y in range(16):
+                start = y * stride
+                end = start + width * 3
+                assert after[end:end + 48] == before[end:end + 48]
+                if y % 2:
+                    assert after[start:end] == after[start - stride:end - stride]
+            assert after.startswith(bytes.fromhex("8adfff"))
             assert halted[-1024*120*3:] == previous[-1024*120*3:]
         g.send("version\r")
         time.sleep(2)

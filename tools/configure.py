@@ -34,16 +34,10 @@ def main():
     header = '#define PYOS_VERSION "' + version + '"\n#define PYOS_BUILD_TYPE "' + options.build_type + '"\n#define PYOS_DEBUG_LOGGING ' + options.debug_logging + '\n'
     if not (build / "version.h").exists() or (build / "version.h").read_text() != header:
         (build / "version.h").write_text(header)
-    # Flatten PyTerminal's monospace atlas into fixed cells for use without
-    # the compositor or an active interpreter on the kernel's fatal path.
-    mono = runpy.run_path(str(ROOT / "graphics/atlas.py"))["mono"]
-    font = bytearray(95 * 8 * 16)
-    for i, (advance, x, y, w, h, alpha) in enumerate(mono):
-        if advance != 8 or x != 0 or y < 0 or y + h > 16:
-            raise SystemExit("invalid panic glyph")
-        for j in range(h):
-            start = (i * 16 + y + j) * 8
-            font[start:start + min(w, 8)] = alpha[j * w:j * w + min(w, 8)]
+    # Reuse the console font without depending on the interpreter during panic.
+    font = runpy.run_path(str(ROOT / "drivers/font.py"))["FONT"]
+    if len(font) != 128 * 8:
+        raise SystemExit("invalid console font")
     glyphs = build / "panic_font.h"
     contents = "static const unsigned char panic_font[] = {" + ",".join(map(str, font)) + "};\n"
     if not glyphs.exists() or glyphs.read_text() != contents:
