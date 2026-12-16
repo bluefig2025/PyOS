@@ -43,12 +43,24 @@ ranges (`copy`). These execute from the same fixed image as regular programs.
 
 ## What runs where
 
-The trusted supervisor still runs PyInit, the shell, device drivers, PyDesktop
-and the built-in graphical applications. Their Python callbacks are cooperative.
+Every built-in window has a separate PID, interpreter, heap and page
+tables. App callbacks run in ring 3. PyEdit holds document contents and edit
+history in its process. PyTerminal owns its line editor and sends commands to
+a trusted shell session. The compositor owns surfaces and title bars, checks
+drawing commands and clips them to the client's content area. Ending a client
+discards its unsaved data. The desktop collects that client's status and
+releases its resource references automatically.
+
+`drv-input` decodes PS/2 events. `drv-block` handles VirtIO block requests,
+ATA identification and command construction. Both are protected resident
+processes. If one exits the supervisor starts a replacement on demand.
+Hardware initialization, interrupt handling, PCI, MMIO, DMA, queue submission
+and completion stay trusted. See [driver boundaries](driver-framework.md).
+
 PyShell launches normal Python files, inline commands and interactive sessions
-in independent MicroPython runtimes. Each has its own globals, heap, stack
-and hardware address space. A program cannot import `pyhal` or kernel modules.
-See [the application API](application-api.md) for the permitted interfaces.
+in independent MicroPython runtimes. They use private working directories
+and descriptor tables. See the [application API](application-api.md) for
+examples. A script cannot import `pyhal` or supervisor modules.
 
 **The system console is privileged.** The explicit `kpython` compatibility
 command executes trusted diagnostics in the kernel interpreter. Anyone with
@@ -58,12 +70,29 @@ policy or protection against malicious administrators. Use trusted VM images.
 
 ## Scheduling and traps
 
-On the single x86-64 CPU, the PIT generates IRQ0 at nominally 100 Hz. The
+The Windows and Debian launchers default to two virtual CPUs. Use
+`Launch-PyOS.bat --cpus 4` or `CPUS=4 make run` for four. The kernel starts up
+to eight CPUs from enabled ACPI MADT processor entries. It sends INIT and
+startup IPIs through the xAPIC. Each secondary CPU enters long mode from a
+reserved low memory page and installs its own descriptor tables and stacks.
+Unavailable startup resources leave the boot CPU operational.
+
+Read `cat /proc/cpuinfo` to check the online count and per-CPU ticks. The
+last `ps` column is a cumulative mask of processors that ran each PID. For
+example, `0x3` means CPUs 0 and 1 have both run the process at different
+times. A process can migrate but cannot run on two CPUs simultaneously.
+
+The PIT generates IRQ0 at nominally 100 Hz on the boot CPU. The
 interrupt stub saves the general registers, vector, error and CPU return
 frame. After acknowledging the interrupt the dispatcher selects a return
 frame. No Python or garbage collection runs inside the switch.
 
-- A supervisor tick selects the next ready process in round-robin order.
+- The boot CPU sends scheduling interrupts to the other CPUs. They run
+  ordinary user processes from a shared round-robin queue. Selection, ownership,
+  request handoff and exit are serialized with interrupts masked. A remote
+  kill waits for the owner CPU to leave the old page tables before reclaiming
+  memory. Idle CPUs halt until the next interrupt.
+- On CPU 0 a supervisor tick selects the next ready process in round-robin order.
   With none ready the supervisor continues. A user tick increments that
   process's preemption count and returns to the interrupted supervisor.
   A continuously busy child can run for one nominal 10 ms tick at a time.
@@ -74,7 +103,8 @@ frame. No Python or garbage collection runs inside the switch.
   and waiting for a REPL statement give control back early.
 - The only user-callable software interrupt gate is `int 0x80`. RAX holds
   the call number and result. RDI and RSI hold arguments. Services are exit,
-  bounded output, PID, ticks in milliseconds, sleep and waiting for a statement.
+  bounded output, PID, CPU index, ticks in milliseconds, sleep, waiting for
+  a statement and request/reply messages.
   Unknown calls return -38. Output copies validate length, overflow, user
   bounds and guard overlap before reading from the owning physical allocation.
 - Ordinary user faults save vector-derived status, error, RIP and page fault
@@ -83,6 +113,22 @@ frame. No Python or garbage collection runs inside the switch.
   Supervisor faults, NMI, machine checks and double faults retain kernel
   diagnostics. No arbitrary executable loader or floating-point context
   switching is implemented. Both ports use general registers only.
+
+## Requests and replies
+
+`SYS_CALL` blocks the calling process on its own message buffer. The kernel
+checks the full 64 KiB response capacity against writable private pages.
+The supervisor copies typed values through `pyhal.request` and `pyhal.reply`.
+A waiting process cannot mutate its request or supply another process's PID.
+The interpreter never evaluates message contents as code. The PyTerminal
+service explicitly accepts shell commands from that window only.
+
+Ordinary file requests are serviced outside interrupts at scheduler safe
+points and while waiting for foreground jobs. Window and driver services
+are event-driven. The supervisor calls them on CPU 0 using a privileged
+dispatch interrupt and a budget of 64 turns per transaction. A turn ends
+on a message, a timer tick or exit. These synchronous services can still
+delay a frame. They share no Python objects with the caller.
 
 ## Memory and limits
 
@@ -105,13 +151,14 @@ The supervisor retains its broad identity mapping. Each process has up to
 128 KiB of combined source, arguments and input, 8 KiB of captured output and
 a maximum requested sleep of one day. Output beyond the cap is discarded and
 reported. Interactive input accepts up to 16 KiB per submitted statement.
-The 12 slots include completed records until collected. Their physical pages
+There are 32 process slots. Two resident drivers, one process per open window
+and ordinary jobs use this pool. Completed jobs retain a slot until collected. Their physical pages
 are returned immediately upon termination. PIDs increase until reboot and
 do not wrap. Allocation can fail on fragmented physical memory.
 
 PyTerminal tracks foreground work asynchronously. The graphical serial
 diagnostic console and redirected desktop commands limit their synchronous
-wait to 150 guest milliseconds. Longer jobs remain available by PID. Collect
+wait to 350 guest milliseconds. Longer jobs remain available by PID. Collect
 output with `wait PID`. Slow redirects can therefore require another command.
 The text console waits synchronously while hardware scheduling continues.
 
@@ -122,6 +169,8 @@ under automatic acceleration and explicit TCG. On KVM-capable Debian the first
 run uses KVM. The suite checks hardware faults, same-address private heaps,
 non-yielding loops, job controls, an unsaved editor, REPL state, saturation,
 stale PIDs, memory reclamation and recovery after a private heap failure.
-The native allocator tests are part of `make test`.
+The multicore suite additionally checks single-CPU fallback, simultaneous
+CPU progress, worker recovery, window termination, descriptor cleanup,
+binary I/O and path restrictions. Native allocator tests are part of `make test`.
 
 See the [26.0 validation results](process-validation.md).

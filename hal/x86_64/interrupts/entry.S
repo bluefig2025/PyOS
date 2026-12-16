@@ -63,6 +63,8 @@ ISR 33
 ISR 39
 ISR 44
 ISR 47
+ISR 48
+ISR 49
 ISR 64
 ISR 65
 ISR 66
@@ -121,3 +123,45 @@ isr_table:
 .quad isr0,isr1,isr2,isr3,isr4,isr5,isr6,isr7,isr8,isr9,isr10,isr11,isr12,isr13,isr14,isr15
 .quad isr16,isr17,isr18,isr19,isr20,isr21,isr22,isr23,isr24,isr25,isr26,isr27,isr28,isr29,isr30,isr31,isr32,isr33
 .section .note.GNU-stack,"",@progbits
+
+// Relocated as a unit to a firmware-reserved SIPI page. No real-mode stack.
+// DS initially points at the same 64 KiB segment as CS.
+.section .rodata
+.balign 16
+.code16
+.global ap_start,ap_end,ap_cr3,ap_far,ap_gdtr,ap_stack,ap_long
+ap_start:
+ cli
+ cld
+ mov %cs,%ax
+ mov %ax,%ds
+ lgdtl (ap_gdtr-ap_start)
+ mov $0x20,%eax
+ mov %eax,%cr4
+ movl (ap_cr3-ap_start),%eax
+ mov %eax,%cr3
+ mov $0xc0000080,%ecx
+ rdmsr
+ or $0x900,%eax
+ wrmsr
+ mov $0x80000011,%eax
+ mov %eax,%cr0
+ ljmpl *(ap_far-ap_start)
+.code64
+ap_long:
+ mov $16,%ax
+ mov %ax,%ds
+ mov %ax,%es
+ mov %ax,%ss
+ mov ap_stack(%rip),%rsp
+ movabs $ap_main,%rax
+ call *%rax
+ ud2
+.balign 8
+ap_stack: .quad 0
+ap_cr3: .long 0
+ap_far: .long 0
+ .word 8
+ap_gdtr: .word 55
+ .long 0
+ap_end:

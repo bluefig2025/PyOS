@@ -1,6 +1,7 @@
 """Q35 AHCI. Polled slot zero, one PRDT entry, LBA48."""
 
 from kernel.binary import u, put
+from kernel.workers import protocol
 from kernel.devices import wait
 from kernel.dma import Buffer
 from kernel.block import Disk
@@ -45,18 +46,9 @@ class Port:
         r(24, r(24) | 1)
         self.active = True
         ident = self.request(2, 0, 1, None)
-        if not u(ident, 166, 2) & 1024:
-            raise OSError("ATA LBA48 required")
-        flags = u(ident, 212, 2)
-        if flags & 0xD000 == 0x5000:
-            self.sector = u(ident, 234) * 2
-        capacity = u(ident, 200, 8)
-        if capacity >= 1 << 48:
-            raise ValueError("ATA capacity")
+        capacity, self.sector, physical, removable = protocol("identify", ident)
         disk = Disk(self, capacity, self.sector)
-        disk.removable = bool(u(ident, 0, 2) & 128)
-        if flags & 0xE000 == 0x6000:
-            disk.physical = self.sector << (flags & 15)
+        disk.removable, disk.physical = removable, physical
         return disk
 
     def request(self, op, lba, n, data):
@@ -68,12 +60,16 @@ class Port:
         put(header, 0, 5 | (64 if op == 1 else 0) | (65536 if n else 0))
         put(header, 8, b.base + 2048, 8)
         table = bytearray(144)
-        table[:3] = bytes((0x27, 0x80, {0: 0x25, 1: 0x35, 2: 0xEC, 4: 0xEA}[op]))
-        if op in (0, 1):
-            put(table, 4, lba & 0xFFFFFF, 3)
-            table[7] = 64
-            put(table, 8, lba >> 24, 3)
-            put(table, 12, n, 2)
+        # Only the transport owns the command list, PRDT and physical buffers.
+        fis = protocol("fis", op, lba, n)
+        if (len(fis) != 20 or fis[:2] != b"\x27\x80" or
+                fis[2] != {0:0x25, 1:0x35, 2:0xEC, 4:0xEA}[op] or
+                fis[3] or fis[11] or any(fis[14:]) or
+                fis[7] != (64 if op in (0,1) else 0) or
+                u(fis,4,3) + (u(fis,8,3)<<24) != lba or
+                u(fis,12,2) != (n if op in (0,1) else 0)):
+            raise OSError("invalid ATA command")
+        table[:20] = fis
         if n:
             put(table, 128, b.base + 4096, 8)
             put(table, 140, size - 1)

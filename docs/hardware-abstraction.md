@@ -3,7 +3,8 @@
 `pyhal` runs with kernel privileges. The built-in desktop and trusted
 diagnostic commands can import it. The ring 3 runtime has its own
 [process API](processes.md). Only supervisor code can call `spawn`,
-`processes`, `process_control`, `process_line` and `user_ticks` directly.
+`processes`, `process_control`, `process_line`, `pending`, `request`, `reply`,
+`dispatch`, `start_cpu`, `cpu_info` and `user_ticks` directly.
 
 | Function | Actual behavior |
 |---|---|

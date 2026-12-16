@@ -2,7 +2,7 @@
 
 The development version remains `26.0` across builds. Use the source revision in `dist/BUILD-INFO.txt` and artifact checksums to distinguish builds.
 
-PyDesktop includes four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with one CPU and 512 MiB of memory.
+PyDesktop includes four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with two CPUs and 512 MiB of memory.
 
 ## First launch
 
@@ -12,10 +12,11 @@ Save documents under `/home/user`. Verify the mount with `mount` and use `shutdo
 
 ## Kernel and process management
 
-- Normal `python` commands, scripts launched through PATH and interactive Python use private ring 3 MicroPython processes. The hardware timer preempts busy programs. Built-in desktop windows and system services remain privileged.
+- Normal `python` commands, scripts launched through PATH and interactive Python use private ring 3 MicroPython processes. The hardware timer preempts busy programs. All eight graphical applications run in separate user processes. The compositor and shell services remain privileged.
 - Start a background command with `spawn -c "while True: pass"`. Use `ps`, `output PID`, `kill PID` and `wait PID`. PyTop can also end and reap jobs.
-- Each process has private page tables, an interpreter heap, a guarded stack and bounded input and output. Exit, kill and ordinary user faults release its allocation. The system supports 12 slots on one CPU.
-- Compatibility change for Python programs — isolated scripts have no direct file access, external imports or hardware interfaces. Use shell redirection for text. The explicit `kpython` command grants kernel privileges and is only for trusted diagnostics.
+- Each process has private page tables, an interpreter heap, a guarded stack and bounded input and output. Exit, kill and ordinary user faults release its allocation. The scheduler supports 32 slots and up to eight xAPIC CPUs. Use `Launch-PyOS.bat --cpus 4` or `CPUS=4 make run`. See `cat /proc/cpuinfo` for per-CPU ticks.
+- Keyboard and pointer decoding plus VirtIO and AHCI protocol work run in two protected driver processes. The kernel retains hardware transport, register access and DMA ownership.
+- Compatibility change for Python programs — isolated scripts have `open`, `fd` and a small `os` module. Writes are confined to `/home/user` and `/tmp`. Hardware and external module imports remain unavailable. The explicit `kpython` command grants kernel privileges and is only for trusted diagnostics.
 
 ## Desktop features
 
@@ -35,4 +36,4 @@ Save documents under `/home/user`. Verify the mount with `mount` and use `shutdo
 
 ## Boundaries
 
-Tested in QEMU. Use only trusted code and disposable or backed-up virtual media. A trusted supervisor still hosts the desktop and privileged commands. The FAT driver limits files and individual FAT copies to 4 MiB each. It supports printable ASCII names and has no journal. Power loss can corrupt a volume. There is no physical installation, networking, multiprocess isolation or POSIX ABI.
+Tested in QEMU. Use only trusted code and disposable or backed-up virtual media. A trusted supervisor still hosts the desktop and privileged commands. The FAT driver limits files and individual FAT copies to 4 MiB each. It supports printable ASCII names and has no journal. Power loss can corrupt a volume. There is no physical installation, networking, account separation or POSIX ABI.

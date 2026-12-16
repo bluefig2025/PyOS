@@ -187,6 +187,12 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   uefi_call_wrapper(root->Close, 1, root);
   boot_info *b = (void *)pages(bs, 1);
   b->magic = BOOT_MAGIC;
+  // Reserve one SIPI vector below the VGA hole before ExitBootServices.
+  EFI_PHYSICAL_ADDRESS low = 0x9ffff;
+  b->trampoline = 0;
+  if (!EFI_ERROR(uefi_call_wrapper(bs->AllocatePages, 4, AllocateMaxAddress,
+                                   EfiLoaderData, 1, &low)) && low >= 0x1000)
+    b->trampoline = low;
   EFI_TIME now;
   b->year = 0;
   if (!EFI_ERROR(uefi_call_wrapper(st->RuntimeServices->GetTime, 2, &now, NULL))) {

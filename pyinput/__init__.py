@@ -100,6 +100,12 @@ class Input:
             return [e, t]
         return [e]
 
+    def connect(self):
+        from kernel import workers
+
+        self.driver = workers.input_driver
+        self.driver.call("reset", (self.mouse.w, self.mouse.h))
+
     def drain(self, desktop):
         import pyhal
 
@@ -107,18 +113,24 @@ class Input:
         self.peak = max(self.peak, depth)
         if self.drops != drops:
             self.drops = drops
-            self.mouse.packet = []
+            self.connect()
             self.mouse.buttons = 0
-            self.keys = Keyboard()
             desktop.capture = None
-        for _ in range(min(96, depth)):
-            b = pyhal.input_byte()
-            if b < 0:
-                break
-            for e in self.decode(b, pyhal.ticks_ms()):
+        for start in range(0, min(96, depth), 24):
+            raw = [pyhal.input_byte() for _ in range(min(24, depth - start))]
+            events, self.mouse.errors = self.driver.call("batch", (raw, pyhal.ticks_ms(), self.mouse.speed))
+            for fields in events:
+                e = Event("", 0)
+                for key, value in zip(EVENT_FIELDS, fields):
+                    setattr(e, key, value)
+                mouse = e.kind.startswith("MOUSE")
+                if mouse:
+                    self.mouse.x, self.mouse.y, self.mouse.buttons = e.x, e.y, e.buttons
                 self.count += 1
-                if hasattr(desktop.context,"latest"):
-                    desktop.context.latest["input/event1" if b>=256 else "input/event0"]=("%d %s %d %d %d %d\n"%(e.time,e.kind,e.code,e.x,e.y,e.buttons)).encode()
+                if hasattr(desktop.context, "latest"):
+                    desktop.context.latest["input/event1" if mouse else "input/event0"] = (
+                        "%d %s %d %d %d %d\n" % (e.time, e.kind, e.code, e.x, e.y, e.buttons)
+                    ).encode()
                 desktop.dispatch(e)
 
     def clicked(self, e, target):
@@ -133,3 +145,9 @@ class Input:
             self.click = None
         else:
             self.click = (target, e.time, e.x, e.y)
+
+
+EVENT_FIELDS = (
+    "kind", "time", "x", "y", "key", "text", "code", "buttons", "button",
+    "dx", "dy", "shift", "ctrl", "alt", "double",
+)

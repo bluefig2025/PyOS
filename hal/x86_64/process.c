@@ -1,4 +1,4 @@
-// Single CPU. No interpreter, GC, device I/O or heap allocation in interrupt
+// No interpreter, GC, device I/O or heap allocation in interrupt
 // context.
 #include "process.h"
 #include "hal.h"
@@ -31,13 +31,36 @@ enum {
 struct task {
   struct process_info info;
   uint64_t regs[WORDS], root, wake;
+  unsigned running, cancel;
+  size_t message_len;
+  char *message;
   char output[OUTPUT_SIZE];
 };
 static struct task tasks[PROCESS_LIMIT];
-static uint64_t *kernel_root, *kernel_frame;
+static uint64_t *kernel_root;
+static struct cpu {
+  uint64_t *kernel_frame;
+  struct task *current;
+  uint64_t ticks;
+} cpus[CPU_LIMIT];
+static unsigned char queue_lock;
+static uint64_t lock(void) {
+  uint64_t flags = irq_save();
+  while (__atomic_test_and_set(&queue_lock, __ATOMIC_ACQUIRE))
+    __asm__ volatile("pause");
+  return flags;
+}
+static void unlock(uint64_t flags) {
+  __atomic_clear(&queue_lock, __ATOMIC_RELEASE);
+  irq_restore(flags);
+}
+uint64_t cpu_ticks(unsigned id) {
+  return id < CPU_LIMIT ? __atomic_load_n(&cpus[id].ticks, __ATOMIC_RELAXED)
+                        : 0;
+}
 static uint8_t interrupt_stack[32768] __attribute__((aligned(16)));
 static unsigned cursor;
-static struct task *current;
+
 static uint32_t next_pid = 100;
 static int enabled;
 volatile uint64_t user_ticks;
@@ -89,20 +112,25 @@ int process_spawn(const char *name, const char *source, size_t n,
     return -95;
   if (!arglen || arglen > USER_END - USER_SOURCE ||
       n > USER_END - USER_SOURCE - arglen || args[arglen - 1] ||
-      inlen > USER_END - USER_SOURCE - arglen - n || probe > REPL)
+      inlen > USER_END - USER_SOURCE - arglen - n || probe > SERVICE)
     return -22;
   if (next_pid > 0x7fffffff)
     return -11;
+  uint64_t saved = lock();
   unsigned i = 0;
   while (i < PROCESS_LIMIT && tasks[i].info.state != FREE)
     i++;
+  unlock(saved);
   if (i == PROCESS_LIMIT)
     return -11;
   size_t len = _binary_user_bin_end - _binary_user_bin_start;
   if (len > USER_GUARD)
     return -22;
   struct task *t = &tasks[i];
+  // Only the BSP creates processes. Keep the slot invisible until publish.
+  saved = lock();
   memset(t, 0, sizeof(*t));
+  unlock(saved);
   t->root = alloc_pages(PAGES);
   if (!t->root)
     return -12;
@@ -116,7 +144,7 @@ int process_spawn(const char *name, const char *source, size_t n,
   if (size >= sizeof(t->info.name))
     size = sizeof(t->info.name) - 1;
   memcpy(t->info.name, name, size);
-  t->info.pid = next_pid++;
+
   t->regs[RIP] = USER_BASE;
   t->regs[RSP] = USER_BASE + USER_SOURCE - 8; // SysV entry alignment
   t->regs[CS] = 0x2b;
@@ -126,9 +154,11 @@ int process_spawn(const char *name, const char *source, size_t n,
   t->regs[RSI] = probe;
   t->regs[RDX] = arglen;
   t->regs[RCX] = inlen;
-  uint64_t flags = irq_save();
+  uint64_t flags = lock();
+  t->info.service = probe == SERVICE;
+  t->info.pid = next_pid++;
   t->info.state = READY;
-  irq_restore(flags);
+  unlock(flags);
   return t->info.pid;
 }
 
@@ -139,7 +169,7 @@ static void terminate(struct task *t, unsigned state, unsigned status) {
   t->root = 0;
 }
 static int control(uint32_t pid, int reap) {
-  uint64_t flags = irq_save();
+  uint64_t flags = lock();
   int result = -3;
   for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
     struct task *t = &tasks[i];
@@ -149,13 +179,22 @@ static int control(uint32_t pid, int reap) {
       t->info.state = FREE;
       result = 0;
     } else if (!reap && t->info.state < EXITED) {
-      terminate(t, KILLED, 137);
+      if (t->running) {
+        // The owner must leave its CR3 before anyone releases the pages.
+        t->cancel = 1;
+        do {
+          unlock(flags);
+          __asm__ volatile("pause");
+          flags = lock();
+        } while (t->running);
+      } else
+        terminate(t, KILLED, 137);
       result = 0;
     } else
       result = -16;
     break;
   }
-  irq_restore(flags);
+  unlock(flags);
   return result;
 }
 int process_reap(uint32_t pid) { return control(pid, 1); }
@@ -164,7 +203,7 @@ int process_reap(uint32_t pid) { return control(pid, 1); }
 int process_line(uint32_t pid, const char *source, size_t n) {
   if (n > 16384)
     return -22;
-  uint64_t flags = irq_save();
+  uint64_t flags = lock();
   int result = -3;
   for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
     struct task *t = &tasks[i];
@@ -177,49 +216,95 @@ int process_line(uint32_t pid, const char *source, size_t n) {
     result = 0;
     break;
   }
-  irq_restore(flags);
+  unlock(flags);
   return result;
 }
 int process_stop(uint32_t pid) { return control(pid, 0); }
 int process_snapshot(unsigned slot, struct process_info *info, char *out) {
   if (slot >= PROCESS_LIMIT)
     return 0;
-  uint64_t flags = irq_save();
+  uint64_t flags = lock();
   struct task *t = &tasks[slot];
   *info = t->info;
   if (out && info->state)
     memcpy(out, t->output, info->length);
-  irq_restore(flags);
+  unlock(flags);
   return info->state != FREE;
 }
 
-// The interrupted supervisor stack remains untouched while the user runs.
-// TSS.RSP0 handles traps on a separate, supervisor-only stack.
-static uint64_t *resume_kernel(uint64_t *frame) {
-  memcpy(current->regs, frame, sizeof(current->regs));
+// Only the supervising interpreter can inspect a blocked request. The caller
+// cannot race its reply or change addresses while it is off the run queue.
+long process_message(uint32_t pid, char *data, size_t n, int reply) {
+  uint64_t flags = lock();
+  long result = -3;
+  for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
+    struct task *t = &tasks[i];
+    if (t->info.pid != pid || t->info.state != REQUEST)
+      continue;
+    if (!reply) {
+      result = t->message_len;
+      memcpy(data, t->message, result);
+    } else if (n > MESSAGE_SIZE)
+      result = -22;
+    else {
+      memcpy(t->message, data, n);
+      t->regs[RAX] = n;
+      t->info.state = READY;
+      result = 0;
+    }
+    break;
+  }
+  unlock(flags);
+  return result;
+}
+// A privileged interrupt gives a specific process up to one timer slice.
+// Service processes only execute in these bounded turns on the boot CPU.
+void process_dispatch(uint32_t pid) {
+  __asm__ volatile("int $49" ::"D"((uint64_t)pid) : "memory", "cc");
+}
+static uint64_t *resume_kernel(struct cpu *cpu, uint64_t *frame) {
+  struct task *t = cpu->current;
+  memcpy(t->regs, frame, sizeof(t->regs));
   switch_root(kernel_root);
-  current = NULL;
-  return kernel_frame;
+  cpu->current = NULL;
+  t->running = 0;
+  if (t->cancel)
+    terminate(t, KILLED, 137);
+  return cpu->kernel_frame;
 }
 uint64_t *process_tick(uint64_t *frame) {
-  if (current) {
+  unsigned id = cpu_index();
+  struct cpu *cpu = &cpus[id];
+  unsigned wanted = frame[VECTOR] == 49 ? frame[RDI] : 0;
+  uint64_t flags = lock();
+  if (cpu->current) {
     user_ticks++;
-    current->info.preemptions++;
-    return resume_kernel(frame);
+    cpu->ticks++;
+    cpu->current->info.preemptions++;
+    frame = resume_kernel(cpu, frame);
+    if (!id)
+      goto done;
   }
   for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
-    struct task *t = &tasks[cursor];
-    cursor = (cursor + 1) % PROCESS_LIMIT;
+    struct task *t = &tasks[wanted ? i : cursor];
+    if (!wanted)
+      cursor = (cursor + 1) % PROCESS_LIMIT;
     if (t->info.state == SLEEPING && timer_ticks >= t->wake)
       t->info.state = READY;
-    if (t->info.state != READY)
+    if (t->info.state != READY || t->running ||
+        (wanted ? t->info.pid != wanted : t->info.service))
       continue;
-    kernel_frame = frame;
-    current = t;
+    cpu->kernel_frame = frame;
+    cpu->current = t;
+    t->running = 1;
+    t->info.cpus |= 1U << id;
     t->info.slices++;
     switch_root((void *)t->root);
-    return t->regs;
+    frame = t->regs;
+    break;
   }
+done:
+  unlock(flags);
   return frame;
 }
 
@@ -242,17 +327,19 @@ static long write_output(struct task *t, uint64_t ptr, uint64_t n) {
     t->info.dropped += n - copy;
   return n;
 }
-uint64_t *process_trap(uint64_t *frame) {
-  struct task *t = current;
+static uint64_t *trap(struct cpu *cpu, uint64_t *frame) {
+  struct task *t = cpu->current;
   if (!t)
     panic("user trap without process");
+  if (t->cancel)
+    return resume_kernel(cpu, frame);
   unsigned vector = frame[VECTOR];
   if (vector != 128) {
     t->info.rip = frame[RIP];
     t->info.error = frame[ERROR];
     if (vector == 14)
       __asm__ volatile("mov %%cr2,%0" : "=r"(t->info.fault_at));
-    uint64_t *resume = resume_kernel(frame);
+    uint64_t *resume = resume_kernel(cpu, frame);
     terminate(t, FAULTED, 128 + vector);
     return resume;
   }
@@ -260,13 +347,29 @@ uint64_t *process_trap(uint64_t *frame) {
   long result = -38;
   switch (frame[RAX]) {
   case SYS_EXIT: {
-    uint64_t *resume = resume_kernel(frame);
+    uint64_t *resume = resume_kernel(cpu, frame);
     terminate(t, EXITED, a & 255);
     return resume;
   }
   case SYS_WRITE:
     result = write_output(t, a, frame[RSI]);
     break;
+  case SYS_CPU:
+    result = cpu - cpus;
+    break;
+  case SYS_CALL: {
+    uint64_t off = a - USER_BASE;
+    result = -14;
+    // The entire reply capacity must lie in one private writable span.
+    if (frame[RSI] > MESSAGE_SIZE ||
+        !((off >= USER_DATA && off <= USER_GUARD - MESSAGE_SIZE) ||
+          (off >= USER_GUARD + PAGE && off <= USER_SOURCE - MESSAGE_SIZE)))
+      break;
+    t->message = (char *)(t->root + TABLES * PAGE + off);
+    t->message_len = frame[RSI];
+    t->info.state = REQUEST;
+    return resume_kernel(cpu, frame);
+  }
   case SYS_PID:
     result = t->info.pid;
     break;
@@ -275,7 +378,7 @@ uint64_t *process_trap(uint64_t *frame) {
     break;
   case SYS_LINE:
     t->info.state = INPUT;
-    return resume_kernel(frame);
+    return resume_kernel(cpu, frame);
   case SYS_SLEEP:
     if (a > 86400000) {
       result = -22;
@@ -284,8 +387,15 @@ uint64_t *process_trap(uint64_t *frame) {
     frame[RAX] = 0;
     t->wake = timer_ticks + (a + 9) / 10;
     t->info.state = SLEEPING;
-    return resume_kernel(frame);
+    return resume_kernel(cpu, frame);
   }
   frame[RAX] = result;
   return frame;
+}
+
+uint64_t *process_trap(uint64_t *frame) {
+  uint64_t flags = lock();
+  uint64_t *next = trap(&cpus[cpu_index()], frame);
+  unlock(flags);
+  return next;
 }

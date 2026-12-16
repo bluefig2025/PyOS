@@ -1,18 +1,21 @@
-"""User-mode process control. Only supervisor code may import pyhal."""
+"""User-mode process control."""
 
 import pyhal
+from kernel import ipc, workers
 
 DONE = ("exited", "faulted", "killed")
 PROBES = ("read", "write", "execute", "guard", "copy", "spin")
 
 
 def report():
-    lines = ["PID   NAME               STATE      SLICES PREEMPT STATUS"]
+    lines = ["PID   NAME               STATE      SLICES PREEMPT STATUS  CPU MASK"]
     for p in pyhal.processes():
         pid, name, state, slices, preempt, status = p[:6]
+        if state == "request":
+            state = "event" if p[12] else "file I/O"
         lines.append(
-            "%-5d %-18s %-10s %6d %7d %s"
-            % (pid, name[:18], state, slices, preempt, str(status) if state in DONE else "-")
+            "%-5d %-18s %-10s %6d %7d %-7s 0x%x"
+            % (pid, name[:18], state, slices, preempt, str(status) if state in DONE else "-", p[11])
         )
     return "\n".join(lines) + "\n"
 
@@ -35,7 +38,13 @@ def launch(argv, c, interactive=False):
         raise ValueError("invalid argument")
     args = "\x00".join(argv) + "\x00"
     try:
-        return pyhal.spawn(name, source, args, kind, getattr(c, "stdin", None) or "")
+        pid = pyhal.spawn(name, source, args, kind, getattr(c, "stdin", None) or "")
+        try:
+            ipc.clients[pid] = ipc.Files(c.fs)
+        except Exception:
+            discard(pid)
+            raise
+        return pid
     except OSError as e:
         code = e.args[0]
         if code == 11:
@@ -75,14 +84,20 @@ def display(p, out, offset=0):
 def collect(p, out, offset=0):
     if p[2] not in DONE:
         raise ValueError("process is still active")
-    pyhal.process_control(p[0], True)
+    reap(p[0])
     display(p, out, offset)
     return p[5]
+
+
+def reap(pid):
+    pyhal.process_control(pid, True)
+    ipc.release(pid)
 
 
 def stop(pid):
     try:
         pyhal.process_control(pid, False)
+        ipc.release(pid)
     except OSError:
         if status(pid)[2] not in DONE:
             raise
@@ -91,7 +106,7 @@ def stop(pid):
 def discard(pid):
     try:
         stop(pid)
-        pyhal.process_control(pid, True)
+        reap(pid)
     except (ValueError, OSError):
         pass
 
@@ -107,8 +122,9 @@ def foreground(pid, c, interactive=False):
         return 0
     console = getattr(c, "stderr", c.stdout)
     graphical = bool(getattr(console, "graphical", False) or hasattr(c, "job"))
-    deadline = pyhal.ticks_ms() + 150
+    deadline = pyhal.ticks_ms() + 350
     while True:
+        ipc.poll()
         p = status(pid)
         if p[2] in DONE:
             return collect(p, c.stdout)
@@ -135,7 +151,10 @@ def foreground(pid, c, interactive=False):
             key = console.keyboard.feed(scan) if scan >= 0 else None
             if key == "\x03" or pyhal.serial_read() == 3:
                 stop(pid)
-        pyhal.idle()
+        if p[2] in ("ready", "request"):
+            pyhal.dispatch(pid)
+        else:
+            pyhal.idle()
 
 
 def python(argv, c):
@@ -158,6 +177,8 @@ def command(action):
             raise ValueError("expected PID")
         pid = int(argv[0])
         p = status(pid)
+        if p[12] and (workers.protected(pid) or action != "kill"):
+            raise ValueError("managed by the system")
         if action == "kill":
             stop(pid)
         elif action == "wait":
@@ -183,3 +204,4 @@ def install(c):
         }
     )
     c.fs.virtual("/proc/processes", report)
+    c.scheduler.service_io = ipc.poll

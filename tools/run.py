@@ -44,7 +44,7 @@ def command(
         "-m",
         os.environ.get("MEMORY") or "512M",
         "-smp",
-        os.environ.get("CPUS") or "1",
+        os.environ.get("CPUS") or "2",
         "-drive",
         "if=pflash,format=raw,readonly=on,file=" + code,
         "-drive",

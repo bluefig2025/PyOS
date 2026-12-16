@@ -203,6 +203,12 @@ static MP_DEFINE_CONST_FUN_OBJ_0(gc_stats_obj, gc_stats);
 #include "hardware.h"
 #include "process_api.h"
 static const mp_rom_map_elem_t globals[] = {
+    {MP_ROM_QSTR(MP_QSTR_start_cpu), MP_ROM_PTR(&start_cpu_obj)},
+    {MP_ROM_QSTR(MP_QSTR_cpu_info), MP_ROM_PTR(&cpu_info_obj)},
+    {MP_ROM_QSTR(MP_QSTR_dispatch), MP_ROM_PTR(&dispatch_obj)},
+    {MP_ROM_QSTR(MP_QSTR_pending), MP_ROM_PTR(&pending_obj)},
+    {MP_ROM_QSTR(MP_QSTR_request), MP_ROM_PTR(&request_obj)},
+    {MP_ROM_QSTR(MP_QSTR_reply), MP_ROM_PTR(&reply_obj)},
     {MP_ROM_QSTR(MP_QSTR_user_ticks), MP_ROM_PTR(&sampled_ticks_obj)},
     {MP_ROM_QSTR(MP_QSTR_process_line), MP_ROM_PTR(&py_line_obj)},
     {MP_ROM_QSTR(MP_QSTR_spawn), MP_ROM_PTR(&py_spawn_obj)},

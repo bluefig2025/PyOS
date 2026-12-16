@@ -29,9 +29,9 @@ until exit. Private allocations are reclaimed even after a user page fault.
   `fd.read(0, size)` reads the private copy of redirected input as bytes.
 - Exit with `sys.exit(code)`. Only the low eight bits are retained. Uncaught
   Python exceptions print a traceback into process output and return status 1.
-- Programs have no direct disk, device or kernel access. `open` raises an
-  access error. External imports and floating point are disabled. Use shell
-  redirection for text. The input, arguments and source must fit into 128 KiB.
+- `process.cpu()` returns the current processor index. It can change on resumption.
+- Programs have no raw disk, device or kernel access. External imports and
+  floating point are disabled. The input, arguments and source must fit into 128 KiB.
   Captured output is limited to 8 KiB. There is no CPython binary ABI.
 
 ```sh
@@ -39,9 +39,34 @@ echo hello | python -c "fd.write(1, fd.read(0, 100))" > /tmp/message
 cat /tmp/message
 ```
 
+## Files from user mode
+
+`open` accepts a path and a mode such as `r`, `w`, `a`, `r+`, `wb` or `w+b`.
+Reads in text mode take a byte count and decode UTF-8. Read complete characters.
+Seek and tell use byte offsets. Use binary mode for arbitrary byte boundaries.
+
+```python
+import os
+
+os.chdir('/tmp')
+with open('notes.txt', 'w+') as f:
+    f.write('saved by PID ' + str(os.getpid()))
+    f.seek(0)
+    print(f.read())
+print(os.stat('notes.txt')['size'])
+```
+
+The user `os` module offers `getcwd`, `chdir`, `listdir`, `stat`, `mkdir`,
+`remove`, `rmdir`, `rename` and descriptor calls. `os.open(path, mode)` takes
+a string mode and returns a descriptor number. `os.stat` returns a dictionary.
+`fd.open`, `read`, `write`, `lseek`, `dup` and `close` use the same private table.
+Each process starts in its caller's directory. It can read regular guest files
+outside `/dev` and write under `/tmp` and `/home/user`. These directories
+are shared by this single-user system. See [descriptors](file-descriptors.md).
+
 ## Trusted supervisor code
 
-Built-in desktop apps and explicit `kpython` diagnostics use the privileged
+The shell, compositor, transport drivers and explicit `kpython` diagnostics use the privileged
 interpreter. Only run trusted code through that command. Its scripts can call
 `pyos.filesystem`, `pyos.console`, `pyos.system`, VFS `open` and the full
 [session descriptor API](file-descriptors.md). They can also access PyHAL

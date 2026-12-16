@@ -35,5 +35,5 @@ release hashes. Failure logs must be kept, and any failing criterion means the
 release must not be declared validated until resolved or explicitly blocked.
 
 Coverage limits: no physical hardware, USB, unusual firmware maps, large-memory
-systems, sustained keyboard-ring overflow, arbitrary ACPI power control, SMP or real power-cut recovery. See [storage tests](storage-testing.md) for persistent media coverage. The RGB/BGR conversion and stride code is bounded,
+systems, sustained keyboard-ring overflow, arbitrary ACPI power control, CPU hotplug or real power-cut recovery. See [storage tests](storage-testing.md) for persistent media coverage. The RGB/BGR conversion and stride code is bounded,
 but only the actual QEMU GOP format has graphical integration coverage.

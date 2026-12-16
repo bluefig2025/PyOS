@@ -1,9 +1,10 @@
-import pyhal, gc, sys
+import process, sys
+from uapi import rpc
 from gui import ProgressBar, Layout
 from gui.window import Window
 from graphics import heading, bold, mono
 from applications.calculator import calculate
-from desktop.art import icon
+
 
 
 class Calculator(Window):
@@ -54,8 +55,8 @@ class Monitor(Window):
         self.rows = []
         self.next = 0
         self.sample = 0
-        self.previous_ticks = pyhal.user_ticks()
-        self.sample_start = pyhal.ticks_ms()
+        self.previous_ticks = rpc("ticks")
+        self.sample_start = process.ticks_ms()
         self.share = "..."
         self.top = 0
         self.selected = None
@@ -75,34 +76,28 @@ class Monitor(Window):
         self.invalidate()
 
     def manage(self, pid, done):
-        from kernel import processes
-
         if done:
-            pyhal.process_control(pid, True)
+            rpc("manage", pid, True)
             self.selected = None
             self.invalidate()
         else:
-            self.ask("Stop process %d?" % pid, lambda: processes.stop(pid))
+            self.ask("Stop process %d?" % pid, lambda: rpc("manage", pid, False))
 
     def paint(self, s, t):
-        d = self.desktop
-        self.scheduler = self.context.scheduler
-        total, free, allocated, capacity = pyhal.memory()
-        used = gc.mem_alloc()
-        self.sample = pyhal.ticks_ms()
+        self.stats, capacity, ticks, cpus, activity, hardware, storage, self.rows = rpc("monitor")
+        total, free, allocated, used = self.stats[:4]
+        self.sample = process.ticks_ms()
         if self.sample - self.sample_start >= 400:
-            ticks = pyhal.user_ticks()
             self.share = "%d%%" % min(
-                100, 1000 * (ticks - self.previous_ticks) // (self.sample - self.sample_start)
+                100, 1000 * (ticks - self.previous_ticks) // ((self.sample - self.sample_start) * cpus)
             )
             self.sample_start = self.sample
             self.previous_ticks = ticks
-        self.stats = (total, free, allocated, used, d.memory(), self.scheduler.tasks[0].runs)
         s.text(20, 56, "System activity", t.ink, heading)
         s.text(
             s.w - 22,
             63,
-            "UP %d s    /    User CPU %s" % (self.sample // 1000, self.share),
+            "%d CPUs    /    User CPU %s" % (cpus, self.share),
             t.muted,
             align="right",
         )
@@ -127,50 +122,21 @@ class Monitor(Window):
             20,
             282,
             "%d windows    %d frames    %d regions    %d dropped input bytes"
-            % (len(d.windows), d.frames, d.regions, d.input.drops),
+            % activity,
             t.accent,
         )
-        r = self.context.hw
-        disks = [d for d in self.fs.disks.values() if not d.parent]
-        dma = sum(end - start for _, k, start, end, _ in r.resources.items if k == "dma")
-        drivers = set(d.driver for d in r.devices.values() if d.driver)
-        cache = sum(len(d.cache) * d.sector for d in disks) + sum(
-            len(v.table) for v in self.fs.mounts.values() if hasattr(v, "table")
-        )
-        irq = sum(pyhal.irqs(v) for v in r.interrupts.lines.values())
-        s.text(
-            20,
-            309,
-            "PCI %d    Drivers %d    Disks %d    Mounts %d    IRQs %d"
-            % (len(r.pci), len(drivers), len(disks), len(self.fs.mounts), irq),
-            t.ink,
-        )
-        s.text(
-            20,
-            334,
-            "DMA %d KiB    Cache %d KiB    Reads %d    Writes %d    Errors %d"
-            % (
-                dma // 1024,
-                cache // 1024,
-                sum(x.reads for x in disks),
-                sum(x.writes for x in disks),
-                sum(x.errors for x in disks),
-            ),
-            t.muted,
-            limit=s.w - 34,
-        )
+        s.text(20, 309, "PCI %d    Drivers %d    Disks %d    Mounts %d    IRQs %d" % hardware, t.ink)
+        s.text(20, 334, "DMA %d KiB    Cache %d KiB    Reads %d    Writes %d    Errors %d"
+               % storage, t.muted, limit=s.w-34)
         s.rect(20, 365, s.w - 40, 1, t.border)
-        self.rows = pyhal.processes()
         if self.rows:
-            from kernel import processes
-
             self.top = min(self.top, len(self.rows) - 1)
             p = self.rows[self.top]
             for item in self.rows:
                 if item[0] == self.selected:
                     p = item
             self.selected = p[0]
-            done = p[2] in processes.DONE
+            done = p[2] in ("exited", "faulted", "killed")
             s.text(
                 20,
                 377,
@@ -207,17 +173,7 @@ class Monitor(Window):
             return
         self.selected = None
         self.top = 0
-        s.text(20, 377, "Cooperative tasks", t.ink, bold)
-        for i, a in enumerate(self.scheduler.tasks[self.top :]):
-            if 432 + i * 22 >= s.h:
-                break
-            s.text(
-                20,
-                409 + i * 22,
-                "%3d   %-22s %-12s %d runs" % (a.id, a.name, a.state, a.runs),
-                t.ink,
-                mono,
-            )
+        s.text(20, 377, "No other processes", t.muted)
 
 
 class Settings(Window):
@@ -247,13 +203,14 @@ class Settings(Window):
 
     def paint(self, s, t):
         d = self.desktop
+        vendor, arch, persistent, build, free = rpc("system")
         s.text(20, 53, "Preferences", t.ink, heading)
         s.text(
             s.w - 20,
             60,
             (
                 "Persistent   /   /home"
-                if self.fs.persistent and not self.fs.persistent.ro
+                if persistent
                 else "Volatile   /   Resets on reboot"
             ),
             t.muted,
@@ -283,11 +240,11 @@ class Settings(Window):
             20,
             443,
             "PyOS "
-            + pyhal.VERSION
+            + process.version()
             + "    /    "
-            + pyhal.vendor()
+            + vendor
             + "    /    "
-            + self.fs.read("/sys/architecture").strip(),
+            + arch,
             t.accent,
         )
 
@@ -298,18 +255,19 @@ class About(Window):
         self.minimum = 544, 400
 
     def paint(self, s, t):
-        icon(s, 6, 26, 65)
-        s.text(84, 59, "PyOS " + pyhal.VERSION, t.ink, heading)
-        s.text(85, 88, "PyDesktop   /   Workspace update", t.accent, bold)
+        vendor, arch, persistent, build, free = rpc("system")
+        s.sprite(26, 65, 48, 6)
+        s.text(84, 59, "PyOS " + process.version(), t.ink, heading)
+        s.text(85, 88, "PyDesktop   /   Isolated applications", t.accent, bold)
         s.text(26, 130, "PyOS is an independent, bare-metal, Python-first operating system.", t.ink)
         runtime = "MicroPython %d.%d.%d" % sys.implementation.version[:3]
         entries = (
             ("Desktop", "PyDesktop   /   PyCompositor"),
-            ("Platform", self.fs.read("/sys/architecture").strip() + "   /   " + pyhal.vendor()),
+            ("Platform", arch + "   /   " + vendor),
             ("Runtime", runtime),
-            ("Available RAM", "%d KiB" % (pyhal.memory()[1] // 1024)),
-            ("Display", "%d x %d" % pyhal.framebuffer()[:2]),
-            ("Build", pyhal.BUILD_TYPE),
+            ("Available RAM", "%d KiB" % (free // 1024)),
+            ("Display", "%d x %d" % (self.desktop.w, self.desktop.h)),
+            ("Build", build),
         )
         for i, (key, v) in enumerate(entries):
             s.text(26, 176 + i * 28, key, t.muted)

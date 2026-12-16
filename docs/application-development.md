@@ -26,21 +26,20 @@ class Hello(Window):
         )
 ```
 
-To try it without adding another icon, import `Hello` into
-`applications/registry.py` and temporarily replace the Calculator entry with
-`("hello", "Hello", "Try a button", "Accessories", COLORS[5], (440, 280), Hello)`.
-Rebuild with `make run-desktop`. Launch Hello and click the button, then resize.
-Restore the original entry before running the release tests. A permanent new
-entry also needs a corresponding color and indexed drawing in `desktop/art.py`
-and space in the launcher at the smallest supported resolution.
+To test this example with the Calculator icon, import `Hello` in
+`libraries/user/window_server.py` inside `main`. Point the `pycalculator`
+constructor there to `Hello` and rebuild with `make run-desktop`. Restore
+the Calculator constructor before running the application tests.
 
-The registry fields are command, label, description, category, icon color,
-initial size and factory. The entry order determines the icon artwork.
-When opening files from another window, call `self.desktop.launch("pyedit", path)`.
-Use `self.fs` for RAM and mounted storage and `self.context.scheduler` for cooperative work.
-Keep `update(now)` short, invalidate only after changes and never wait inside a
-button handler for more input. Use `ask` for confirmations. Override `close` to
-protect unsaved edits and call `self.desktop.remove(self)` after approval.
+The registry in `applications/registry.py` describes the launcher entry,
+color, size and supervisor-side `Client`. The actual widget and callback code
+is frozen into the ring 3 image. Each window receives input events and
+returns a list of content drawing commands. The server owns the framebuffer,
+placement, clipping, title bar, focus and lifetime. New application services
+require a specific operation in `desktop/client.py`. Keep the operation
+restricted to the appropriate application ID. User programs cannot claim
+a window's service channel by choosing the same filename.
 
-This is an internal, privileged API. There is no package loader, process sandbox
-or compatibility layer for external desktop applications.
+Use `ask` for confirmations and `self.desktop.remove(self)` to close.
+Callbacks have a bounded number of turns. Avoid blocking inside a callback.
+There is no external package loader or dynamic registration API.

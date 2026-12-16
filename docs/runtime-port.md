@@ -36,7 +36,9 @@ The build compiles the same pinned MicroPython source a second time under
 and linker-defined heap start. The kernel embeds the binary as read-only
 data and creates a private copy per PID. Each instance initializes its own
 interpreter, stack scanner and GC pool. This port omits the supervisor's
-frozen modules, VFS hooks and hardware module. It reaches the kernel through
+kernel modules, VFS hooks and hardware module. It freezes a separate set of
+user libraries, widgets, applications and protocol handlers. Imports outside
+that set are disabled. The small user `os` module delegates to `uapi`. It reaches the kernel through
 a small interrupt-based interface. See [processes](processes.md) for memory
 layout, scheduling and limits, and the [application API](application-api.md)
 for Python examples.

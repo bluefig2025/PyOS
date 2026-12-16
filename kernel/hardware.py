@@ -57,7 +57,16 @@ def setup(c):
         r.log("WARNING", "APIC " + str(e))
         r.interrupts = acpi.Interrupts({})
     r.log("INFO", r.interrupts.mode + " initialized")
+    if r.interrupts.mode == "IOAPIC":
+        for apic_id in r.acpi.get("cpus", []):
+            if apic_id != r.interrupts.destination:
+                pyhal.start_cpu(apic_id)
+    r.log("INFO", "Scheduler CPUs online: %d" % len(pyhal.cpu_info()))
     start = pyhal.ticks_ms()
+    from kernel import workers
+
+    workers.start()
+    c.stdout.keyboard = workers.ConsoleKeys()
     r.pci = pci.scan(r, r.acpi)
     r.scan_ms = pyhal.ticks_ms() - start
     for d in r.pci:

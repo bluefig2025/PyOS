@@ -16,7 +16,8 @@ def install(c):
         + pyhal.vendor()
         + " features "
         + str(pyhal.features())
-        + " active CPUs 1\n",
+        + " active CPUs %d\n" % len(pyhal.cpu_info())
+        + "".join("cpu%d user ticks %d\n" % (i, t) for i, t in enumerate(pyhal.cpu_info())),
         "interrupts": r.interrupts.report,
         "devices": lambda: "".join(
             "%s %s %s %s\n" % (d.name, d.kind, d.driver or "-", d.state) for d in r.devices.values()

@@ -47,10 +47,31 @@ void nlr_jump_fail(void *v) { finish(125); }
 void __assert_fail(const char *e, const char *f, unsigned l, const char *fn) {
   finish(126);
 }
+mp_import_stat_t mp_import_stat(const char *path) {
+  return MP_IMPORT_STAT_NO_EXIST;
+}
+mp_lexer_t *mp_lexer_new_from_file(qstr filename) {
+  mp_raise_OSError(MP_EACCES);
+}
 mp_obj_t mp_builtin_open(size_t n, const mp_obj_t *args, mp_map_t *kw) {
   mp_raise_OSError(MP_EACCES);
 }
 MP_DEFINE_CONST_FUN_OBJ_KW(mp_builtin_open_obj, 1, mp_builtin_open);
+static char message[MESSAGE_SIZE];
+static mp_obj_t exchange(mp_obj_t data) {
+  size_t n;
+  const char *s = mp_obj_str_get_data(data, &n);
+  if (n > sizeof(message))
+    mp_raise_OSError(MP_EINVAL);
+  memcpy(message, s, n);
+  long r = call(SYS_CALL, (long)message, n);
+  if (r < 0)
+    mp_raise_OSError(-r);
+  return mp_obj_new_bytes((const byte *)message, r);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(exchange_obj, exchange);
+static mp_obj_t cpu(void) { return mp_obj_new_int(call(SYS_CPU, 0, 0)); }
+static MP_DEFINE_CONST_FUN_OBJ_0(cpu_obj, cpu);
 static mp_obj_t pid(void) { return mp_obj_new_int(call(SYS_PID, 0, 0)); }
 static MP_DEFINE_CONST_FUN_OBJ_0(pid_obj, pid);
 static mp_obj_t ticks(void) {
@@ -94,6 +115,8 @@ static mp_obj_t fd_write(mp_obj_t fd, mp_obj_t data) {
 static MP_DEFINE_CONST_FUN_OBJ_2(write_obj, fd_write);
 static const mp_rom_map_elem_t api[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_process)},
+    {MP_ROM_QSTR(MP_QSTR_exchange), MP_ROM_PTR(&exchange_obj)},
+    {MP_ROM_QSTR(MP_QSTR_cpu), MP_ROM_PTR(&cpu_obj)},
     {MP_ROM_QSTR(MP_QSTR_read), MP_ROM_PTR(&read_obj)},
     {MP_ROM_QSTR(MP_QSTR_write), MP_ROM_PTR(&write_obj)},
     {MP_ROM_QSTR(MP_QSTR_getpid), MP_ROM_PTR(&pid_obj)},
@@ -142,6 +165,10 @@ static void probe(unsigned kind) {
         call(SYS_WRITE, USER_BASE + USER_GUARD - 1, 2) == -14 &&
         call(SYS_WRITE, -1, 8) == -14 &&
         call(SYS_WRITE, USER_BASE + USER_END - 1, 2) == -14 &&
+        call(SYS_CALL, USER_BASE, 1) == -14 &&
+        call(SYS_CALL, USER_BASE + USER_GUARD - 10, 1) == -14 &&
+        call(SYS_CALL, USER_BASE + USER_SOURCE, 1) == -14 &&
+        call(SYS_CALL, (long)message, MESSAGE_SIZE + 1) == -14 &&
         call(999, 0, 0) == -38)
       finish(0);
     break;
@@ -184,7 +211,7 @@ static void repl(const char *src, qstr name) {
 extern unsigned char heap_start[];
 __attribute__((noreturn)) void user_start(size_t len, unsigned kind,
                                           size_t arglen, size_t inlen) {
-  if (kind && kind != REPL)
+  if (kind && kind != REPL && kind != SERVICE)
     probe(kind);
   const char *src = (void *)(USER_BASE + USER_SOURCE);
   mp_stack_ctrl_init();
@@ -202,8 +229,10 @@ __attribute__((noreturn)) void user_start(size_t len, unsigned kind,
     }
     mp_store_global(MP_QSTR_argv, argv);
     mp_store_global(MP_QSTR___file__, mp_obj_new_str(args, strlen(args)));
-    mp_store_global(MP_QSTR_open, MP_OBJ_FROM_PTR(&mp_builtin_open_obj));
-    mp_store_global(MP_QSTR_fd, MP_OBJ_FROM_PTR(&process_module));
+    mp_obj_t api =
+        mp_import_name(MP_QSTR_uapi, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
+    mp_store_global(MP_QSTR_open, mp_load_attr(api, MP_QSTR_File));
+    mp_store_global(MP_QSTR_fd, mp_load_attr(api, MP_QSTR_fd));
     input = (const byte *)args + arglen;
     remaining = inlen;
     qstr name = qstr_from_str(args);

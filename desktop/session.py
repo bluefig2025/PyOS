@@ -16,6 +16,7 @@ class Desktop(Compositor):
         self.registry = registry
         self.context = context
         self.input = Input(self.w, self.h)
+        self.input.connect()
         self.clipboard = Clipboard()
         self.windows, self.tabs = [], []
         self.hovered = self.error = self.capture = self.popup = self.menu_name = None
@@ -145,6 +146,7 @@ class Desktop(Compositor):
         a.invalidate()
 
     def launch(self, name, path=None):
+        a = None
         try:
             if len(self.tabs) >= 8:
                 raise ValueError("Eight windows are already open")
@@ -163,6 +165,8 @@ class Desktop(Compositor):
             return a
         except Exception as err:
             sys.print_exception(err)
+            if a and a not in self.windows:
+                a.destroy()
             self.failure(name + " launch failed: " + str(err))
 
     def failure(self, text):
@@ -410,6 +414,13 @@ class Desktop(Compositor):
         print("pyos:%s$ " % self.context.fs.cwd, end="")
         while self.running:
             self.context.scheduler.step()
+            # Reclaim hidden and visible windows even if no redraw is pending.
+            if self.windows:
+                for pid, done in pyhal.pending():
+                    if done:
+                        for a in self.windows[:]:
+                            if a.pid == pid:
+                                self.remove(a)
             self.input.drain(self)
             self.poll_serial()
             now = pyhal.ticks_ms()

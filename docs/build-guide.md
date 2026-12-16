@@ -34,8 +34,8 @@ source and its compiled host mpy-cross. Remove the upstream mpy-cross build with
 
 Options: `CC=gcc` or `CC=clang` selects the compiler; GCC is the tested toolchain.
 `JOBS=8` limits parallel compilation. `QEMU`, `OVMF_CODE`, `OVMF_VARS`, `MEMORY`,
-`CPUS` and `ACCEL=auto|kvm|tcg` configure the VM. The kernel initializes one CPU;
-extra configured vCPUs are not brought online. Defaults: Q35, 512M, one CPU,
+`CPUS` and `ACCEL=auto|kvm|tcg` configure the VM. The kernel brings up to eight xAPIC CPUs online.
+Run `CPUS=4 make run` or `Launch-PyOS.bat --cpus 4`. The defaults are Q35, 512M, two CPUs,
 KVM if accessible, otherwise TCG. `BUILD_TYPE=development|debug|release` selects
 size optimization, no optimization, or speed optimization respectively.
 `DEBUG_LOGGING=0` suppresses DEBUG entries. Only the default development profile

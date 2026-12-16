@@ -1,5 +1,6 @@
 from drivers.virtio import Transport
 from kernel.block import Disk
+from kernel.workers import protocol
 
 
 class VirtBlock(Transport):
@@ -25,7 +26,10 @@ class VirtBlock(Transport):
                 break
         else:
             raise OSError("unstable capacity")
-        self.disks = [Disk(self, size * 512 // self.sector, self.sector, bool(self.features & 32))]
+        count, sector, readonly = protocol("geometry", self.features, size, self.sector)
+        if sector != self.sector or count * sector > size * 512 or readonly != bool(self.features & 32):
+            raise OSError("invalid VirtIO geometry")
+        self.disks = [Disk(self, count, sector, readonly)]
 
     def request(self, op, lba, n, data):
         if not self.started:
@@ -34,13 +38,11 @@ class VirtBlock(Transport):
             # Without FLUSH or CONFIG_WCE negotiated the device is write-through.
             return
         b = self.buf
-        b.write(
-            6144,
-            op.to_bytes(4, "little")
-            + bytes(4)
-            + (lba * self.sector // 512).to_bytes(8, "little")
-            + b"\xff",
-        )
+        header = protocol("virtio", op, lba, self.sector)
+        if (len(header) != 17 or int.from_bytes(header[:8], "little") != op or
+                int.from_bytes(header[8:16], "little") != lba * self.sector // 512 or header[16] != 255):
+            raise OSError("invalid block command")
+        b.write(6144, header)
         spans = [(b.base + 6144, 16, False)]
         if n:
             if data is not None:

@@ -16,7 +16,7 @@ def run(g, screenshots):
         return inspect("h.memory()[1]")
 
     def jobs():
-        return {p[0]: p for p in inspect("h.processes()")}
+        return {p[0]: p for p in inspect("h.processes()") if not p[12]}
 
     def launch(cmd):
         output = g.cmd("spawn " + cmd)
@@ -38,8 +38,12 @@ def run(g, screenshots):
         g.cmd("echo $?", "\n%d\n" % status)
         assert pid not in jobs()
 
-    baseline = available()
+    initial = available()
+    drivers = inspect("h.processes()")
+    assert [p[1] for p in drivers] == ["drv-block", "drv-input"]
     g.cmd("pyedit")
+    baseline = available()
+    assert baseline == initial - 516 * 4096
     g.type("unsaved text")
     g.check("a.modified and a.area.text=='unsaved text'")
     # page-fault bits P, W, U, I distinguish supervisor, read-only, NX and absent.
@@ -83,7 +87,9 @@ def run(g, screenshots):
     g.window("pyedit")
     latest = jobs()
     progress = [latest[p][4] - snapshot[p][4] for p in (first, second)]
-    assert min(progress) > 1 and abs(progress[0] - progress[1]) <= 1, progress
+    assert min(progress) > 1 and max(progress) <= 3 * min(progress), progress
+    if len(inspect("h.cpu_info()")) == 1:
+        assert abs(progress[0] - progress[1]) <= 1
     print(
         "PASS busy Python and native loops preempted while editing and running another script",
         progress,
@@ -107,6 +113,7 @@ def run(g, screenshots):
     g.check("a.modified and a.area.text=='unsaved text still here'")
     g.close()
     g.key("ret")
+    baseline = initial
     assert available() == baseline
     print("PASS PyTop and shell termination, live editor and page reclamation", flush=True)
 
@@ -123,9 +130,10 @@ def run(g, screenshots):
     assert available() == baseline
     print("PASS same virtual address, independent heaps and sleeping/wakeup", a, flush=True)
     # Reuse every slot, including the full-table and stale-PID paths.
-    ids = [launch("-c 'import process; process.sleep_ms(60000)'") for _ in range(12)]
+    slots = 32 - len(drivers)
+    ids = [launch("-c 'import process; process.sleep_ms(60000)'") for _ in range(slots)]
     g.cmd("spawn --probe spin", "process slots full")
-    assert available() == baseline - 12 * 516 * 4096
+    assert available() == baseline - slots * 516 * 4096
     for pid in ids:
         g.cmd("kill %d" % pid)
         collect(pid, "killed", 137)
@@ -168,7 +176,7 @@ def run(g, screenshots):
     for source, why in (
         ("import pyhal", "ImportError"),
         ("import kernel", "ImportError"),
-        ("open('/tmp/denied','w')", "OSError"),
+        ("open('/tmp/../etc/denied','w')", "OSError"),
         ("bytearray(8388608)", "MemoryError"),
     ):
         g.cmd('python -c "' + source + '"', why)
@@ -177,7 +185,7 @@ def run(g, screenshots):
     g.cmd("version", "PyOS " + g.version)
     assert not jobs() and available() == baseline
     assert b"CRITICAL" not in g.log
-    print("PASS restricted imports, denied direct VFS, heap exhaustion and recovery", flush=True)
+    print("PASS restricted imports, denied protected writes, heap exhaustion and recovery", flush=True)
 
 
 if __name__ == "__main__":

@@ -16,13 +16,14 @@
 7. MicroPython initializes its GC and stack bounds, then imports the frozen Python
    kernel. Later filesystem imports can read source modules from the mounted VFS.
 
-`boot_info` is a 120-byte, naturally aligned, little-endian x64 record. Fields in
+`boot_info` is a 128-byte, naturally aligned, little-endian x64 record. Fields in
 order: 64-bit magic `0x50594f53424f4f54`, map pointer, map byte size, descriptor
 stride, framebuffer pointer and byte size; 32-bit width, height, stride and pixel
 format; 64-bit heap pointer/size and stack pointer/size, followed by 64-bit text_only and RSDP fields.
-The final eight bytes hold a 16-bit year and one byte each for month, day, hour,
+Bytes 112–119 hold a 16-bit year and one byte each for month, day, hour,
 minute, second and padding. Firmware `GetTime` runs before the final memory map.
-Year zero indicates failure. The map must be traversed
+Year zero indicates failure. Bytes 120–127 hold the physical address of a
+firmware-reserved 4 KiB CPU startup page below 640 KiB. Zero disables AP startup. The map must be traversed
 using descriptor stride, not `sizeof(memory_descriptor)`. The documented descriptor
 prefix is 40 bytes. Static assertions and native tests enforce the structure sizes.
 

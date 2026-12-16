@@ -12,16 +12,22 @@ timer preemption, sleep, process controls and fault recovery work in QEMU.
 The guest suite holds an unsaved document open while programs fault and busy
 loops compete for CPU time. It checks memory reuse and continued editing.
 
+## Implemented — multicore, files and windows
+
+The scheduler brings up to eight Q35 CPUs online. The filesystem broker
+provides private descriptor tables, working directories and path checks.
+All eight built-in graphical clients run in separate address spaces.
+Input decoding and block protocol workers restart on demand. Hardware
+transports and the shell remain trusted. See [validation](process-validation.md).
+
 ## Next kernel work
 
-1. Provide a mediated filesystem interface with per-process descriptors,
-   access checks, cleanup on exit and explicit inheritance.
-2. Add a message interface for input and drawing. Move one graphical application
-   into its own process and confirm the desktop can replace it after a crash.
-3. Add supervisor page permissions, guarded kernel stacks and account-based
+1. Add supervisor page permissions, guarded kernel stacks and account-based
    authorization. Restrict privileged diagnostics before enabling untrusted logins.
-4. Add process groups, signals, streaming pipes, a native executable loader and
-   per-process SIMD state. Keep these separate from the current fixed user image.
+2. Add process groups, signals, streaming pipes, a native executable loader and
+   per-process SIMD state.
+3. Extend driver isolation with IOMMU support, bounded asynchronous device
+   queues and recovery for hardware failures.
 
 ## Further goals
 

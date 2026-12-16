@@ -30,6 +30,8 @@ class Scheduler:
                 t.state, t.event = "runnable", None
 
     def step(self):
+        if hasattr(self, "service_io"):
+            self.service_io()
         if hasattr(self,"poll"):self.poll()
         now = self.clock()
         for t in self.tasks:

@@ -34,7 +34,9 @@ Ctrl+C cancels pending input or stops a foreground Python process.
 Each terminal keeps its own environment, working directory, 64-entry history,
 24,576-character output tail and REPL globals. During dispatch the shared VFS
 temporarily adopts the terminal directory. Each [Python interpreter](processes.md) runs in its own user process.
-Built-in desktop windows share the supervisor.
+Each built-in desktop window owns a separate interpreter. PyEdit accepts
+60,000 UTF-8 bytes per document and stores edit deltas for undo.
+The shell behind PyTerminal remains privileged.
 
 `/etc/desktop.conf` contains seven space-separated zero-based choices in the
 order displayed by Settings. Invalid values fall back to defaults at startup.

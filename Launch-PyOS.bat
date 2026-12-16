@@ -10,6 +10,7 @@ set "resolution=1024x768"
 set "create="
 set "nodata="
 set "display=sdl"
+set "cpus=2"
 set "version="
 if exist VERSION set /p "version="<VERSION
 if not defined version (
@@ -22,6 +23,11 @@ if /i "%~1"=="--tcg" (
     set "accel=tcg"
 ) else if /i "%~1"=="--whpx" (
     set "accel=whpx"
+) else if /i "%~1"=="--cpus" (
+    set "cpus="
+    for %%C in (1 2 3 4 5 6 7 8) do if "%~2"=="%%C" set "cpus=%%C"
+    if not defined cpus goto usage
+    shift
 ) else if /i "%~1"=="--resolution" (
     set "resolution="
     for %%R in (800x600 1024x768 1280x720 1280x800 1920x1080) do if /i "%~2"=="%%R" set "resolution=%%R"
@@ -98,7 +104,7 @@ set "run=%TEMP%\PyOS-%RANDOM%-%RANDOM%"
 mkdir "%run%" || goto failed
 copy /b "%firmware%\edk2-i386-vars.fd" "%run%\vars.fd" >nul || goto failed
 echo Starting PyOS %version%. Use the power menu - Shut down or the shutdown command to exit.
-"%qemu%" -name "PyOS %version%" -machine q35,accel=%accel% -rtc base=localtime -m 512M -smp 1 ^
+"%qemu%" -name "PyOS %version%" -machine q35,accel=%accel% -rtc base=localtime -m 512M -smp %cpus% ^
     -drive "if=pflash,format=raw,readonly=on,file=%firmware%\edk2-x86_64-code.fd" ^
     -drive "if=pflash,format=raw,file=%run%\vars.fd" ^
     -drive "format=raw,if=virtio,readonly=on,file=%image%" %storage% ^
@@ -115,7 +121,7 @@ popd
 exit /b 0
 
 :usage
-echo Launch-PyOS.bat [--create-data ^| --data file.img ^| --no-data] [--virtio ^| --ahci] [--readonly] [--tcg ^| --whpx] [--text ^| --serial] [--resolution WIDTHxHEIGHT]
+echo Launch-PyOS.bat [--cpus 1-8] [--create-data ^| --data file.img ^| --no-data] [--virtio ^| --ahci] [--readonly] [--tcg ^| --whpx] [--text ^| --serial] [--resolution WIDTHxHEIGHT]
 echo Modes: 800x600 1024x768 1280x720 1280x800 1920x1080
 echo Read-only data requires VirtIO. Create-data always uses a new data\home.img.
 goto failed

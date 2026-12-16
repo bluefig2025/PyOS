@@ -3,7 +3,8 @@
 `desktop/compositor.py` manages the cached wallpaper, screen backbuffer,
 38-pixel top panel, dock, optional popup and one surface per window.
 `desktop/shell.py` handles the panel, workspaces, app search, calendar and dock.
-The shell and applications use PyGUI in the same interpreter. PyOS has no
+Each application uses a private user-mode PyGUI instance. The compositor
+clips its drawing list to its own content area and paints the title bar last. PyOS has no
 X server, X11 client protocol or host window dependency inside the guest.
 
 1. Clip damage to the screen and merge intersecting rectangles. More than

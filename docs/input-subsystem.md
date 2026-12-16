@@ -2,11 +2,16 @@
 
 IRQ1 and IRQ12 share a 1,024-slot ring with one slot reserved to distinguish
 full from empty. The status register supplies the auxiliary bit. The handler
-stores the data byte and tag, then acknowledges the PIC. Text mode skips tagged
+stores the data byte and tag, then acknowledges the active interrupt controller. Text mode skips tagged
 mouse bytes. Each desktop pass snapshots the queue and takes up to 96 bytes,
 leaving room for the scheduler, application updates, serial input and rendering.
 Overflow drops new bytes and increments a cumulative counter. On a change the
 consumer resets the keyboard, pending mouse packet, stored buttons and capture.
+
+The supervisor sends batches of up to 24 bytes to the protected `drv-input`
+process. It returns value copies of decoded events. The desktop retains
+capture, click timing and window routing. Text mode also uses the worker
+for keyboard decoding after hardware initialization.
 
 `pyinput.Input` uses translated Set 1 scancodes and the [mouse decoder](mouse-driver.md).
 Events carry the PIT time at decoding, kind, key code, text, modifiers, coordinates,

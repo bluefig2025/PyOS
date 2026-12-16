@@ -267,11 +267,15 @@ class TextArea(Widget):
 
     def replace(self, value):
         a, b = self.selection()
-        self.undo.append((self.text, self.pos))
-        if len(self.undo) > 32:
+        # Keep edit deltas instead of retaining a full document per keystroke.
+        text = self.text[:a] + value + self.text[b:]
+        if len(text.encode()) > 60000:
+            raise ValueError("Text exceeds the 60,000-byte window transfer limit")
+        self.undo.append((a, self.text[a:b], value, self.pos, a + len(value)))
+        while len(self.undo) > 32 or sum(len(e[1]) + len(e[2]) for e in self.undo) > 150000:
             self.undo.pop(0)
         self.redo = []
-        self.text = self.text[:a] + value + self.text[b:]
+        self.text = text
         self.anchor = self.pos = a + len(value)
         self.invalidate()
 
@@ -290,8 +294,10 @@ class TextArea(Widget):
         if k in ("\x1a", "\x19"):
             src, dst = (self.undo, self.redo) if k == "\x1a" else (self.redo, self.undo)
             if src:
-                dst.append((self.text, self.pos))
-                self.text, pos = src.pop()
+                start, old, new, before, after = src[-1]
+                remove, insert, pos = (new, old, before) if src is self.undo else (old, new, after)
+                self.text = self.text[:start] + insert + self.text[start + len(remove):]
+                dst.append(src.pop())
                 self.move(pos)
         elif k == "\x01":
             self.anchor, self.pos = 0, len(self.text)
@@ -319,31 +325,46 @@ class TextArea(Widget):
             self.replace(k)
         self.invalidate()
 
+    def line_start(self, row):
+        start = 0
+        for _ in range(row):
+            end = self.text.find("\n", start)
+            if end < 0:
+                return len(self.text)
+            start = end + 1
+        return start
+
     def locate(self, x, y, extend=False):
-        lines = self.text.split("\n")
-        row = max(0, min(len(lines) - 1, self.top + (y - self.rect[1] - 5) // 19))
-        col = max(0, min(len(lines[row]), self.left + (x - self.rect[0] - 2) // 8))
-        self.move(sum(len(v) + 1 for v in lines[:row]) + col, extend)
+        row = max(0, self.top + (y - self.rect[1] - 5) // 19)
+        start = self.line_start(row)
+        end = self.text.find("\n", start)
+        col = max(0, self.left + (x - self.rect[0] - 2) // 8)
+        self.move(min(len(self.text) if end < 0 else end, start + col), extend)
 
     def paint(self, s, t):
         x, y, w, h = self.rect
         s.rect(x, y, w, h, t.bg)
         cols, rows = max(1, (w - 12) // 8), max(1, (h - 8) // 19)
-        lines = self.text.split("\n")
         row = self.text.count("\n", 0, self.pos)
         col = self.pos - self.text.rfind("\n", 0, self.pos) - 1
         self.top = max(0, min(row, max(self.top, row - rows + 1)))
         self.left = max(0, min(col, max(self.left, col - cols + 1)))
         a, b = self.selection()
-        offset = sum(len(v) + 1 for v in lines[: self.top])
-        for i, line in enumerate(lines[self.top : self.top + rows]):
+        offset = self.line_start(self.top)
+        for i in range(rows):
+            end = self.text.find("\n", offset)
+            if end < 0:
+                end = len(self.text)
             yy = y + 5 + i * 19
             l = max(0, a - offset - self.left)
-            r = min(cols + 1, b - offset - self.left, len(line) - self.left + 1)
+            r = min(cols + 1, b - offset - self.left, end - offset - self.left + 1)
             if r > l:
                 s.rect(x + 6 + l * 8, yy, (r - l) * 8, 19, t.select)
-            s.text(x + 6, yy, line[self.left : self.left + cols + 1], t.ink, mono)
-            offset += len(line) + 1
+            start = offset + self.left
+            s.text(x + 6, yy, self.text[start : min(end, start + cols + 1)], t.ink, mono)
+            if end >= len(self.text):
+                break
+            offset = end + 1
         s.rect(x + 6 + (col - self.left) * 8, y + 5 + (row - self.top) * 19, 2, 18, t.accent)
 
 

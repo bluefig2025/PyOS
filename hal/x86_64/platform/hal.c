@@ -9,8 +9,9 @@ static pmm_state physical;
 static uint64_t pml4[512] __attribute__((aligned(4096)));
 static uint64_t pdpt[512] __attribute__((aligned(4096)));
 static uint64_t pd[36][512] __attribute__((aligned(4096)));
-static uint64_t gdt[7] = {0, 0x00af9a000000ffffULL, 0x00cf92000000ffffULL, 0,
-                          0, 0x00affa000000ffffULL, 0x00cff2000000ffffULL};
+static uint64_t template[7] = {
+    0, 0x00af9a000000ffffULL, 0x00cf92000000ffffULL, 0,
+    0, 0x00affa000000ffffULL, 0x00cff2000000ffffULL};
 static struct __attribute__((packed)) {
   uint32_t reserved;
   uint64_t rsp[3];
@@ -18,8 +19,11 @@ static struct __attribute__((packed)) {
   uint64_t ist[7];
   uint64_t rsv2;
   uint16_t rsv3, iomap;
-} tss;
-static uint8_t fault_stack[32768] __attribute__((aligned(16)));
+} tss[CPU_LIMIT];
+static uint64_t gdt[CPU_LIMIT][7];
+static uint8_t ap_stacks[CPU_LIMIT][16384] __attribute__((aligned(16)));
+static uint8_t trap_stacks[CPU_LIMIT][32768] __attribute__((aligned(16)));
+static uint8_t fault_stack[CPU_LIMIT][32768] __attribute__((aligned(16)));
 typedef struct __attribute__((packed)) {
   uint16_t low, selector;
   uint8_t ist, type;
@@ -62,10 +66,18 @@ void panic(const char *s) {
   for (;;)
     __asm__ volatile("hlt");
 }
+static unsigned char pmm_lock;
+static void lock_pmm(void) {
+  while (__atomic_test_and_set(&pmm_lock, __ATOMIC_ACQUIRE))
+    __asm__ volatile("pause");
+}
+static void unlock_pmm(void) { __atomic_clear(&pmm_lock, __ATOMIC_RELEASE); }
 uint64_t alloc_pages(size_t count) {
   uint64_t flags = irq_save();
+  lock_pmm();
   uint64_t p = pmm_allocate(&physical, count);
   physical_free = physical.available;
+  unlock_pmm();
   irq_restore(flags);
   if (p)
     memset((void *)p, 0, count * 4096);
@@ -73,9 +85,11 @@ uint64_t alloc_pages(size_t count) {
 }
 // Only the scheduler releases its own complete allocations, with IRQs masked.
 void release_pages(uint64_t addr, size_t pages) {
+  lock_pmm();
   if (pmm_release(&physical, addr, pages))
     panic("process page accounting");
   physical_free = physical.available;
+  unlock_pmm();
 }
 unsigned input_depth(void) { return (kw - kr) & 1023; }
 int input_read(void) {
@@ -174,11 +188,20 @@ static void handle_interrupt(uint64_t *r) {
 }
 uint64_t *interrupt_dispatch(uint64_t *r) {
   uint64_t v = r[15];
-  irq_stats[v]++;
+  __atomic_add_fetch(&irq_stats[v], 1, __ATOMIC_RELAXED);
+  if (v == 49)
+    return process_tick(r);
+  if (v == 48) {
+    local_apic[0xb0 / 4] = 0;
+    return process_tick(r);
+  }
   if ((r[18] & 3) == 3 && (v == 128 || (v < 32 && v != 2 && v != 8 && v != 18)))
     return process_trap(r);
   handle_interrupt(
       r); // Complete device acknowledgement before switching stacks.
+  // One timebase. APs receive a scheduling interrupt, never a second PIT tick.
+  if (v == 32 && cpu_count() > 1 && !(local_apic[0x300 / 4] & 4096))
+    local_apic[0x300 / 4] = 0xc0000 | 48;
   return v == 32 ? process_tick(r) : r;
 }
 static void set_gate(unsigned n, void *fn) {
@@ -213,6 +236,94 @@ static int aux_command(uint8_t command) {
   }
   return 0;
 }
+struct __attribute__((packed)) desc_ptr {
+  uint16_t size;
+  uint64_t base;
+};
+static void load_idt(void) {
+  struct desc_ptr it = {sizeof(idt) - 1, (uintptr_t)idt};
+  __asm__ volatile("lidt %0" ::"m"(it));
+}
+static void cpu_tables(unsigned i, uintptr_t stack) {
+  uint64_t p = (uintptr_t)&tss[i];
+  tss[i].ist[0] = (uintptr_t)&fault_stack[i][sizeof(fault_stack[i])];
+  tss[i].iomap = sizeof(tss[i]);
+  tss[i].rsp[0] = stack;
+  memcpy(gdt[i], template, sizeof(template));
+  gdt[i][3] = (sizeof(tss[i]) - 1) | ((p & 0xffffff) << 16) | (0x89ULL << 40) |
+              (((p >> 24) & 255) << 56);
+  gdt[i][4] = p >> 32;
+  struct desc_ptr gd = {sizeof(template) - 1, (uintptr_t)gdt[i]};
+  load_gdt(&gd);
+}
+static unsigned online = 1;
+static uint8_t cpu_map[256];
+static int startup_failed;
+unsigned cpu_count(void) { return __atomic_load_n(&online, __ATOMIC_ACQUIRE); }
+unsigned cpu_index(void) {
+  return local_apic ? cpu_map[local_apic[0x20 / 4] >> 24] : 0;
+}
+void ap_main(void) {
+  unsigned i = cpu_index();
+  cpu_tables(i, (uintptr_t)&trap_stacks[i][sizeof(trap_stacks[i])]);
+  load_idt();
+  local_apic[0x80 / 4] = 0;
+  local_apic[0x350 / 4] = local_apic[0x360 / 4] = 1 << 16;
+  local_apic[0xf0 / 4] = 0x1ff;
+  __atomic_store_n(&online, i + 1, __ATOMIC_RELEASE);
+  for (;;)
+    __asm__ volatile("sti; hlt" ::: "memory");
+}
+static int ipi(unsigned id, unsigned command) {
+  for (unsigned i = 0; i < 100000; i++) {
+    if (!(local_apic[0x300 / 4] & 4096)) {
+      local_apic[0x310 / 4] = id << 24;
+      local_apic[0x300 / 4] = command;
+      return 1;
+    }
+    __asm__ volatile("pause");
+  }
+  return 0;
+}
+extern char ap_start[], ap_end[], ap_cr3[], ap_far[], ap_long[], ap_gdtr[],
+    ap_stack[];
+int cpu_start(unsigned id) {
+  unsigned i = cpu_count();
+  char *low = (void *)boot->trampoline;
+  if (!local_apic || !low || i >= CPU_LIMIT || id >= 255 || startup_failed ||
+      cpu_map[id] || id == (local_apic[0x20 / 4] >> 24) ||
+      ap_end - ap_start > 4096)
+    return 0;
+  // APs start serially. Never reuse the page or stack after a timeout.
+  cpu_map[id] = i;
+  memcpy(low, ap_start, ap_end - ap_start);
+  uint32_t base = (uintptr_t)template;
+  memcpy(low + (ap_gdtr - ap_start) + 2, &base, 4);
+  base = (uintptr_t)pml4;
+  memcpy(low + (ap_cr3 - ap_start), &base, 4);
+  base = (uintptr_t)low + (ap_long - ap_start);
+  memcpy(low + (ap_far - ap_start), &base, 4);
+  uintptr_t stack = (uintptr_t)&ap_stacks[i][sizeof(ap_stacks[i])];
+  memcpy(low + (ap_stack - ap_start), &stack, 8);
+  __asm__ volatile("mfence" ::: "memory");
+  if (!ipi(id, 0x4500))
+    goto fail;
+  uint64_t start = timer_ticks;
+  while (timer_ticks - start < 2)
+    __asm__ volatile("hlt");
+  for (int attempt = 0; attempt < 2; attempt++) {
+    if (!ipi(id, 0x4600 | ((uintptr_t)low >> 12)))
+      goto fail;
+    start = timer_ticks;
+    while (cpu_count() == i && timer_ticks - start < 10)
+      __asm__ volatile("hlt");
+    if (cpu_count() > i)
+      return 1;
+  }
+fail:
+  startup_failed = 1;
+  return 0;
+}
 void hardware_init(void) {
   if (pmm_init(&physical, boot))
     panic("invalid memory map or reserved region overlap");
@@ -225,19 +336,10 @@ void hardware_init(void) {
       pd[j][i] = ((uint64_t)j * 512 + i) * 0x200000 | 0x83;
   }
   __asm__ volatile("mov %0,%%cr3" ::"r"(pml4) : "memory");
-  uint64_t p = (uint64_t)&tss;
-  tss.ist[0] = (uint64_t)fault_stack + sizeof(fault_stack);
-  tss.iomap = sizeof(tss);
-  tss.rsp[0] = process_init(pml4);
-  gdt[3] = (sizeof(tss) - 1) | ((p & 0xffffff) << 16) | (0x89ULL << 40) |
-           (((p >> 24) & 255) << 56);
-  gdt[4] = p >> 32;
-  struct __attribute__((packed)) {
-    uint16_t size;
-    uint64_t base;
-  } gd = {sizeof(gdt) - 1, (uint64_t)gdt},
-    it = {sizeof(idt) - 1, (uint64_t)idt};
-  load_gdt(&gd);
+  cpu_tables(0, process_init(pml4));
+  extern void isr48(void), isr49(void);
+  set_gate(48, isr48);
+  set_gate(49, isr49);
   for (unsigned i = 0; i < 34; i++)
     set_gate(i, isr_table[i]);
   extern void isr255(void), isr128(void);
@@ -250,7 +352,7 @@ void hardware_init(void) {
   set_gate(39, isr39);
   set_gate(44, isr44);
   set_gate(47, isr47);
-  __asm__ volatile("lidt %0" ::"m"(it));
+  load_idt();
   out8(0x20, 0x11);
   out8(0xa0, 0x11);
   out8(0x21, 0x20);

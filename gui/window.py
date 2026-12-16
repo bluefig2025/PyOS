@@ -1,6 +1,6 @@
 from gui import Widget, Dialog, MessageBox, Button, Scrollbar
 from graphics import Surface, inside, bold, regular
-from desktop.art import NIGHT, WHITE, MINT
+
 
 
 class Window(Widget):
@@ -94,6 +94,7 @@ class Window(Widget):
         active = self is self.desktop.active()
         from graphics import icons
         from desktop.shell import symbol
+        from desktop.art import WHITE
 
         s.rect(0, 0, self.w, 38, 0x1D2640 if active else 0x30374C)
         s.sprite(14, 9, 20, icons.small[self.desktop.registry.index(self.spec)])
@@ -109,7 +110,7 @@ class Window(Widget):
         if not self.maximized:
             for i in (6, 10):
                 s.line(self.w - 9 - i, self.h - 9, self.w - 9, self.h - 9 - i, t.muted)
-        if self.dialog:
+        if self.dialog and self.dialog is not True:
             self.dialog.show(s, t)
         self.dirty = False
 

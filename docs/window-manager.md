@@ -23,8 +23,11 @@ and tab membership, destroys descendants and drops the surface during
 CLOSING → CLOSED. GC reclaims unreferenced objects. Expected file or value
 errors during commands show a message. Unexpected guarded callback failures
 mark FAILED, remove the window and report an error with a serial traceback.
-Session-level exceptions trigger console recovery. These are best-effort
-exception boundaries in one interpreter, without privilege or fault isolation.
+Session-level exceptions trigger console recovery. Each registered client has
+its own ring 3 interpreter. A worker exit also removes its window and releases
+retained file references, including when the window is on another workspace.
+Application callbacks return serialized draw commands through the
+[window server](../desktop/client.py).
 
 Logout checks for modified editors before ending the session. The finalizer
 drops the session reference, restores console drawing and requests collection.

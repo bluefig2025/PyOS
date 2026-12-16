@@ -30,4 +30,4 @@ enable-scanning. Python tracks press/release, both Shift keys, Ctrl, Caps Lock,
 ASCII, Enter, Backspace, Escape and extended arrows. USB, international layouts,
 PrintScreen/Pause sequences, hotplug and LEDs are outside this version.
 
-After ACPI discovery the supported Q35 configuration switches to [IOAPIC routing and optional AHCI MSI](interrupt-architecture.md). The PIC remains a fallback. There is no secondary CPU startup.
+After ACPI discovery the supported Q35 configuration switches to [IOAPIC routing and optional AHCI MSI](interrupt-architecture.md). The PIC remains a fallback. Secondary processors use scheduler IPIs from the boot CPU when the xAPIC is active.

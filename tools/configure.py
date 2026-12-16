@@ -38,11 +38,35 @@ def main():
     expected = set()
     for source, dest in (("desktop","desktop"), ("gui","gui"), ("pyinput","pyinput"), ("graphics","graphics"), ("applications","applications"), ("kernel", "kernel"), ("drivers", "drivers"), ("userspace", "userspace"), ("libraries/pyos", "pyos")):
         for path in (ROOT / source).rglob("*.py"):
+            if source == "drivers" and path.name in ("input_worker.py", "protocol.py"):
+                continue
+            if source == "applications" and path.name not in ("__init__.py", "registry.py"):
+                continue
             target = frozen / dest / path.relative_to(ROOT / source)
             expected.add(target)
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.exists() or target.read_bytes() != path.read_bytes():
                 target.write_bytes(path.read_bytes())
+    wire = ROOT / "libraries/user/wire.py"
+    expected.add(frozen / "wire.py")
+    shutil.copyfile(wire, frozen / "wire.py")
+    user = build / "user-frozen"
+    user.mkdir(exist_ok=True)
+    files = {p.relative_to(ROOT / "libraries/user"): p for p in (ROOT / "libraries/user").rglob("*.py")}
+    for folder in ("applications", "gui"):
+        for path in (ROOT / folder).glob("*.py"):
+            if path.name != "registry.py":
+                files[path.relative_to(ROOT)] = path
+    for name in ("drivers/__init__.py", "drivers/keyboard.py", "drivers/input_worker.py", "drivers/protocol.py", "pyinput/__init__.py"):
+        files[pathlib.Path(name)] = ROOT / name
+    for name, path in files.items():
+        target = user / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() or target.read_bytes() != path.read_bytes():
+            target.write_bytes(path.read_bytes())
+    for old in user.rglob("*.py"):
+        if old.relative_to(user) not in files:
+            old.unlink()
     for obsolete in frozen.rglob("*.py"):
         if obsolete not in expected:
             obsolete.unlink()

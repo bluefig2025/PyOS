@@ -1,7 +1,11 @@
 from gui import TextArea, Menu, MenuBar, ListView, Scrollbar
 from gui.window import Window
 from graphics import bold, mono, inside, regular
-from kernel.vfs import normalize
+from uapi import rpc
+
+
+def normalize(path, cwd):
+    return rpc("normalize", path, cwd)
 
 
 class Editor(Window):
@@ -14,18 +18,12 @@ class Editor(Window):
         self.minimum = 470, 290
 
     def track(self, path):
-        if self.path:
-            self.fs.release(self.path)
-        self.path = self.fs.path(path) if path else None
-        if self.path:
-            self.fs.retain(self.path)
-
-    def destroy(self):
-        self.track(None)
-        super().destroy()
+        self.path = rpc("track", path)
 
     def open(self, path):
         data = self.fs.read(path) if path else ""
+        if len(data.encode()) > 60000:
+            raise ValueError("Document exceeds the 60,000-byte editor limit")
         self.track(path)
         self.saved_text = data
         self.area = TextArea(data)
@@ -127,7 +125,7 @@ class Editor(Window):
             (
                 "Unsaved"
                 if self.modified
-                else self.fs.resolve(self.path or "/")[0].kind.upper() + " document"
+                else rpc("kind", self.path or "/") + " document"
             ),
             t.accent,
             bold,
@@ -156,18 +154,20 @@ class Files(Window):
         self.refresh()
 
     def refresh(self):
-        self.names = self.fs.listdir(self.path)
+        self.names, self.dirs = self.fs.listdir(self.path)
         self.index = -1
         self.offset = 0
         self.invalidate()
 
     def go(self, path, record=True):
-        self.fs.listdir(path)
+        listing = self.fs.listdir(path)
         if record and path != self.path:
             self.back.append(self.path)
             self.forward = []
         self.path = path
-        self.refresh()
+        self.names, self.dirs = listing
+        self.index, self.offset = -1, 0
+        self.invalidate()
 
     def perform(self, op):
         if op in ("Back", "Next"):
@@ -188,36 +188,36 @@ class Files(Window):
                 if self.fs.exists(dest):
                     raise OSError("Destination already exists")
                 if op == "Folder":
-                    self.fs.mkdir(dest)
+                    rpc("mkdir", dest)
                 elif op == "File":
                     self.fs.write(dest, "")
                 elif op == "Copy":
-                    self.fs.copy(src, dest)
+                    rpc("copyfile", src, dest)
                 else:
-                    self.fs.move(src, dest)
+                    rpc("move", src, dest)
                 self.refresh()
 
             src = self.selected() if op not in ("Folder", "File") else ""
             self.ask(op + "   /   Name or path", commit, "")
         else:
             path = self.selected()
-            n = self.fs.node(path)
+            directory = self.fs.stat(path)["directory"]
             if op == "Open":
-                if n.directory:
+                if directory:
                     self.go(path)
                 else:
                     self.desktop.launch("pyedit", path)
             elif op == "Delete":
 
                 def remove():
-                    self.fs.remove(path, n.directory)
+                    rpc("remove", path, directory)
                     self.refresh()
 
                 self.ask("Delete " + path + "?", remove)
             elif op == "Info":
                 meta = self.fs.stat(path)
                 self.message(
-                    ("Folder " if n.directory else "File ")
+                    ("Folder " if directory else "File ")
                     + path
                     + "   "
                     + str(meta["size"])
@@ -296,8 +296,7 @@ class Files(Window):
         view.index = self.index - self.offset
         self.actions.append(view)
         for j, name in enumerate(entries):
-            path = normalize(name, self.path)
-            isdir = self.fs.exists(path) and self.fs.node(path).directory
+            isdir = name in self.dirs
             y = 126 + j * 30
             if j == view.index:
                 s.round(side + 6, y, s.w - side - 36, 30, t.select, 8)
@@ -323,18 +322,11 @@ class Files(Window):
             self.button(
                 12 + i * 92, s.h - 78, 86, op, lambda op=op: self.perform(op), enabled=self.index >= 0
             )
-        vol = self.fs.resolve(self.path)[0]
-        status = vol.kind.upper()
-        if hasattr(vol, "disk"):
-            status += "   /   " + vol.disk.name + "   /   %d KiB free" % (vol.capacity()[1] // 1024)
-        elif vol.kind == "ramfs":
-            status += "   /   Volatile"
-        if vol.ro:
-            status += "   /   Read only"
+        status = rpc("volume", self.path)
         s.text(
             16,
             s.h - 34,
-            status + "   /   %d block devices" % len(self.fs.disks),
+            status,
             t.muted,
             limit=s.w - 120,
         )

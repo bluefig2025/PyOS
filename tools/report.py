@@ -32,6 +32,7 @@ def main():
     run("workspaces.log", "python3", "tests/desktop/workspaces.py", "--screenshots")
     run("processes.log", "python3", "tests/desktop/processes.py", "--screenshots")
     run("processes-tcg.log", "python3", "tests/desktop/processes.py", "--tcg")
+    run("multicore.log", "python3", "tests/desktop/multicore.py")
     run("storage.log", "python3", "tests/storage/guest_storage.py")
     run("persistence.log", "python3", "tests/storage/persistence.py")
     run("stress.log", "python3", "tests/desktop/stress.py")

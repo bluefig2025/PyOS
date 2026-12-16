@@ -59,6 +59,7 @@ test-desktop screenshots: image
 test-processes: image
 	python3 tests/desktop/processes.py --screenshots
 	python3 tests/desktop/processes.py --tcg
+	python3 tests/desktop/multicore.py
 test-stress: image
 	python3 tests/desktop/stress.py
 release: image
