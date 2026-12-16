@@ -156,6 +156,9 @@ class AHCI:
     def stop(self):
         if any(d.busy() for d in self.disks):
             raise OSError("busy disk")
+        self.quiesce()
+
+    def quiesce(self):
         if self.msi:
             reg = self.hw.reg
             reg(self.base + 4, 4, reg(self.base + 4, 4) & ~2)

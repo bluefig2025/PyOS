@@ -185,7 +185,10 @@ static mp_obj_t hw_irqs(mp_obj_t vec) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(hw_irqs_obj, hw_irqs);
 static mp_obj_t hw_apic(mp_obj_t base) {
-  if (positive(base) != 0xfee00000 || local_apic)
+  // The BSP retains its active LAPIC across a warm restart. Reinstall
+  // routing once per kernel after the ACPI table has been revalidated.
+  static int configured;
+  if (positive(base) != 0xfee00000 || configured)
     invalid_hw();
   uint32_t lo, hi;
   __asm__ volatile("rdmsr" : "=a"(lo), "=d"(hi) : "c"(0x1b));
@@ -195,6 +198,7 @@ static mp_obj_t hw_apic(mp_obj_t base) {
   __asm__ volatile("cli" ::: "memory");
   out8(0x21, 255);
   out8(0xa1, 255);
+  configured = 1;
   local_apic = (void *)0xfee00000UL;
   local_apic[0x80 / 4] = 0;
   local_apic[0x350 / 4] = 1 << 16;

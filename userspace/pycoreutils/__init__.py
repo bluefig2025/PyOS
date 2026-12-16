@@ -194,7 +194,10 @@ def panic(argv, c):
     import pyhal
 
     # This deliberate diagnostic has a healthy VFS. Never do I/O from panic().
+    from userspace.pyinit import prepare_restart
+
     c.fs.sync()
+    prepare_restart(c, synced=True)
     pyhal.panic()
 
 

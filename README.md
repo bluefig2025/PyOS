@@ -42,10 +42,12 @@ or select each process in PyTop and choose **End process** and then **Reap**.
 See the [process guide](docs/processes.md) for limitations and [Python API](docs/application-api.md)
 for the restricted runtime. The system console remains privileged.
 
-**Kernel diagnostic** — Save your work before using `panic` in PyTerminal
-or PyShell. It deliberately halts every CPU. QEMU stays open with the
-[console output over the desktop](docs/screenshots/desktop-panic.png).
-Close the VM and relaunch to recover. See [PyShell](docs/shell.md).
+**Kernel recovery** — Save your work before using `panic` in PyTerminal
+or PyShell. The [panic console](docs/screenshots/desktop-panic.png) waits
+for your choice when recovery is available. **F5** starts a fresh kernel
+inside the same VM. **Esc** leaves it halted. There is no automatic
+restart. Unsaved work and RAM files are lost on restart.
+See [PyShell](docs/shell.md#deliberate-kernel-panic).
 
 ## Try the desktop
 

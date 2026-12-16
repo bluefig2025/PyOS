@@ -11,6 +11,9 @@
 
 enum { WHITE = 0xf4f4f4, RED = 0xff8585, GOLD = 0xffcf70, CYAN = 0x8adfff };
 static unsigned char panicking;
+static int restart_armed;
+
+void panic_allow_restart(void) { restart_armed = 1; }
 static unsigned row, rows, column, columns;
 
 void panic_halt(void) {
@@ -182,11 +185,13 @@ static __attribute__((noreturn)) void diagnose(const char *reason,
     report(WHITE, "R14: %016lx  R15: %016lx\n", frame[1], frame[0]);
   }
   trace(pc, fp, sp, frame != NULL);
-  if (exception && rows > row + 2 && columns) {
+  int recover = restart_armed && !frame && (flags & 512) && restart_available();
+  unsigned footer = recover ? 4 : 1;
+  if (exception && rows > row + footer + 1 && columns) {
     // The full Python exception already went to COM1. Prefer the last lines
     // on a short display so the actual error and final halt line stay visible.
     size_t start = n;
-    unsigned remaining = rows - row - 2, chars = 0;
+    unsigned remaining = rows - row - footer - 1, chars = 0;
     while (start && remaining) {
       char ch = exception[--start];
       if (ch == '\n' || ++chars == columns) {
@@ -198,15 +203,40 @@ static __attribute__((noreturn)) void diagnose(const char *reason,
       start++;
     overlay(GOLD, exception + start, n - start);
   }
-  if (rows && row >= rows - 1) {
-    row = rows - 1;
+  if (rows >= footer && row > rows - footer) {
+    row = rows - footer;
     column = 0;
+  }
+  if (recover) {
+    const char *keys = "[F5] Restart kernel in place    [Esc] Halt\n";
+    const char *serial = "Serial: type restart or halt and press Enter.\n";
+    const char *stopped = "Kernel stopped. Automatic restart is disabled.\n";
+    report(GOLD, "Unsaved work and RAM files will be lost.\n");
+    unsigned controls = row;
+    report(CYAN, "%s", keys);
+    report(WHITE, "%s", serial);
+    report(RED, "%s", stopped);
+    if (recovery_key())
+      kernel_restart();
+    // Black ink erases exactly the cells occupied by the old prompt.
+    row = controls;
+    overlay(0, keys, strlen(keys));
+    overlay(0, serial, strlen(serial));
+    overlay(0, stopped, strlen(stopped));
+    row = controls;
   }
   report(RED, "System halted. Automatic restart is disabled.\n");
   panic_halt();
 }
 
+void panic_manual(void) {
+  diagnose("Manual panic requested from PyShell", NULL, NULL, 0,
+           __builtin_frame_address(0));
+}
+
 void panic(const char *s) {
+  // Native invariants always take precedence over earlier preparation.
+  restart_armed = 0;
   diagnose(s, NULL, NULL, 0, __builtin_frame_address(0));
 }
 

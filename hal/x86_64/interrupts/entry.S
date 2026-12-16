@@ -1,4 +1,15 @@
 .text
+// SysV RDI holds the original boot_info, RSI the reserved stack top.
+.global reenter_kernel
+reenter_kernel:
+ cli
+ cld
+ mov %rsi,%rsp
+ and $-16,%rsp
+ xor %ebp,%ebp
+ call kernel_entry
+ ud2
+
 .global load_gdt
 load_gdt:
  lgdt (%rdi)

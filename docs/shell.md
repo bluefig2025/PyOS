@@ -45,19 +45,37 @@ Save your work before running `panic`. The command takes no arguments and
 does not ask for confirmation. It synchronizes mounted filesystems first.
 If synchronization fails, the shell reports the error and cancels the command.
 
-The command then calls the native kernel panic handler. The handler sends
-a stop interrupt to the other CPUs, prints the reason over serial and on
-the framebuffer, and halts with interrupts disabled. On the desktop the
-console prints over the last frame, starting in the upper left. Each 8×16 bitmap
-character has a black background. The desktop stays visible past the end
-of each line. The report includes CPU and memory state, registers and up to
-ten native stack frames with function names. Hardware exceptions include the vector and error code.
-Uncaught supervisor exceptions include the actual Python traceback. A
-manual panic has no Python exception. Normal user script errors stay
-inside the process. QEMU stays open. No
-reset or shutdown is requested. Unsaved edits and RAM-only files will be
-lost when you close the VM. Close QEMU and launch it again to recover.
-Unexpected kernel panics do not attempt filesystem synchronization.
+The native panic handler stops scheduling and prints diagnostics over
+the frozen display and on COM1. It includes CPU and memory state, registers
+and up to ten named stack frames. The 8×16 bitmap console leaves the
+desktop visible past the end of each line. A supervisor exception includes
+the Python traceback. A manual panic has no Python exception. Ordinary
+user errors stay in the affected process.
+
+### Restarting in place
+
+When the prompt appears, PyOS waits indefinitely for an explicit choice.
+
+| Keyboard | Serial command followed by Enter | Result |
+|---|---|---|
+| F5 | `restart` | Start a fresh kernel in the running VM |
+| Esc | `halt` | Halt all CPUs until you close and relaunch QEMU |
+
+F5 uses the **same kernel already loaded in memory**. It skips firmware
+and the bootloader. It discards processes, unsaved edits, RAM files and the
+old interpreter. The original display mode and hardware timebase remain.
+The kernel discovers devices again and remounts a recognized PyOS home
+disk. Manually mounted volumes need to be mounted again. A restart is
+an attempt and may fail. There is no automatic retry.
+
+The prompt requires working hardware initialization, stopped disk drivers
+and confirmation from all other CPUs. The deliberate command syncs first.
+An unexpected supervisor exception does not sync and cannot offer recovery
+with a writable disk volume mounted. Native CPU faults, initialization
+failures, missing imports, interpreter exhaustion and failed safety checks
+leave the machine halted. A missing kernel module requires a corrected
+image. If the screen says `System halted`, close and relaunch QEMU.
+
 See the [manual panic](screenshots/desktop-panic.png),
 [supervisor traceback](screenshots/desktop-panic-traceback.png) and
 [page fault](screenshots/desktop-panic-page.png) captures.

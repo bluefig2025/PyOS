@@ -5,6 +5,7 @@ import os
 import pathlib
 import re
 import select
+import shutil
 import socket
 import subprocess
 import sys
@@ -227,6 +228,41 @@ def full(medium, accel=None):
         return g.checks
 
 
+def warm_start(g, keyboard=False):
+    if keyboard:
+        g.qcmd("human-monitor-command", {"command-line": "sendkey f5 50"})
+    else:
+        g.send("restart\r")
+    result = g.until(PROMPT)
+    for marker in ("Warm kernel restart requested", "PyKernel native entry",
+                   "MicroPython initialized", "PyInit started", "PyShell ready"):
+        g.contains(result, marker)
+    assert g.log.count(b"PyOS UEFI bootstrap") == 1
+    assert g.log.count(b"Boot services terminated") == 1
+    assert "CRITICAL PANIC" not in result
+    if g.graphical:
+        g.contains(result, "PyDesktop interactive")
+    g.cmd("cat /proc/cpuinfo", "active CPUs %d" % len(g.qcmd("query-cpus-fast")))
+    processes = g.cmd("ps", "drv-block")
+    g.contains(processes, "drv-input")
+    assert "spin" not in processes
+    g.cmd('python -c "print(6*7)"', "\n42\n")
+
+
+def hard_halt(g):
+    # Neither input path may revive a fatal panic or a confirmed halt.
+    g.send("restart\r")
+    g.qcmd("human-monitor-command", {"command-line": "sendkey f5 40"})
+    time.sleep(0.25)
+    assert not select.select([g.serial], [], [], 0)[0]
+    assert g.qcmd("query-status")["running"]
+    for cpu in g.qcmd("query-cpus-fast"):
+        regs = g.qcmd("human-monitor-command", {
+            "command-line": "info registers", "cpu-index": cpu["cpu-index"]})
+        assert "HLT=1" in regs and "CPL=0" in regs, regs
+        g.checks += 1
+
+
 def manual_panic(accel=None, graphical=False):
     """Require an actual guest halt, not a reset hidden by QEMU's -no-reboot."""
     label = "panic-desktop" if graphical else "panic-text"
@@ -247,7 +283,8 @@ def manual_panic(accel=None, graphical=False):
             g.send("panic\r")
         diagnostic = g.until(re.compile(
             rb"CRITICAL PANIC: Manual panic requested from PyShell.*?"
-            rb"System halted\. Automatic restart is disabled\.\r?\n", re.S))
+            rb"Kernel stopped\. Automatic restart is disabled\.\r?\n", re.S))
+        g.contains(diagnostic, "[F5] Restart kernel in place")
         for field in ("CPU: ", "RIP: ", "RSP: ", "Kernel call trace", "manual_panic+"):
             g.contains(diagnostic, field)
         assert "Traceback (most recent call last)" not in diagnostic
@@ -276,14 +313,51 @@ def manual_panic(accel=None, graphical=False):
         assert g.process.poll() is None and g.qcmd("query-status")["running"]
         assert not select.select([g.serial], [], [], 0)[0], "guest resumed or rebooted"
         for cpu in cpus:
+            if not cpu["cpu-index"]:  # Only the BSP wakes to check input.
+                continue
             regs = g.qcmd("human-monitor-command", {
                 "command-line": "info registers", "cpu-index": cpu["cpu-index"]})
             assert "HLT=1" in regs and "CPL=0" in regs, regs
             g.checks += 1
         g.screenshot()
         assert frame.read_bytes() == halted, "panic screen changed after halt"
-        print("PASS", label, len(cpus), "CPUs halted, VM still open", flush=True)
+        warm_start(g, keyboard=graphical)
+        g.send("panic\r")
+        g.until(re.compile(rb"CRITICAL PANIC: Manual.*?Kernel stopped\. Automatic restart is disabled\.\r?\n", re.S))
+        if graphical:
+            g.qcmd("human-monitor-command", {"command-line": "sendkey esc 40"})
+        else:
+            g.send("halt\r")
+        g.until(re.compile(rb"System halted\. Automatic restart is disabled\.\r?\n"))
+        hard_halt(g)
+        print("PASS", label, "warm restart and explicit halt", flush=True)
         return g.checks
+
+
+def restart_storage(accel, bus):
+    with tempfile.TemporaryDirectory(prefix="pyos-restart-") as tmp:
+        disk = pathlib.Path(tmp) / "scratch.img"
+        shutil.copyfile(ROOT / "dist" / ("PyOS-" + Guest.version + "-data.img"), disk)
+        with Guest("img", accel, "restart-" + bus, disks=[(bus, disk, False)]) as g:
+            g.cmd("mount", "/home fat32 rw")
+            g.cmd("echo saved > /home/user/warm.txt")
+            g.cmd("touch /tmp/old-session")
+            g.send("panic\r")
+            g.until(re.compile(rb"CRITICAL PANIC: Manual.*?Kernel stopped\. Automatic restart is disabled\.\r?\n", re.S))
+            warm_start(g)
+            g.cmd("mount", "/home fat32 rw")
+            g.cmd("cat /home/user/warm.txt", "saved")
+            assert "old-session" not in g.cmd("ls /tmp")
+            g.cmd("echo again > /home/user/warm.txt")
+            g.cmd("sync")
+            g.cmd("cat /home/user/warm.txt", "again")
+            # A real exception with writable storage cannot promise a sync.
+            g.send('kpython -c "raise BaseException(\'writable mount\')"\r')
+            out = g.until(re.compile(rb"CRITICAL PANIC: Python.*?System halted\. Automatic restart is disabled\.\r?\n", re.S))
+            assert "[F5]" not in out
+            hard_halt(g)
+            print("PASS", bus, "saved files, fresh RAM and unsafe restart refusal", flush=True)
+            return g.checks
 
 
 def main():
@@ -304,6 +378,8 @@ def main():
             count += g.checks
         count += manual_panic(args.accel, graphical=True)
         count += manual_panic("tcg")
+        for bus in ("virtio", "ahci"):
+            count += restart_storage(args.accel, bus)
         with Guest("img", args.accel, "panic-traceback", graphical=True) as g:
             g.cmd("pyfiles")
             time.sleep(0.2)
@@ -314,7 +390,7 @@ def main():
             # errors are isolated and must never trigger a system panic.
             g.send('kpython -c "raise BaseException(\'traceback verification\')"\r')
             diagnostic = g.until(re.compile(
-                rb"CRITICAL PANIC: Python kernel terminated.*?System halted\.", re.S))
+                rb"CRITICAL PANIC: Python kernel terminated.*?Kernel stopped\. Automatic restart is disabled\.\r?\n", re.S))
             for marker in ("Traceback (most recent call last)", 'File "kernel/main.py"',
                            "BaseException: traceback verification", "runtime_start+"):
                 g.contains(diagnostic, marker)
@@ -322,18 +398,34 @@ def main():
             after = frame.read_bytes()
             assert after != before and after[-1024*120*3:] == before[-1024*120*3:]
             assert "Text console restored" not in diagnostic
-            print("PASS uncaught supervisor traceback over the desktop", flush=True)
+            warm_start(g)
+            g.power("shutdown")
+            print("PASS supervisor traceback and desktop restart", flush=True)
+            count += g.checks
+        with Guest("img", args.accel, "panic-driver") as g:
+            # Simulate an incomplete hardware setup. A normal Python import
+            # error in a command is handled locally and never enters panic.
+            g.cmd('kpython -c "raise ImportError(\'test import\')"', "ImportError: test import")
+            g.cmd('kpython -c "from kernel.main import context; context.hw.ready=False"')
+            g.send("panic\r")
+            result = g.until(re.compile(
+                rb"CRITICAL PANIC: Manual.*?System halted\. Automatic restart is disabled\.\r?\n", re.S))
+            assert "[F5]" not in result
+            hard_halt(g)
+            print("PASS restart blocked when hardware setup is incomplete", flush=True)
             count += g.checks
         for name, vector in (("divide", 0), ("opcode", 6), ("protection", 13), ("page", 14), ("double", 8)):
             with Guest("img", args.accel, "fault-" + name) as g:
                 g.send('kpython -c "import pyhal; pyhal._test_fault(\'' + name + '\')"\r')
-                result = g.until(re.compile(rb"CRITICAL PANIC: native exception.*?System halted\.", re.S))
+                result = g.until(re.compile(rb"CRITICAL PANIC: native exception.*?System halted\. Automatic restart is disabled\.\r?\n", re.S))
                 g.contains(result, "vector=0x%016x" % vector)
                 for marker in ("CR2: ", "RAX: ", "Kernel call trace"):
                     g.contains(result, marker)
                 if name == "page":
                     g.contains(result, "Page fault (#PF)")
                     g.screenshot()
+                assert b"[F5]" not in g.log
+                hard_halt(g)
                 print("PASS native", name, "exception diagnostics", flush=True)
                 count += g.checks
     print("ALL BOOT TESTS PASSED:", count, "checks", flush=True)

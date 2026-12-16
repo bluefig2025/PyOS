@@ -140,6 +140,9 @@ class Transport:
     def stop(self):
         if any(d.busy() for d in self.disks):
             raise OSError("busy disk")
+        self.quiesce()
+
+    def quiesce(self):
         if self.common is not None:
             self.reset()
             self.d.config(4, 2, self.d.command)

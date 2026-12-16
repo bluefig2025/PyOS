@@ -51,6 +51,23 @@ print the vector, error code, CR2 and saved registers. An uncaught supervisor
 exception prints its full traceback on COM1 and as much of its final 4 KiB
 as fits on screen. No window server calls are needed to print the diagnostics.
 
+## Warm kernel restart
+
+PyInit arms recovery only after the drivers stop their DMA queues and
+disable active MSI. An interrupt on vector 50 moves each peer to the
+kernel address space before it acknowledges and parks. The bootstrap CPU
+checks its page table, allocator lock and peer acknowledgements. The
+scheduler remains stopped. The bootstrap CPU sleeps between interrupts
+while it checks PS/2 and COM1. Esc enters the permanent halt loop.
+
+F5 resets the reserved boot stack and calls `kernel_entry` with the original
+UEFI handoff. The linker separates live HAL state (including active page
+tables, CPU tables and interrupt routes) from resettable data. The kernel
+restores initialized globals from a cold-start snapshot, clears the other
+globals and interpreter heap, reconstructs physical memory accounting and
+starts the process scheduler again. Hardware discovery restarts secondary
+CPUs with INIT/SIPI. No reset register or firmware service is used.
+
 ## Hardware interfaces in 0.3.0
 
 `platform()` returns RSDP, DMA base and length, framebuffer base and length. `region(i)` returns a UEFI type, physical base and length until None. `firmware(address, size)` copies bounded firmware bytes. `port` and `reg` accept address, width and optional value. MMIO requires `iomap(base, size)`. `dma_copy(address, bytes_or_length)` and `fence()` provide arena transfer and ordering. `apic` performs the native interrupt handoff and `irqs(vector)` reads a native counter. `fb_read` bounds read-only framebuffer access. See [resources](hardware-resource-management.md) and [driver development](driver-development-guide.md).

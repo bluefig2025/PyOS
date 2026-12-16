@@ -27,11 +27,13 @@ Guest `shutdown` must terminate the QEMU process with status zero.
 application and checks platform reset. Five fresh boots induce native divide,
 invalid-opcode, GP, page and double faults and require the expected exception
 vector and panic diagnostic. All fault tests run on disposable VM images.
-The `--all` suite also triggers `panic` from PyTerminal and the text shell
-with busy processes. It checks the serial reason, stable framebuffer, live
-QEMU process and the halted state of every virtual CPU. A separate disposable
-desktop session raises an uncaught supervisor exception to verify that the
-traceback appears while the underlying desktop remains visible.
+The `--all` suite triggers `panic` from PyTerminal and the text shell
+with busy processes. It verifies a stable framebuffer, F5 and serial restart,
+a fresh process table, the same CPU count and exactly one firmware boot.
+A second panic tests Esc and serial halt. Disposable VirtIO and AHCI disks
+verify persistence, RAM loss and refusal to restart after an unexpected
+exception with writable storage. A RAM-only desktop exercises the Python
+traceback and restart path. Native faults must ignore both restart inputs.
 
 Retained outputs: `build/boot-*.log`, `build/qemu-*.log`,
 `build/framebuffer-*.ppm`; `tools/ppm-to-png.py` can encode captures as PNG for

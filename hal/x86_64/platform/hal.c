@@ -118,6 +118,10 @@ int map_io(uint64_t start, size_t size) {
   }
   return 1;
 }
+// A stopped CPU must release its user address space before the bootstrap
+// processor can recycle any pages. These flags live in the retained HAL.
+static unsigned parked;
+static volatile int recovery_wait;
 static void handle_interrupt(uint64_t *r) {
   uint64_t v = r[15];
 
@@ -125,7 +129,7 @@ static void handle_interrupt(uint64_t *r) {
     return;
   if (v < 32)
     panic_exception(r);
-  if (v == 32)
+  if (v == 32 && !recovery_wait)
     timer_ticks++;
   if (v == 44 || v == 33) {
     uint8_t status = in8(0x64);
@@ -165,7 +169,15 @@ uint64_t *interrupt_dispatch(uint64_t *r) {
   __atomic_add_fetch(&irq_stats[v], 1, __ATOMIC_RELAXED);
   if (v == 50) {
     local_apic[0xb0 / 4] = 0;
+    __asm__ volatile("mov %0,%%cr3" ::"r"(pml4) : "memory");
+    __atomic_fetch_or(&parked, 1u << cpu_index(), __ATOMIC_RELEASE);
     panic_halt();
+  }
+  // While waiting for an explicit decision, acknowledge interrupts but
+  // never enter the scheduler, dispatch user traps or wake stopped peers.
+  if (recovery_wait) {
+    handle_interrupt(r);
+    return r;
   }
   if (v == 49)
     return process_tick(r);
@@ -307,11 +319,87 @@ fail:
   startup_failed = 1;
   return 0;
 }
+int restart_available(void) {
+  uintptr_t root;
+  __asm__ volatile("mov %%cr3,%0" : "=r"(root));
+  if (cpu_index() || startup_failed || root != (uintptr_t)pml4 || pmm_lock)
+    return 0;
+  unsigned expected = (1u << cpu_count()) - 2;
+  for (unsigned i = 0; i < 1000000; ++i) {
+    if (__atomic_load_n(&parked, __ATOMIC_ACQUIRE) == expected) {
+      kr = kw;
+      // Discard bytes queued before the recovery prompt.
+      for (unsigned j = 0; j < 256 && (in8(0x64) & 1); j++)
+        in8(0x60);
+      for (unsigned j = 0; j < 256 && (in8(0x3fd) & 1); j++)
+        in8(0x3f8);
+      recovery_wait = 1;
+      return 1;
+    }
+    __asm__ volatile("pause");
+  }
+  return 0;
+}
+
+// Called with interrupts masked. PIT wakes the BSP for COM1 input too.
+int recovery_key(void) {
+  static const char restart[] = "restart", halt[] = "halt";
+  char line[sizeof restart];
+  unsigned n = 0;
+  int pressed = 0;
+  for (;;) {
+    __asm__ volatile("sti; hlt; cli" ::: "memory");
+    while (kr != kw) {
+      unsigned code = keys[kr];
+      kr = (kr + 1) & 1023;
+      if (code == 1)
+        return 0;
+      if (code == 0x3f)
+        pressed = 1;
+      if (pressed && code == 0xbf)
+        return 1;
+    }
+    while (in8(0x3fd) & 1) {
+      char c = in8(0x3f8);
+      if (c == '\r' || c == '\n') {
+        if (n == sizeof restart - 1 && !memcmp(line, restart, n))
+          return 1;
+        if (n == sizeof halt - 1 && !memcmp(line, halt, n))
+          return 0;
+        n = 0;
+      } else if (n < sizeof line)
+        line[n++] = c;
+    }
+  }
+}
+
+extern char data_start[], data_end[], data_backup[], bss_start[], bss_end[];
+void kernel_restart(void) {
+  text("Warm kernel restart requested\n");
+  // The stack is reserved by the loader, outside both reset regions.
+  // Drop the entire panic call chain before entering the new kernel.
+  extern void reenter_kernel(boot_info *, uintptr_t) __attribute__((noreturn));
+  reenter_kernel(boot, boot->stack + boot->stack_size);
+}
+
 void hardware_init(void) {
   if (pmm_init(&physical, boot))
     panic("invalid memory map or reserved region overlap");
   physical_initial = physical_free = physical.available;
   physical_total = physical.total;
+  if (recovery_wait) {
+    // Keep the working interrupt routes and timebase. APs remain parked
+    // until hardware discovery starts them again through INIT/SIPI.
+    online = 1;
+    parked = 0;
+    memset(cpu_map, 0, sizeof(cpu_map));
+    kr = kw = dropped = 0;
+    cpu_tables(0, process_init(pml4));
+    recovery_wait = 0;
+    __asm__ volatile("sti" ::: "memory");
+    text("Physical memory initialized; retained interrupt routes\n");
+    return;
+  }
   pml4[0] = (uint64_t)pdpt | 3;
   for (unsigned j = 0; j < 4; j++) {
     pdpt[j] = (uint64_t)pd[j] | 3;
@@ -383,6 +471,13 @@ void hardware_init(void) {
       "Physical memory initialized; own CR3, GDT, IDT; PIT and PS/2 enabled\n");
 }
 void kernel_entry(boot_info *b) {
+  if (recovery_wait) {
+    memcpy(data_start, data_backup, data_end - data_start);
+    memset(bss_start, 0, bss_end - bss_start);
+    memset((void *)b->heap, 0, b->heap_size);
+  } else {
+    memcpy(data_backup, data_start, data_end - data_start);
+  }
   boot = b;
   text("PyKernel native entry\n");
   hardware_init();

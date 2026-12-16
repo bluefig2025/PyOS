@@ -41,6 +41,7 @@ class Registry:
         self.drivers = {}
         self.resources = Resources()
         self.log = log
+        self.ready = False
 
     def bus(self, name, parent=None):
         if name in self.buses:

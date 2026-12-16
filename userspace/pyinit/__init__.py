@@ -98,9 +98,39 @@ def start(context):
         from userspace import admin
 
         admin.install(context)
+        context.hw.ready = True
     except Exception as e:
         sys.print_exception(e)
     from desktop import install
 
-    install(context)
-    Shell(context).run()
+    try:
+        install(context)
+        Shell(context).run()
+    except BaseException as exc:
+        # Preserve the original exception. Never try Python cleanup on a
+        # native fault, failed initialization or interpreter exhaustion.
+        if not isinstance(exc, (MemoryError, RuntimeError, ImportError)):
+            prepare_restart(context)
+        raise
+
+
+def prepare_restart(c, synced=False):
+    # All storage requests are synchronous. Before discarding the DMA arena,
+    # stop the transports and disable MSI. No filesystem I/O on a crash.
+    try:
+        import pyhal
+
+        if not c.hw.ready or c.fs.stopping:
+            return
+        if not synced and any(hasattr(v, "disk") and not v.ro for v in c.fs.mounts.values()):
+            return
+        for d in c.hw.pci:
+            if d.state in ("PROBING", "FAILED"):
+                return
+        for d in c.hw.pci:
+            if d.instance and d.state == "ACTIVE":
+                d.instance.quiesce()
+        pyhal._arm_restart()
+    except BaseException:
+        # Even a partially stopped controller makes warm restart unsafe.
+        return

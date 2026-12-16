@@ -12,7 +12,7 @@ Save documents under `/home/user`. Verify the mount with `mount` and use `shutdo
 
 ## Kernel and process management
 
-- `panic` deliberately halts the kernel and prints the reason, registers and native call trace over the current display. Fatal Python exceptions also show their traceback. Save work first. Close QEMU and relaunch to restart.
+- `panic` deliberately halts the kernel and prints the reason, registers and native call trace over the current display. Fatal Python exceptions also show their traceback. Save work first. When offered, F5 restarts the kernel inside the running VM and Esc halts it permanently. Processes and RAM files do not survive. Native faults and unsafe storage states stay halted.
 
 - Normal `python` commands, scripts launched through PATH and interactive Python use private ring 3 MicroPython processes. The hardware timer preempts busy programs. All eight graphical applications run in separate user processes. The compositor and shell services remain privileged.
 - Start a background command with `spawn -c "while True: pass"`. Use `ps`, `output PID`, `kill PID` and `wait PID`. PyTop can also end and reap jobs.
