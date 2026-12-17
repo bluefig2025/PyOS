@@ -7,6 +7,7 @@ These 1024×768 images came from a live QEMU framebuffer during desktop, storage
 ![Tiled editor and terminal](desktop-workspaces.png)
 ![Calendar on workspace two](desktop-calendar.png)
 ![PyTerminal running PyShell](desktop-terminal.png)
+![CPython 3.13.5 in PyTerminal on Windows QEMU](desktop-cpython.png)
 ![Maximized terminal after a Python expression](desktop-maximized-window.png)
 ![PyEdit above PyTerminal](desktop-multiple-windows.png)
 ![PyFiles browsing RAM storage](desktop-files.png)

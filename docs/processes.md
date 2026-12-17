@@ -176,4 +176,4 @@ The multicore suite additionally checks single-CPU fallback, simultaneous
 CPU progress, worker recovery, window termination, descriptor cleanup,
 binary I/O and path restrictions. Native allocator tests are part of `make test`.
 
-See the [26.0 validation results](process-validation.md).
+See the [CPython validation results](cpython-validation.md).

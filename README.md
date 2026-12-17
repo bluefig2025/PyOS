@@ -33,6 +33,8 @@ python -c "import sys, math; print(sys.implementation.name, sys.platform, math.s
 
 The [CPython port](docs/runtime-port.md) supports floating point, a frozen standard library and guest Python source imports. Python runs inside the VM. Native wheels, pip, networking, threads and PySide6 remain unavailable.
 
+[See the validation results and Windows screenshot](docs/cpython-validation.md).
+
 ## Try multicore scheduling
 
 The launcher starts two virtual CPUs. Choose one through eight with
