@@ -169,7 +169,7 @@ def execute(source, namespace, c, expression=False):
     except Exception as error:
         import sys
 
-        sys.print_exception(error)
+        __import__("traceback").print_exception(error)
         c.stdout.write(type(error).__name__ + ": " + str(error) + "\n")
         return 1
 

@@ -104,7 +104,7 @@ class Monitor(Window):
         for i, (name, val, maximum) in enumerate(
             (
                 ("Physical memory", total - free, total),
-                ("MicroPython heap", used, capacity),
+                ("CPython heap", used, capacity),
                 ("Graphics buffers", self.stats[4], capacity),
             )
         ):
@@ -260,7 +260,7 @@ class About(Window):
         s.text(84, 59, "PyOS " + process.version(), t.ink, heading)
         s.text(85, 88, "PyDesktop   /   Isolated applications", t.accent, bold)
         s.text(26, 130, "PyOS is an independent, bare-metal, Python-first operating system.", t.ink)
-        runtime = "MicroPython %d.%d.%d" % sys.implementation.version[:3]
+        runtime = "CPython %d.%d.%d" % sys.implementation.version[:3]
         entries = (
             ("Desktop", "PyDesktop   /   PyCompositor"),
             ("Platform", arch + "   /   " + vendor),
@@ -272,4 +272,4 @@ class About(Window):
         for i, (key, v) in enumerate(entries):
             s.text(26, 176 + i * 28, key, t.muted)
             s.text(188, 176 + i * 28, v, t.ink, bold)
-        s.text(26, s.h - 42, "MIT   /   MicroPython   /   GNU-EFI   /   DejaVu fonts", t.muted)
+        s.text(26, s.h - 42, "MIT   /   CPython   /   GNU-EFI   /   DejaVu fonts", t.muted)

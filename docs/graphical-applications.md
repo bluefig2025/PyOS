@@ -5,7 +5,7 @@ with the requested window. In a session they open an additional window.
 
 | Command | Operation |
 |---|---|
-| `pyterminal` | Execute PyShell commands, RAM and persistent scripts and interactive MicroPython. Up/Down recalls commands, Page Up/Down scrolls, Ctrl+L clears and Ctrl+D leaves the REPL. |
+| `pyterminal` | Execute PyShell commands, RAM and persistent scripts and interactive CPython 3.13.5. Up/Down recalls commands, Page Up/Down scrolls, Ctrl+L clears and Ctrl+D leaves the REPL. |
 | `pyfiles` | Browse from `/` or use Places to jump to Home, Root, Temporary, Volumes, Devices or System. Double-click to enter a directory or edit a file. Back, Next, Up and Refresh update the listing. Select a row for Open, Rename, Copy, Move, Delete or Info. |
 | `pyedit` | Create, open, edit and save plain text with line numbers. Ctrl+N/O/S and Ctrl+Shift+S invoke New, Open, Save and Save As. Enter accepts paths. File, Edit and Help expose menus or help. |
 | `pytop` | Inspect physical, native and GC allocation, graphics payload, windows, frame counts and drops. Select a PID to end a process or reap its status. Up/Down scrolls. User CPU samples come from timer interrupts. |

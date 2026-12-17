@@ -18,7 +18,7 @@ def install(context):
             context.desktop = Desktop(context)
             context.desktop.loop(name)
         except Exception as error:
-            sys.print_exception(error)
+            __import__("traceback").print_exception(error)
             context.log.log("ERROR", "Desktop stopped: " + str(error))
         # Restore text on logout and recoverable errors. A fatal exception
         # escaping the supervisor must leave the last desktop frame intact.
@@ -53,7 +53,7 @@ def install(context):
         for spec in registry:
             context.commands[spec[0]] = launch(spec[0])
     except Exception as err:
-        sys.print_exception(err)
+        __import__("traceback").print_exception(err)
         context.log.log("ERROR", "Application registry: " + str(err))
     if not pyhal.input_info()[3] and pyhal.framebuffer()[0]:
         start()

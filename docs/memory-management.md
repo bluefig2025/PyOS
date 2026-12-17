@@ -22,10 +22,9 @@ NX protection, private runtime memory and a stack guard. RAM above 4 GiB stays
 outside the physical allocator.
 
 Native kernel storage uses reserved static data and the physical allocator. The
-supervisor GC manages its preallocated 64 MiB heap. User interpreters manage
-private heaps within their process allocations.
-Physical availability does not decrease per Python object; `gc.mem_alloc()` and
-`gc.mem_free()` describe the runtime heap. `/proc/meminfo` and `free` report both
+supervisor uses a preallocated 64 MiB arena. User heaps can grow by up to
+32 MiB in 1 MiB allocations. `pyhal.heap_usage()` counts the supervisor's
+mapped bytes including memory retained by CPython. `/proc/meminfo` and `free` report both
 domains. `PhysicalTotal` sums loader, boot-service, runtime-service, conventional and ACPI RAM from
 the map and excludes MMIO/holes; it need not equal the VM command-line RAM size.
 `PhysicalAllocated` measures pages allocated since bootstrap, not boot reservations.

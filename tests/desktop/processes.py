@@ -43,7 +43,7 @@ def run(g, screenshots):
     assert [p[1] for p in drivers] == ["drv-block", "drv-input"]
     g.cmd("pyedit")
     baseline = available()
-    assert baseline == initial - 516 * 4096
+    assert baseline == initial - 2593 * 4096
     g.type("unsaved text")
     g.check("a.modified and a.area.text=='unsaved text'")
     # page-fault bits P, W, U, I distinguish supervisor, read-only, NX and absent.
@@ -52,13 +52,13 @@ def run(g, screenshots):
         ("read", 0x4000000, 5),
         ("write", base, 7),
         ("execute", None, 21),
-        ("guard", base + 0x19F000, 4),
+        ("guard", base + 0x19FF000, 4),
     ):
         pid = launch("--probe " + name)
         row = until(pid, "faulted")
         assert row[5] == 142 and row[7] == error, row
         if addr is None:
-            assert base + 0x1A0000 <= row[6] < base + 0x1E0000 and row[6] == row[8], row
+            assert base + 0x1A00000 <= row[6] < base + 0x1BE0000 and row[6] == row[8], row
         else:
             assert row[6] == addr, row
         assert available() == baseline
@@ -74,7 +74,7 @@ def run(g, screenshots):
     second = launch("--probe spin")
     time.sleep(0.25)
     snapshot = jobs()
-    assert available() == baseline - 2 * 516 * 4096
+    assert available() == baseline - 2 * 2593 * 4096
     g.type(" still here")
     g.check("a.modified and a.area.text=='unsaved text still here'")
     g.cmd("ps", "pyinit-service")
@@ -133,7 +133,7 @@ def run(g, screenshots):
     slots = 32 - len(drivers)
     ids = [launch("-c 'import process; process.sleep_ms(60000)'") for _ in range(slots)]
     g.cmd("spawn --probe spin", "process slots full")
-    assert available() == baseline - slots * 516 * 4096
+    assert available() == baseline - slots * 2593 * 4096
     for pid in ids:
         g.cmd("kill %d" % pid)
         collect(pid, "killed", 137)
@@ -158,6 +158,13 @@ def run(g, screenshots):
     g.type("x+23\n")
     time.sleep(0.15)
     g.check("'42' in a.output and a.repl is not None")
+    if screenshots:
+        for statement in ("import sys, math, json", "sys.implementation.name, sys.platform",
+                          "math.sqrt(2)", "json.dumps(dict(answer=x+23))"):
+            g.type(statement + "\n")
+            time.sleep(0.2)
+        g.check("'1.4142135623730951' in a.output and 'cpython' in a.output")
+        g.shot("cpython")
     g.key("ctrl", "d")
     g.close()
     assert not jobs() and available() == baseline
@@ -172,12 +179,15 @@ def run(g, screenshots):
         "PASS PID lifecycle, full table, Ctrl+C, persistent user REPL and no leaked frames", flush=True
     )
 
+    # Large allocations use additional pages outside the initial mapping.
+    g.cmd('python -c "a=bytearray(8388608);a[-1]=42;print(len(a),a[-1])"', "8388608 42")
+    assert available() == baseline
     # These tracebacks belong to the child and are expected in the output log.
     for source, why in (
-        ("import pyhal", "ImportError"),
-        ("import kernel", "ImportError"),
-        ("open('/tmp/../etc/denied','w')", "OSError"),
-        ("bytearray(8388608)", "MemoryError"),
+        ("import pyhal", "ModuleNotFoundError"),
+        ("import kernel", "ModuleNotFoundError"),
+        ("open('/tmp/../etc/denied','w')", "PermissionError"),
+        ("bytearray(67108864)", "MemoryError"),
     ):
         g.cmd('python -c "' + source + '"', why)
         g.cmd("echo $?", "\n1\n")
@@ -199,8 +209,9 @@ if __name__ == "__main__":
         run(guest, args.screenshots)
         guest.power("shutdown")
     if args.screenshots:
-        src = ROOT / "build/desktop-processes.ppm"
-        subprocess.run(["python3", "tools/ppm-to-png.py", str(src)], check=True)
         dest = ROOT / "dist/screenshots"
         dest.mkdir(exist_ok=True)
-        shutil.copyfile(src.with_suffix(".png"), dest / "desktop-processes.png")
+        for name in ("processes", "cpython"):
+            src = ROOT / "build" / ("desktop-" + name + ".ppm")
+            subprocess.run(["python3", "tools/ppm-to-png.py", str(src)], check=True)
+            shutil.copyfile(src.with_suffix(".png"), dest / src.with_suffix(".png").name)

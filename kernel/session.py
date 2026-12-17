@@ -96,7 +96,7 @@ class Session:
             if source.strip() == "python":
                 self.repl = processes.launch([], self, True)
                 self.job = self.repl
-                self.write("MicroPython in user mode   |   Ctrl+D to return\n")
+                self.write("CPython " + processes.PYTHON_VERSION + " in user mode   |   Ctrl+D to return\n")
             else:
                 self.env["?"] = str(run_line(source, self))
                 self.fs.release(self.cwd)

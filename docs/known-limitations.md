@@ -4,12 +4,12 @@
   Boot, physical machines, dynamic ELF relocation, GOP bitmask/palette modes and
   framebuffers above 4 GiB are unsupported. The kernel must load at 64 MiB.
 - The physical allocator tracks up to 256 conventional RAM ranges below 4 GiB.
-  A new process requires 516 contiguous pages. There is no swap. Firmware
+  A new process requires 2,593 contiguous pages. There is no swap. Firmware
   pages remain reserved and the boot map buffer is 128 KiB.
 - [User processes](processes.md) require NX and run a fixed image with private
   pages. The 32 slots include two protected drivers, each open window and
   completed jobs pending collection. Filesystem operations use a supervisor broker.
-  User code cannot load external modules or arbitrary executables.
+  User code can import guest Python files. Native extension loading and arbitrary executables are unsupported.
 - The supervisor retains broad RWX identity mappings. The shell, compositor, low-level transports and
   `kpython` share kernel privilege and a 64 MiB heap. A privileged callback can
   still stall desktop or kernel services. There is no account separation.
@@ -17,7 +17,7 @@
   Ring overflow drops bytes. Bulk serial input can lose characters, especially
   when piped into Windows QEMU. Pace automated input and wait for the prompt.
 - PIT-derived milliseconds have 10 ms resolution and divisor drift. The panel uses an initial UEFI
-  clock reading with no subsequent synchronization or timezone adjustment. Python floats and true division are disabled.
+  clock reading with no subsequent synchronization or timezone adjustment. The [CPython port](runtime-port.md) supports floating point and true division.
 - PyEdit accepts documents up to 60,000 UTF-8 bytes. User-mode requests and drawing lists must each fit in 64 KiB. Large folder listings and clipboard transfers can exceed this limit.
 - The root filesystem is volatile. A marked FAT32 volume can persist `/home`. No Unix permissions, reliable timestamps, hardlinks, symlinks, directory-tree moves or atomic rename. The firmware ESP stays read-only.
 - PS/2 translated Set 1 and ASCII only; no USB, international layouts, keyboard
@@ -35,7 +35,7 @@ not implemented features. See the final report for the tested acceptance scope.
 
 ## Desktop boundaries and observed issues
 
-- The 64 MiB GC heap includes surface buffers, documents and Python objects.
+- The 64 MiB supervisor arena includes surface buffers, documents and Python objects.
   Eight windows is the registry limit. Many large windows, large documents or
   undo histories can exhaust the heap earlier. There is no swap.
 - Direct 32-bit CPU rendering with composited edges, shadows and icons, boot-time

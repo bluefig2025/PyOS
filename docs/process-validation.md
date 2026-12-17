@@ -1,4 +1,4 @@
-# PyOS 26.0 kernel validation
+# Historical PyOS 26.0 kernel validation (b132511)
 
 A clean checkout of kernel source `b132511` and the pinned MicroPython
 submodule passed `make image` and `IDLE_SECONDS=60 python3 tools/report.py`.

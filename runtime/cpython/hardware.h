@@ -1,4 +1,4 @@
-#include "py/objint.h"
+
 // Privileged bridges. Physical addresses are identity mapped on the initial
 // CPU.
 static uint8_t arena[2 << 20] __attribute__((aligned(4096)));
@@ -7,36 +7,37 @@ static struct {
 } mappings[96];
 static int nmaps;
 
-static void invalid_hw(void) {
-  mp_raise_ValueError(MP_ERROR_TEXT("invalid hardware range"));
-}
-static uint64_t positive(mp_obj_t value) {
-  mp_int_t n = mp_obj_get_int(value);
+static void invalid_hw(void) { invalid("invalid hardware range"); }
+static uint64_t positive(Obj value) {
+  long n = number(value);
   if (n < 0)
     invalid_hw();
   return n;
 }
-static mp_obj_t hw_platform(void) {
-  mp_obj_t v[] = {mp_obj_new_int_from_ull(boot->rsdp),
-                  mp_obj_new_int_from_ull((uintptr_t)arena),
-                  mp_obj_new_int(sizeof arena),
-                  mp_obj_new_int_from_ull(boot->framebuffer),
-                  mp_obj_new_int_from_ull(boot->framebuffer_size)};
-  return mp_obj_new_tuple(5, v);
+static Obj hw_platform(size_t nargs, Obj const *args) {
+
+  Obj v[] = {unsigned_integer(boot->rsdp), unsigned_integer((uintptr_t)arena),
+             integer(sizeof arena), unsigned_integer(boot->framebuffer),
+             unsigned_integer(boot->framebuffer_size)};
+  return tuple(5, v);
 }
-static MP_DEFINE_CONST_FUN_OBJ_0(hw_platform_obj, hw_platform);
-static mp_obj_t hw_region(mp_obj_t index) {
+METHOD(hw_platform, 0, 0)
+static Obj hw_region(size_t nargs, Obj const *args) {
+  Obj index = args[0];
+
   uint64_t i = positive(index);
   if (i >= boot->map_size / boot->desc_size)
-    return mp_const_none;
+    return Py_None;
   memory_descriptor *d = (void *)(boot->map + i * boot->desc_size);
-  mp_obj_t values[] = {mp_obj_new_int_from_uint(d->type),
-                       mp_obj_new_int_from_ull(d->physical),
-                       mp_obj_new_int_from_ull(d->pages * 4096)};
-  return mp_obj_new_tuple(3, values);
+  Obj values[] = {unsigned_integer(d->type), unsigned_integer(d->physical),
+                  unsigned_integer(d->pages * 4096)};
+  return tuple(3, values);
 }
-static MP_DEFINE_CONST_FUN_OBJ_1(hw_region_obj, hw_region);
-static mp_obj_t hw_firmware(mp_obj_t base, mp_obj_t size) {
+METHOD(hw_region, 1, 1)
+static Obj hw_firmware(size_t nargs, Obj const *args) {
+  Obj base = args[0];
+  Obj size = args[1];
+
   uint64_t a = positive(base), n = positive(size);
   if (!a || !n || n > 1048576 || a + n > 0x100000000ULL)
     invalid_hw();
@@ -44,13 +45,16 @@ static mp_obj_t hw_firmware(mp_obj_t base, mp_obj_t size) {
     memory_descriptor *d = (void *)(boot->map + off);
     if ((d->type == 9 || d->type == 10 || d->type == 6 || d->type == 4) &&
         a >= d->physical && a + n <= d->physical + d->pages * 4096)
-      return mp_obj_new_bytes((void *)a, n);
+      return bytestring((void *)a, n);
   }
   invalid_hw();
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_2(hw_firmware_obj, hw_firmware);
-static mp_obj_t hw_iomap(mp_obj_t base, mp_obj_t size) {
+METHOD(hw_firmware, 2, 2)
+static Obj hw_iomap(size_t nargs, Obj const *args) {
+  Obj base = args[0];
+  Obj size = args[1];
+
   uint64_t a = positive(base), n = positive(size);
   if (a < 0x100000 || n == 0 || n > (256ULL << 20) || a + n > (128ULL << 39))
     invalid_hw();
@@ -71,10 +75,13 @@ static mp_obj_t hw_iomap(mp_obj_t base, mp_obj_t size) {
   mappings[nmaps++].end = a + n;
   return base;
 }
-static MP_DEFINE_CONST_FUN_OBJ_2(hw_iomap_obj, hw_iomap);
+METHOD(hw_iomap, 2, 2)
 // The current kernel maps the low 4 GiB and explicit MMIO windows 1:1.
 // Never accept arbitrary Python object addresses or unmapped high addresses.
-static mp_obj_t hw_physical(mp_obj_t address, mp_obj_t length) {
+static Obj hw_physical(size_t nargs, Obj const *args) {
+  Obj address = args[0];
+  Obj length = args[1];
+
   uint64_t a = positive(address), n = positive(length);
   if (!a || !n || a + n < a)
     invalid_hw();
@@ -84,10 +91,10 @@ static mp_obj_t hw_physical(mp_obj_t address, mp_obj_t length) {
     if (a >= mappings[i].base && a + n <= mappings[i].end)
       return address;
   invalid_hw();
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_2(hw_physical_obj, hw_physical);
-static mp_obj_t hw_reg(size_t n, const mp_obj_t *v) {
+METHOD(hw_physical, 2, 2)
+static Obj hw_reg(size_t n, const Obj *v) {
   uint64_t a = positive(v[0]), w = positive(v[1]);
   if ((w != 1 && w != 2 && w != 4 && w != 8) || a % w)
     invalid_hw();
@@ -99,13 +106,10 @@ static mp_obj_t hw_reg(size_t n, const mp_obj_t *v) {
     invalid_hw();
   uint64_t value = 0;
   if (n == 3) {
-    if (!mp_obj_is_int(v[2]) || mp_obj_int_sign(v[2]) < 0)
-      invalid_hw();
-    if (mp_obj_is_small_int(v[2])) {
-      value = positive(v[2]);
-      if (w < 8 && value >= (1ULL << (8 * w)))
-        invalid_hw();
-    } else if (!mp_obj_int_to_bytes_impl(v[2], false, w, (byte *)&value))
+    value = PyLong_AsUnsignedLongLong(v[2]);
+    if (PyErr_Occurred())
+      fail();
+    if (w < 8 && value >= (1ULL << (8 * w)))
       invalid_hw();
   }
 #define ACCESS(t)                                                              \
@@ -124,10 +128,10 @@ static mp_obj_t hw_reg(size_t n, const mp_obj_t *v) {
   else
     ACCESS(uint64_t);
 #undef ACCESS
-  return n == 3 ? mp_const_none : mp_obj_new_int_from_ull(value);
+  return n == 3 ? Py_None : unsigned_integer(value);
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(hw_reg_obj, 2, 3, hw_reg);
-static mp_obj_t hw_port(size_t n, const mp_obj_t *v) {
+METHOD(hw_reg, 2, 3)
+static Obj hw_port(size_t n, const Obj *v) {
   uint64_t p = positive(v[0]), w = positive(v[1]),
            x = n == 3 ? positive(v[2]) : 0;
   if ((w != 1 && w != 2 && w != 4) || p + w > 65536 || x >= (1ULL << (w * 8)))
@@ -141,7 +145,7 @@ static mp_obj_t hw_port(size_t n, const mp_obj_t *v) {
       __asm__ volatile("outw %0,%1" ::"a"((uint16_t)r), "d"((uint16_t)p));
     else
       out8(p, r);
-    return mp_const_none;
+    return Py_None;
   }
   if (w == 4)
     __asm__ volatile("inl %1,%0" : "=a"(r) : "d"((uint16_t)p));
@@ -151,40 +155,48 @@ static mp_obj_t hw_port(size_t n, const mp_obj_t *v) {
     r = t;
   } else
     r = in8(p);
-  return mp_obj_new_int_from_uint(r);
+  return unsigned_integer(r);
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(hw_port_obj, 2, 3, hw_port);
-static mp_obj_t hw_dma_copy(mp_obj_t addr, mp_obj_t data) {
+METHOD(hw_port, 2, 3)
+static Obj hw_dma_copy(size_t nargs, Obj const *args) {
+  Obj addr = args[0];
+  Obj data = args[1];
+
   uint64_t a = positive(addr), off = a - (uintptr_t)arena;
   if (off >= sizeof arena)
     invalid_hw();
-  if (mp_obj_is_int(data)) {
+  if (PyLong_Check(data)) {
     uint64_t n = positive(data);
     if (n > sizeof arena - off)
       invalid_hw();
-    return mp_obj_new_bytes(arena + off, n);
+    return bytestring(arena + off, n);
   }
-  mp_buffer_info_t buf;
-  mp_get_buffer_raise(data, &buf, MP_BUFFER_READ);
+  Span buf;
+  span(data, &buf, 0);
   if (buf.len > sizeof arena - off)
     invalid_hw();
   memcpy(arena + off, buf.buf, buf.len);
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_2(hw_dma_copy_obj, hw_dma_copy);
-static mp_obj_t hw_fence(void) {
+METHOD(hw_dma_copy, 2, 2)
+static Obj hw_fence(size_t nargs, Obj const *args) {
+
   __asm__ volatile("mfence" ::: "memory");
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_0(hw_fence_obj, hw_fence);
-static mp_obj_t hw_irqs(mp_obj_t vec) {
+METHOD(hw_fence, 0, 0)
+static Obj hw_irqs(size_t nargs, Obj const *args) {
+  Obj vec = args[0];
+
   uint64_t v = positive(vec);
   if (v > 255)
     invalid_hw();
-  return mp_obj_new_int_from_ull(irq_stats[v]);
+  return unsigned_integer(irq_stats[v]);
 }
-static MP_DEFINE_CONST_FUN_OBJ_1(hw_irqs_obj, hw_irqs);
-static mp_obj_t hw_apic(mp_obj_t base) {
+METHOD(hw_irqs, 1, 1)
+static Obj hw_apic(size_t nargs, Obj const *args) {
+  Obj base = args[0];
+
   // The BSP retains its active LAPIC across a warm restart. Reinstall
   // routing once per kernel after the ACPI table has been revalidated.
   static int configured;
@@ -194,7 +206,7 @@ static mp_obj_t hw_apic(mp_obj_t base) {
   __asm__ volatile("rdmsr" : "=a"(lo), "=d"(hi) : "c"(0x1b));
   if (hi || (lo & 0xfffffc00) != 0xfee00800)
     invalid_hw();
-  hw_iomap(base, MP_OBJ_NEW_SMALL_INT(4096));
+  hw_iomap(2, (Obj[]){base, integer(4096)});
   __asm__ volatile("cli" ::: "memory");
   out8(0x21, 255);
   out8(0xa1, 255);
@@ -204,15 +216,18 @@ static mp_obj_t hw_apic(mp_obj_t base) {
   local_apic[0x350 / 4] = 1 << 16;
   local_apic[0xf0 / 4] = 0x1ff;
   __asm__ volatile("sti" ::: "memory");
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_1(hw_apic_obj, hw_apic);
-static mp_obj_t hw_fb_read(mp_obj_t offset, mp_obj_t count) {
+METHOD(hw_apic, 1, 1)
+static Obj hw_fb_read(size_t nargs, Obj const *args) {
+  Obj offset = args[0];
+  Obj count = args[1];
+
   uint64_t start = positive(offset), n = positive(count);
   if (!boot->framebuffer || start > boot->framebuffer_size || n > (4 << 20))
     invalid_hw();
   if (n > boot->framebuffer_size - start)
     n = boot->framebuffer_size - start;
-  return mp_obj_new_bytes((void *)(boot->framebuffer + start), n);
+  return bytestring((void *)(boot->framebuffer + start), n);
 }
-static MP_DEFINE_CONST_FUN_OBJ_2(hw_fb_read_obj, hw_fb_read);
+METHOD(hw_fb_read, 2, 2)

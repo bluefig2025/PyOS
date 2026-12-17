@@ -6,8 +6,27 @@
 #include <string.h>
 
 #define PAGE 4096
-#define TABLES 4
-#define PAGES (TABLES + USER_END / PAGE)
+#define TABLES (3 + (USER_END + HEAP_CHUNK * HEAP_CHUNKS) / 0x200000)
+#define PAGES (TABLES + (USER_END - USER_DATA) / PAGE)
+struct context_ext {
+  uint64_t fs;
+  unsigned char fp[512] __attribute__((aligned(16)));
+};
+static void set_fs(uint64_t base) {
+  __asm__ volatile("wrmsr" ::"c"(0xc0000100), "a"((uint32_t)base),
+                   "d"((uint32_t)(base >> 32))
+                   : "memory");
+}
+static void save_ext(struct context_ext *ext) {
+  unsigned low, high;
+  __asm__ volatile("fxsave64 %0" : "=m"(ext->fp));
+  __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(0xc0000100));
+  ext->fs = ((uint64_t)high << 32) | low;
+}
+static void load_ext(struct context_ext *ext) {
+  set_fs(ext->fs);
+  __asm__ volatile("fxrstor64 %0" ::"m"(ext->fp));
+}
 #define NX (1ULL << 63)
 #define PRESENT 1
 #define WRITABLE 2
@@ -29,9 +48,11 @@ enum {
   WORDS = 22
 };
 struct task {
+  struct context_ext ext;
   struct process_info info;
   uint64_t regs[WORDS], root, wake;
-  unsigned running, cancel;
+  unsigned running, cancel, chunks;
+  uint64_t extra[HEAP_CHUNKS];
   size_t message_len;
   char *message;
   char output[OUTPUT_SIZE];
@@ -39,6 +60,7 @@ struct task {
 static struct task tasks[PROCESS_LIMIT];
 static uint64_t *kernel_root;
 static struct cpu {
+  struct context_ext ext;
   uint64_t *kernel_frame;
   struct task *current;
   uint64_t ticks;
@@ -92,7 +114,8 @@ static void map_image(struct task *t) {
   memcpy(root, kernel_root, PAGE);
   root[USER_BASE >> 39] = (uintptr_t)pdp | 7;
   pdp[0] = (uintptr_t)pd | 7;
-  pd[0] = (uintptr_t)pt | 7;
+  for (unsigned i = 0; i < TABLES - 3; i++)
+    pd[i] = (uintptr_t)(pt + 512 * i) | 7;
   for (unsigned off = 0; off < USER_END; off += PAGE) {
     if (off == USER_GUARD)
       continue;
@@ -101,7 +124,9 @@ static void map_image(struct task *t) {
       flags |= NX;
     if (off >= USER_DATA && off < USER_SOURCE)
       flags |= WRITABLE;
-    pt[off / PAGE] = (t->root + TABLES * PAGE + off) | flags;
+    uint64_t page = off < USER_DATA ? (uintptr_t)_binary_user_bin_start + off
+                                    : t->root + TABLES * PAGE + off - USER_DATA;
+    pt[off / PAGE] = page | flags;
   }
 }
 
@@ -124,7 +149,8 @@ int process_spawn(const char *name, const char *source, size_t n,
   if (i == PROCESS_LIMIT)
     return -11;
   size_t len = _binary_user_bin_end - _binary_user_bin_start;
-  if (len > USER_GUARD)
+  if (len < USER_DATA || len > USER_GUARD ||
+      ((uintptr_t)_binary_user_bin_start & (PAGE - 1)))
     return -22;
   struct task *t = &tasks[i];
   // Only the BSP creates processes. Keep the slot invisible until publish.
@@ -136,10 +162,15 @@ int process_spawn(const char *name, const char *source, size_t n,
     return -12;
   map_image(t);
   char *image = (void *)(t->root + TABLES * PAGE);
-  memcpy(image, _binary_user_bin_start, len);
-  memcpy(image + USER_SOURCE, source, n);
-  memcpy(image + USER_SOURCE + n, args, arglen);
-  memcpy(image + USER_SOURCE + n + arglen, input, inlen);
+  memcpy(image, _binary_user_bin_start + USER_DATA, len - USER_DATA);
+  // Default x87 control word and SSE MXCSR, empty register file.
+  t->ext.fp[0] = 0x7f;
+  t->ext.fp[1] = 3;
+  t->ext.fp[24] = 0x80;
+  t->ext.fp[25] = 0x1f;
+  memcpy(image + (USER_SOURCE - USER_DATA), source, n);
+  memcpy(image + (USER_SOURCE - USER_DATA) + n, args, arglen);
+  memcpy(image + (USER_SOURCE - USER_DATA) + n + arglen, input, inlen);
   size_t size = strlen(name);
   if (size >= sizeof(t->info.name))
     size = sizeof(t->info.name) - 1;
@@ -165,6 +196,8 @@ int process_spawn(const char *name, const char *source, size_t n,
 static void terminate(struct task *t, unsigned state, unsigned status) {
   t->info.state = state;
   t->info.status = status;
+  while (t->chunks)
+    release_pages(t->extra[--t->chunks], HEAP_CHUNK / PAGE);
   release_pages(t->root, PAGES);
   t->root = 0;
 }
@@ -209,7 +242,8 @@ int process_line(uint32_t pid, const char *source, size_t n) {
     struct task *t = &tasks[i];
     if (t->info.state != INPUT || t->info.pid != pid)
       continue;
-    memcpy((void *)(t->root + TABLES * PAGE + USER_SOURCE), source, n);
+    memcpy((void *)(t->root + TABLES * PAGE + (USER_SOURCE - USER_DATA)),
+           source, n);
     t->info.length = t->info.dropped = 0;
     t->regs[RAX] = n;
     t->info.state = READY;
@@ -264,6 +298,8 @@ void process_dispatch(uint32_t pid) {
 }
 static uint64_t *resume_kernel(struct cpu *cpu, uint64_t *frame) {
   struct task *t = cpu->current;
+  save_ext(&t->ext);
+  load_ext(&cpu->ext);
   memcpy(t->regs, frame, sizeof(t->regs));
   switch_root(kernel_root);
   cpu->current = NULL;
@@ -299,7 +335,9 @@ uint64_t *process_tick(uint64_t *frame) {
     t->running = 1;
     t->info.cpus |= 1U << id;
     t->info.slices++;
+    save_ext(&cpu->ext);
     switch_root((void *)t->root);
+    load_ext(&t->ext);
     frame = t->regs;
     break;
   }
@@ -308,20 +346,22 @@ done:
   return frame;
 }
 
-// Translate through the owned physical allocation, never dereference a user
-// pointer directly. The only hole inside the private mapping is the guard.
+// The current user CR3 covers the fixed image and the committed heap.
+// Validate the entire copy, including the guard and uncommitted tail.
 static long write_output(struct task *t, uint64_t ptr, uint64_t n) {
   if (n > 1024)
     return -22;
   if (!n)
     return 0;
   uint64_t off = ptr - USER_BASE;
-  if (off > USER_END - n || (off < USER_GUARD + PAGE && off + n > USER_GUARD))
+  if (off > USER_END + t->chunks * HEAP_CHUNK - n ||
+      (off < USER_GUARD + PAGE && off + n > USER_GUARD))
     return -14;
   size_t room = OUTPUT_SIZE - t->info.length;
   size_t copy = n < room ? n : room;
-  memcpy(t->output + t->info.length, (void *)(t->root + TABLES * PAGE + off),
-         copy);
+  // SYS_WRITE still runs on the validated caller mapping, including shared
+  // code.
+  memcpy(t->output + t->info.length, (void *)ptr, copy);
   t->info.length += copy;
   if (t->info.dropped <= UINT32_MAX - (n - copy))
     t->info.dropped += n - copy;
@@ -365,13 +405,44 @@ static uint64_t *trap(struct cpu *cpu, uint64_t *frame) {
         !((off >= USER_DATA && off <= USER_GUARD - MESSAGE_SIZE) ||
           (off >= USER_GUARD + PAGE && off <= USER_SOURCE - MESSAGE_SIZE)))
       break;
-    t->message = (char *)(t->root + TABLES * PAGE + off);
+    t->message = (char *)(t->root + TABLES * PAGE + (off - USER_DATA));
     t->message_len = frame[RSI];
     t->info.state = REQUEST;
     return resume_kernel(cpu, frame);
   }
+  case SYS_GROW: {
+    // Only append a fresh run to this process. No caller-supplied address.
+    if (t->chunks == HEAP_CHUNKS) {
+      result = -12;
+      break;
+    }
+    uint64_t page = alloc_pages(HEAP_CHUNK / PAGE);
+    if (!page) {
+      result = -12;
+      break;
+    }
+    unsigned offset = USER_END + t->chunks * HEAP_CHUNK;
+    t->extra[t->chunks++] = page;
+    uint64_t *pt = (uint64_t *)(t->root + 3 * PAGE);
+    for (unsigned i = 0; i < HEAP_CHUNK; i += PAGE)
+      pt[(offset + i) / PAGE] = (page + i) | USER | PRESENT | WRITABLE | NX;
+    switch_root((void *)t->root);
+    result = USER_BASE + offset;
+    break;
+  }
+  case SYS_TLS:
+    if (a < USER_BASE + USER_DATA || a >= USER_BASE + USER_GUARD)
+      result = -14;
+    else {
+      set_fs(a);
+      result = 0;
+    }
+    break;
   case SYS_PID:
     result = t->info.pid;
+    break;
+  case SYS_EPOCH:
+    result = boot_epoch();
     break;
   case SYS_TICKS:
     result = timer_ticks * 10;

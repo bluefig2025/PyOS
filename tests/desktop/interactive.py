@@ -133,7 +133,7 @@ def main():
         g.check("a.stats[:3]==__import__('pyhal').memory()[:3] and a.stats[4]==d.memory()")
         g.cmd('kpython -c "from kernel.main import context as c; a=c.desktop.active(); a.old=a.stats"')
         time.sleep(1.3)
-        g.check("a.stats[-1]>a.old[-1] and a.stats[3]!=a.old[3]")
+        g.check("a.stats[-1]>a.old[-1] and 0<a.stats[3]<=__import__('pyhal').memory()[3]")
         g.shot("system-monitor")
         g.close()
         g.cmd("pysettings")

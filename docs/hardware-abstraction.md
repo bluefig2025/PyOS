@@ -12,7 +12,7 @@ diagnostic commands can import it. The ring 3 runtime has its own
 | `vendor()` | CPUID vendor string |
 | `features()` | Raw CPUID leaf 1 ECX/EDX bit fields |
 | `ticks_ms()` | PIT IRQ counter times 10; monotonic since IRQ setup |
-| `memory()` | Map RAM total, allocator available, post-bootstrap allocated bytes, GC heap capacity |
+| `memory()` | Map RAM total, allocator available, post-bootstrap allocated bytes, supervisor arena capacity |
 | `alloc_pages(n)` | Zeroed contiguous 4 KiB physical pages; positive count, MemoryError on exhaustion |
 | `in8(port)`, `out8(port,value)` | Range-checked x86 port operations |
 | `interrupt_mask(enabled)` | STI or CLI; unsafe for ordinary application use |

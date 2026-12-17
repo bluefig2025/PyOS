@@ -1,5 +1,4 @@
 import pyhal
-import gc
 
 
 def version():
@@ -15,4 +14,4 @@ def memory_report():
     return ("PhysicalTotal: %d bytes\nPhysicalAvailable: %d bytes\n"
             "PhysicalAllocated: %d bytes\nRuntimeHeap: %d bytes\n"
             "GCAllocated: %d bytes\nGCFree: %d bytes\n" %
-            (total, available, allocated, heap, gc.mem_alloc(), gc.mem_free()))
+            (total, available, allocated, heap, pyhal.heap_usage(), heap - pyhal.heap_usage()))

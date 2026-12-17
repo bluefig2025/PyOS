@@ -74,7 +74,7 @@ def dispatch(argv, context):
         context.log.log("ERROR", argv[0] + ": " + str(error))
         import sys
 
-        sys.print_exception(error)
+        __import__("traceback").print_exception(error)
         return 1
 
 

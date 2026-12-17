@@ -28,7 +28,7 @@ cooperative kernel tasks; `free` reports allocator and GC domains; `dmesg` reads
 bounded kernel log. These are independent implementations, not GNU programs.
 
 `python /path.py` executes a file in a new user process. `python -c "source"`
-runs inline code. Bare `python` starts a private interactive process that
+runs inline code. `python -m module` executes a module and `python -V` prints the CPython version. Bare `python` starts a private interactive process that
 accepts statements and indented blocks terminated by an empty line. Use
 `spawn` to launch a background job, `ps` to inspect it, `output PID` to read
 its output and `wait PID` to collect it. `kill PID` terminates a user process.

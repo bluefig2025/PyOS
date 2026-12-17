@@ -199,11 +199,12 @@ class RAMFS:
         pass
 
     def capacity(self):
-        import gc
-
-        if hasattr(gc, "mem_free"):
-            return gc.mem_alloc() + gc.mem_free(), gc.mem_free()
-        return 0, 0
+        try:
+            import pyhal
+        except ImportError:
+            return 0, 0
+        size = pyhal.memory()[3]
+        return size, size - pyhal.heap_usage()
 
 
 def under(path, base):

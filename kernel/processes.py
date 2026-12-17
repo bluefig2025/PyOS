@@ -1,7 +1,11 @@
 """User-mode process control."""
 
 import pyhal
+import sys
+
 from kernel import ipc, workers
+
+PYTHON_VERSION = sys.version.split()[0]
 
 DONE = ("exited", "faulted", "killed")
 PROBES = ("read", "write", "execute", "guard", "copy", "spin")
@@ -26,15 +30,20 @@ def launch(argv, c, interactive=False):
         name, source, kind, argv = "python", "", 7, ["<stdin>"]
     elif len(argv) == 2 and argv[0] == "--probe" and argv[1] in PROBES:
         name, source, kind = "test-" + argv[1], "", PROBES.index(argv[1]) + 1
-    elif len(argv) == 2 and argv[0] == "-c":
-        name, source, argv = "python", argv[1], ["<command>"]
+    elif len(argv) >= 2 and argv[0] == "-c":
+        name, source, argv = "python", argv[1], ["<command>"] + argv[2:]
+    elif len(argv) >= 2 and argv[0] == "-m":
+        name, argv = "python", argv[1:]
+        if not all(part.isidentifier() for part in argv[0].split(".")):
+            raise ValueError("invalid module name")
+        source = "import runpy, sys; runpy._run_module_as_main(sys.argv[0])"
     elif argv and not argv[0].startswith("-"):
         name = argv[0].split("/")[-1]
         source = c.fs.read(argv[0])
         argv = [c.fs.path(argv[0])] + argv[1:]
     else:
-        raise ValueError("use a script path, -c 'code' or --probe read|write|execute|guard|copy|spin")
-    if any("\x00" in arg for arg in argv):
+        raise ValueError("use a script path, -m module, -c 'code' or --probe read|write|execute|guard|copy|spin")
+    if "\x00" in source or any("\x00" in arg for arg in argv):
         raise ValueError("invalid argument")
     args = "\x00".join(argv) + "\x00"
     try:
@@ -122,7 +131,7 @@ def foreground(pid, c, interactive=False):
         return 0
     console = getattr(c, "stderr", c.stdout)
     graphical = bool(getattr(console, "graphical", False) or hasattr(c, "job"))
-    deadline = pyhal.ticks_ms() + 350
+    deadline = pyhal.ticks_ms() + 1500
     while True:
         ipc.poll()
         p = status(pid)
@@ -158,6 +167,9 @@ def foreground(pid, c, interactive=False):
 
 
 def python(argv, c):
+    if argv in (["-V"], ["--version"]):
+        c.stdout.write("Python " + PYTHON_VERSION + "\n")
+        return 0
     interactive = not argv
     if interactive and (
         getattr(c.stdout, "graphical", False) or getattr(c, "stderr", None) is not c.stdout

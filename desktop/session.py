@@ -164,7 +164,7 @@ class Desktop(Compositor):
             self.focus(prev)
             return a
         except Exception as err:
-            sys.print_exception(err)
+            __import__("traceback").print_exception(err)
             if a and a not in self.windows:
                 a.destroy()
             self.failure(name + " launch failed: " + str(err))
@@ -178,7 +178,7 @@ class Desktop(Compositor):
         try:
             fn(*args)
         except Exception as err:
-            sys.print_exception(err)
+            __import__("traceback").print_exception(err)
             if isinstance(err, (OSError, ValueError)) and fn != a.render:
                 a.message(str(err))
                 return
@@ -212,7 +212,7 @@ class Desktop(Compositor):
                 self.input.count,
                 len(self.windows),
                 pyhal.ticks_ms(),
-                gc.mem_alloc(),
+                pyhal.heap_usage(),
                 self.settings[2],
             )
         )
@@ -396,7 +396,7 @@ class Desktop(Compositor):
                     status = run_line(line, self.context)
                     self.context.env["?"] = str(status)
                 except Exception as err:
-                    sys.print_exception(err)
+                    __import__("traceback").print_exception(err)
                 if self.running:
                     print("pyos:%s$ " % self.context.fs.cwd, end="")
                 return

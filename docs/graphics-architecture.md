@@ -47,7 +47,7 @@ stage them with the other modules. No guest font engine or external files are ne
 
 `Surface.layer` accepts a solid RGB value or a tightly packed XRGB surface buffer.
 It clips the destination including shadow margins. The native implementation in
-`runtime/ports/pyos/composite.h` uses coverage at rounded corners, an optional
+`runtime/cpython/composite.h` uses coverage at rounded corners, an optional
 one-pixel stroke, constant opacity and a soft shadow. It copies opaque interior
 spans directly. `Surface.sprite` blends square premultiplied ARGB32 icons over
 the destination. The wallpaper generator evaluates fixed-point cubic curves

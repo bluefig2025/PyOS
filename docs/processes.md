@@ -58,7 +58,7 @@ Hardware initialization, interrupt handling, PCI, MMIO, DMA, queue submission
 and completion stay trusted. See [driver boundaries](driver-framework.md).
 
 PyShell launches normal Python files, inline commands and interactive sessions
-in independent MicroPython runtimes. They use private working directories
+in independent CPython 3.13.5 runtimes. They use private working directories
 and descriptor tables. See the [application API](application-api.md) for
 examples. A script cannot import `pyhal` or supervisor modules.
 
@@ -104,15 +104,14 @@ frame. No Python or garbage collection runs inside the switch.
 - The only user-callable software interrupt gate is `int 0x80`. RAX holds
   the call number and result. RDI and RSI hold arguments. Services are exit,
   bounded output, PID, CPU index, ticks in milliseconds, sleep, waiting for
-  a statement and request/reply messages.
+  a statement, request/reply messages, FS base, firmware epoch and private heap growth.
   Unknown calls return -38. Output copies validate length, overflow, user
   bounds and guard overlap before reading from the owning physical allocation.
 - Ordinary user faults save vector-derived status, error, RIP and page fault
   address. The kernel returns to its own page tables and releases the complete
   allocation. Missing pages, writes to code and execution of data are tested.
   Supervisor faults, NMI, machine checks and double faults retain kernel
-  diagnostics. No arbitrary executable loader or floating-point context
-  switching is implemented. Both ports use general registers only.
+  diagnostics. The scheduler saves and restores FS base and x87/SSE state. Arbitrary executable loading is unavailable.
 
 ## Requests and replies
 
@@ -126,25 +125,29 @@ service explicitly accepts shell commands from that window only.
 Ordinary file requests are serviced outside interrupts at scheduler safe
 points and while waiting for foreground jobs. Window and driver services
 are event-driven. The supervisor calls them on CPU 0 using a privileged
-dispatch interrupt and a budget of 64 turns per transaction. A turn ends
+dispatch interrupt and a budget of 512 turns for startup and 64 per subsequent transaction. A turn ends
 on a message, a timer tick or exit. These synchronous services can still
 delay a frame. They share no Python objects with the caller.
 
 ## Memory and limits
 
-Each live process requires a contiguous allocation of 516 zeroed 4 KiB pages.
-Four pages implement the translation hierarchy. The other 512 back a private
-2 MiB region at `0x400000000000`. The original kernel and MMIO mappings remain
-supervisor-only. The user branch maps the following offsets.
+Each live process starts with 2,593 contiguous zeroed 4 KiB pages. The translation
+hierarchy uses 33 pages and 10 MiB backs the private region. The new user branch
+begins at `0x400000000000`. Kernel and MMIO mappings remain supervisor-only.
 
 | Offset range, end exclusive | Access | Purpose |
 |---|---|---|
-| `0–0x80000` | Read, execute | Fixed runtime image |
-| `0x80000–0xc0000` | Read | Constants |
-| `0xc0000–0x19f000` | Read, write | Runtime data, BSS and private GC heap |
-| `0x19f000–0x1a0000` | Unmapped | Stack guard |
-| `0x1a0000–0x1e0000` | Read, write | Stack |
-| `0x1e0000–0x200000` | Read | Source, arguments and redirected input |
+| `0–0x400000` | Read, execute | Shared runtime code |
+| `0x400000–0x1200000` | Read | Shared constants and frozen modules |
+| `0x1200000–0x19ff000` | Read, write | Private runtime data, BSS, TLS and heap |
+| `0x19ff000–0x1a00000` | Unmapped | Stack guard |
+| `0x1a00000–0x1be0000` | Read, write | Stack |
+| `0x1be0000–0x1c00000` | Read | Source, arguments and redirected input |
+| `0x1c00000–0x3c00000` | Read, write when committed | Up to 32 MiB of extra heap |
+
+`SYS_GROW` appends a zeroed 1 MiB run. The kernel chooses the address and
+tracks every run for cleanup. Freed heap pages can be reused within the process.
+The physical allocator gets the runs back on exit, fault or kill.
 
 NX support is required. The user program has no writable executable pages.
 The supervisor retains its broad identity mapping. Each process has up to
@@ -158,7 +161,7 @@ do not wrap. Allocation can fail on fragmented physical memory.
 
 PyTerminal tracks foreground work asynchronously. The graphical serial
 diagnostic console and redirected desktop commands limit their synchronous
-wait to 350 guest milliseconds. Longer jobs remain available by PID. Collect
+wait to 1,500 guest milliseconds. Longer jobs remain available by PID. Collect
 output with `wait PID`. Slow redirects can therefore require another command.
 The text console waits synchronously while hardware scheduling continues.
 

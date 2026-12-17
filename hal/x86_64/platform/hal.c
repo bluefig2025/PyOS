@@ -4,6 +4,21 @@
 #include "version.h"
 #include <string.h>
 boot_info *boot;
+// UTC seconds at boot. Firmware time may be absent on some platforms.
+unsigned long boot_epoch(void) {
+  static const int offsets[] = {0,   31,  59,  90,  120, 151,
+                                181, 212, 243, 273, 304, 334};
+  long y = boot->year, m = boot->month;
+  if (y < 1970 || m < 1 || m > 12 || boot->day < 1)
+    return 0;
+  long prev = y - 1;
+  long days = 365 * (y - 1970) + (prev / 4 - prev / 100 + prev / 400) - 477;
+  days += offsets[m - 1] + boot->day - 1;
+  if (m > 2 && y % 4 == 0 && (y % 100 != 0 || y % 400 == 0))
+    days++;
+  return ((days * 24 + boot->hour) * 60 + boot->minute) * 60 + boot->second;
+}
+
 volatile uint64_t timer_ticks;
 uint64_t physical_total, physical_free, physical_initial;
 static pmm_state physical;
@@ -471,6 +486,10 @@ void hardware_init(void) {
       "Physical memory initialized; own CR3, GDT, IDT; PIT and PS/2 enabled\n");
 }
 void kernel_entry(boot_info *b) {
+  __asm__ volatile(
+      "mov %%cr0,%%rax; and $-13,%%rax; or $2,%%rax; mov %%rax,%%cr0;"
+      "mov %%cr4,%%rax; or $0x600,%%rax; mov %%rax,%%cr4; fninit" ::
+          : "rax", "memory");
   if (recovery_wait) {
     memcpy(data_start, data_backup, data_end - data_start);
     memset(bss_start, 0, bss_end - bss_start);

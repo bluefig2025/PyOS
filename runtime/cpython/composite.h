@@ -1,3 +1,4 @@
+#include "pixels.h"
 // Software composition on checked XRGB surfaces. Distances are in half-pixels.
 static uint32_t over_rgb(uint32_t dst, uint32_t src, unsigned a) {
   if (!a)
@@ -9,10 +10,10 @@ static uint32_t over_rgb(uint32_t dst, uint32_t src, unsigned a) {
          ((((dst & 0xff00) * b + (src & 0xff00) * a) >> 8) & 0xff00);
 }
 
-static int offset_arg(mp_obj_t obj) {
-  mp_int_t k = mp_obj_get_int(obj);
+static int offset_arg(Obj obj) {
+  long k = number(obj);
   if (k < -16384 || k > 16384)
-    mp_raise_ValueError(MP_ERROR_TEXT("layer offset"));
+    invalid("layer offset");
   return k;
 }
 
@@ -29,19 +30,19 @@ static unsigned coverage(int distance2, int r) {
 // dst, pitch, clipped x,y,w,h, solid or surface, width,height, relative x,y,
 // radius, opacity, shadow falloff, optional stroke. The source is never
 // retained.
-static mp_obj_t layer(size_t n, const mp_obj_t *a) {
+static Obj layer(size_t n, const Obj *a) {
   int d = dimension(a[1]), x = dimension(a[2]), y = dimension(a[3]),
       w = dimension(a[4]), h = dimension(a[5]), sw = dimension(a[7]),
       sh = dimension(a[8]), sx = offset_arg(a[9]), sy = offset_arg(a[10]),
       r = dimension(a[11]), opacity = dimension(a[12]), blur = dimension(a[13]);
   if (!sw || !sh || r > 128 || 2 * r > sw || 2 * r > sh || opacity > 255 ||
       blur > 48)
-    mp_raise_ValueError(MP_ERROR_TEXT("invalid layer"));
-  uint32_t *dst = region(a[0], d, x, y, w, h, MP_BUFFER_WRITE);
-  bool solid = mp_obj_is_int(a[6]), stroke = a[14] != mp_const_none;
-  uint32_t color = solid ? mp_obj_get_int_truncated(a[6]) & 0xffffff : 0;
-  uint32_t border = stroke ? mp_obj_get_int_truncated(a[14]) & 0xffffff : 0;
-  uint32_t *src = solid ? NULL : region(a[6], sw, 0, 0, sw, sh, MP_BUFFER_READ);
+    invalid("invalid layer");
+  uint32_t *dst = region(a[0], d, x, y, w, h, 1);
+  bool solid = PyLong_Check(a[6]), stroke = a[14] != Py_None;
+  uint32_t color = solid ? number(a[6]) & 0xffffff : 0;
+  uint32_t border = stroke ? number(a[14]) & 0xffffff : 0;
+  uint32_t *src = solid ? NULL : region(a[6], sw, 0, 0, sw, sh, 0);
   int radius = 2 * r, outer = radius + 2 * blur;
   for (int j = 0; j < h; j++, dst += d) {
     int v = j + sy, ey = v < sh / 2 ? v : sh - 1 - v;
@@ -88,20 +89,20 @@ static mp_obj_t layer(size_t n, const mp_obj_t *a) {
       i++;
     }
   }
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(layer_obj, 15, 15, layer);
+METHOD(layer, 15, 15)
 
 // Cairo ARGB32 is premultiplied. Accept unaligned frozen bytes as input.
-static mp_obj_t sprite(size_t n, const mp_obj_t *a) {
+static Obj sprite(size_t n, const Obj *a) {
   unsigned d = dimension(a[1]), x = dimension(a[2]), y = dimension(a[3]),
            w = dimension(a[4]), h = dimension(a[5]), p = dimension(a[7]),
            sx = dimension(a[8]), sy = dimension(a[9]);
-  uint32_t *dst = region(a[0], d, x, y, w, h, MP_BUFFER_WRITE);
-  mp_buffer_info_t info;
-  mp_get_buffer_raise(a[6], &info, MP_BUFFER_READ);
+  uint32_t *dst = region(a[0], d, x, y, w, h, 1);
+  Span info;
+  span(a[6], &info, 0);
   if (sx + w > p || (uint64_t)(sy + h) * p > info.len / 4)
-    mp_raise_ValueError(MP_ERROR_TEXT("sprite bounds"));
+    invalid("sprite bounds");
   for (unsigned j = 0; j < h; j++) {
     uint8_t *s = (uint8_t *)info.buf + 4 * ((sy + j) * p + sx);
     for (unsigned i = 0; i < w; i++, s += 4) {
@@ -112,27 +113,27 @@ static mp_obj_t sprite(size_t n, const mp_obj_t *a) {
     }
     dst += d;
   }
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(sprite_obj, 10, 10, sprite);
+METHOD(sprite, 10, 10)
 
 // One vertical gradient column. Subpixel stops allow smooth curved bands.
-static mp_obj_t ramp(size_t n, const mp_obj_t *a) {
+static Obj ramp(size_t n, const Obj *a) {
   int d = dimension(a[1]), x = dimension(a[2]), h = dimension(a[3]);
-  uint32_t *dst = region(a[0], d, x, 0, 1, h, MP_BUFFER_WRITE);
+  uint32_t *dst = region(a[0], d, x, 0, 1, h, 1);
   size_t len;
-  mp_obj_t *stops;
-  mp_obj_get_array(a[4], &len, &stops);
+  Obj *stops;
+  array_items(a[4], &len, &stops);
   if (len < 4 || len > 256 || len % 2)
-    mp_raise_ValueError(MP_ERROR_TEXT("gradient stops"));
+    invalid("gradient stops");
   int y = 0, prev = 0;
   uint32_t start = 0;
   for (size_t i = 0; i < len; i += 2) {
-    mp_int_t pos = mp_obj_get_int(stops[i]);
+    long pos = number(stops[i]);
     if (pos < -(1 << 24) || pos > (1 << 24) || (!i && pos > 0) ||
         (i && pos < prev))
-      mp_raise_ValueError(MP_ERROR_TEXT("gradient order"));
-    uint32_t end = mp_obj_get_int_truncated(stops[i + 1]) & 0xffffff;
+      invalid("gradient order");
+    uint32_t end = number(stops[i + 1]) & 0xffffff;
     if (i)
       while (y < h && y * 256 < pos) {
         unsigned ratio = (uint64_t)(y * 256 - prev) * 256 / (pos - prev);
@@ -142,17 +143,17 @@ static mp_obj_t ramp(size_t n, const mp_obj_t *a) {
     prev = pos;
     start = end;
   }
-  return mp_const_none;
+  return Py_None;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(ramp_obj, 5, 5, ramp);
+METHOD(ramp, 5, 5)
 
-static mp_obj_t clock_start(void) {
+static Obj clock_start(size_t nargs, Obj const *args) {
+
   if (!boot->year)
-    return mp_const_none;
-  mp_obj_t fields[] = {
-      mp_obj_new_int(boot->year),   mp_obj_new_int(boot->month),
-      mp_obj_new_int(boot->day),    mp_obj_new_int(boot->hour),
-      mp_obj_new_int(boot->minute), mp_obj_new_int(boot->second)};
-  return mp_obj_new_tuple(6, fields);
+    return Py_None;
+  Obj fields[] = {integer(boot->year),   integer(boot->month),
+                  integer(boot->day),    integer(boot->hour),
+                  integer(boot->minute), integer(boot->second)};
+  return tuple(6, fields);
 }
-static MP_DEFINE_CONST_FUN_OBJ_0(clock_start_obj, clock_start);
+METHOD(clock_start, 0, 0)

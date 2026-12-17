@@ -148,7 +148,7 @@ ap_start:
  mov %cs,%ax
  mov %ax,%ds
  lgdtl (ap_gdtr-ap_start)
- mov $0x20,%eax
+ mov $0x620,%eax
  mov %eax,%cr4
  movl (ap_cr3-ap_start),%eax
  mov %eax,%cr3

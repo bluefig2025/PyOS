@@ -30,9 +30,8 @@ until exit. Private allocations are reclaimed even after a user page fault.
 - Exit with `sys.exit(code)`. Only the low eight bits are retained. Uncaught
   Python exceptions print a traceback into process output and return status 1.
 - `process.cpu()` returns the current processor index. It can change on resumption.
-- Programs have no raw disk, device or kernel access. External imports and
-  floating point are disabled. The input, arguments and source must fit into 128 KiB.
-  Captured output is limited to 8 KiB. There is no CPython binary ABI.
+- Programs have no raw disk, device or kernel access. The [CPython port](runtime-port.md) supports floating point and Python source imports. The input, arguments and source must fit into 128 KiB.
+  Captured output is limited to 8 KiB. Native extension loading is unavailable.
 
 ```sh
 echo hello | python -c "fd.write(1, fd.read(0, 100))" > /tmp/message
@@ -41,7 +40,7 @@ cat /tmp/message
 
 ## Files from user mode
 
-`open` accepts a path and a mode such as `r`, `w`, `a`, `r+`, `wb` or `w+b`.
+`open` and `io.open` accept a path and a mode such as `r`, `w`, `a`, `r+`, `wb` or `w+b`.
 Reads in text mode take a byte count and decode UTF-8. Read complete characters.
 Seek and tell use byte offsets. Use binary mode for arbitrary byte boundaries.
 

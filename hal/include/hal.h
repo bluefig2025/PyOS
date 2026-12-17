@@ -1,4 +1,5 @@
 #pragma once
+unsigned long boot_epoch(void);
 #include "boot.h"
 extern boot_info *boot;
 extern volatile uint64_t timer_ticks;

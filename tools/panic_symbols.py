@@ -17,6 +17,6 @@ for line in lines.splitlines():
     entries += struct.pack("<III", address, length, len(names))
     names += fields[3].encode("ascii") + b"\0"
 blob = struct.pack("<I", len(entries) // 12) + entries + names
-if not entries or len(blob) > 65536:
+if not entries or len(blob) > 1048576:
     raise SystemExit("Panic symbols missing or larger than the reserved kernel section")
-target.write_bytes(blob.ljust(65536, b"\0"))
+target.write_bytes(blob.ljust(1048576, b"\0"))

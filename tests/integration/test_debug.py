@@ -1,5 +1,6 @@
 """Verify GDB can resume firmware and stop at the real native kernel entry."""
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix="pyos-gdb-") as temp:
                 capture_output=True, text=True, timeout=45)
             output = result.stdout + result.stderr
             (ROOT / "build/gdb-results.log").write_text(output)
-            assert result.returncode == 0 and "Breakpoint 1, kernel_entry" in output, output
+            assert result.returncode == 0 and re.search(r"Breakpoint 1, (?:0x[0-9a-f]+ in )?kernel_entry \(", output), output
             print("PASS GDB: resumed UEFI and stopped at kernel_entry with symbols")
         finally:
             vm.terminate()

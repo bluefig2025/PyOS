@@ -259,7 +259,7 @@ class Client(Window):
     def monitor(self):
         d, f, r = self.desktop, self.fs, self.context.hw
         total, free, allocated, capacity = pyhal.memory()
-        stats = (total, free, allocated, gc.mem_alloc(), d.memory(), self.context.scheduler.tasks[0].runs)
+        stats = (total, free, allocated, pyhal.heap_usage(), d.memory(), self.context.scheduler.tasks[0].runs)
         disks = [x for x in f.disks.values() if not x.parent]
         dma = sum(end - start for _, k, start, end, _ in r.resources.items if k == "dma")
         drivers = set(x.driver for x in r.devices.values() if x.driver)

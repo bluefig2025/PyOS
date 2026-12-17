@@ -1,48 +1,72 @@
-# Bare-metal MicroPython port
+# CPython on PyOS 26.0
 
-Upstream commit: `ecfdd5d6f9be971852003c2049600dc7b3e2a838`, the commit behind the
-annotated `v1.24.1` tag. Upstream is unmodified. The PyOS port lives separately in
-`runtime/ports/pyos`, and links the core directly into the freestanding kernel.
-It is not the Unix port. See [MicroPython's porting guide](https://docs.micropython.org/en/latest/develop/porting.html)
-for upstream hook conventions; implementation is compiled against the pinned revision.
+The guest runs CPython 3.13.5 directly on the x86-64 PyOS kernel. The firmware
+loads one kernel ELF. Both the supervisor and user interpreters are inside it.
+Windows needs QEMU and firmware to run the VM. It needs no Python installation.
 
-Runtime startup establishes a 1 MiB bounded stack and a separately reserved 64 MiB
-GC heap. Collection uses upstream's x64 callee-save register and stack scanner,
-not merely a local stack pointer approximation. Runtime callback references for
-VFS read/stat/open are registered GC roots. The port supplies UART output and input,
-PIT-derived monotonic time, rounded delays, import stat, source lexer and `open`.
-The minimal libc comes from MicroPython's MIT-licensed string0 and printf code;
-no host libc is dynamically or statically linked into the kernel.
+## Try it in PyTerminal
 
-Built-in `pyhal` provides kernel-only primitives. Higher-level API and kernel
-modules are frozen at build time. `mpy-cross` runs on the build host only. Frozen
-long integers use 32-bit MPZ digits matching the target. The VFS mounts callbacks
-after runtime startup; module lookup before this point searches frozen modules.
-Subsequent Python source imports search the VFS through `sys.path`. `open` supports
-positional path/mode parameters and text `r`, `w`, `a`; byte access is separate through [session descriptors](file-descriptors.md).
+```sh
+python --version
+python -c "import sys, math, json; print(sys.implementation.name, sys.platform, math.pi, json.dumps([1,2]))"
+python
+```
 
-Enabled: source compilation, exceptions, generators, arbitrary-size integers, GC,
-basic strings/containers, `sys`, source imports and frozen bytecode. Disabled:
-floating point, native emitters, threads, networking, `os` and general `io`.
-There is no CPython ABI, extension loader, full standard library, multiprocessing,
-or POSIX emulation. `/` on integers requires floating point and is unavailable;
-use `//` where integer division is intended. Modules may behave differently from
-CPython; application portability requires tests, not assumptions.
+At the `>>>` prompt, enter these lines one at a time. Ctrl+D returns to PyShell.
 
-## User runtime
+```python
+from pathlib import Path
+from decimal import Decimal
+p = Path('/tmp/result.txt')
+p.write_text(f'{Decimal(1) / 8}')
+p.read_text()
+```
 
-The build compiles the same pinned MicroPython source a second time under
-`runtime/ports/process`. Its statically linked image has a fixed entry point
-and linker-defined heap start. The kernel embeds the binary as read-only
-data and creates a private copy per PID. Each instance initializes its own
-interpreter, stack scanner and GC pool. This port omits the supervisor's
-kernel modules, VFS hooks and hardware module. It freezes a separate set of
-user libraries, widgets, applications and protocol handlers. Imports outside
-that set are disabled. The small user `os` module delegates to `uapi`. It reaches the kernel through
-a small interrupt-based interface. See [processes](processes.md) for memory
-layout, scheduling and limits, and the [application API](application-api.md)
-for Python examples.
+Save a Python file as `/home/user/demo.py` and run `python -m demo` or
+`python /home/user/demo.py`. Save under a mounted writable home to keep files
+across boots. A process can import sibling modules and regular packages with
+`__init__.py`, as well as modules in `/home/user` and `/usr/lib`. Built-in and
+frozen modules take priority. Source imports use the same file permissions as
+the caller. See the [file API](application-api.md).
 
-The isolated REPL sleeps while waiting for statements. Ordinary user exceptions
-return through the process output channel. Uncaught supervisor boot exceptions
-still print a serial traceback and end in a native panic.
+## Build and execution
+
+- `runtime/cpython/build.sh` checks SHA-256 digests for CPython and musl 1.2.5.
+  It builds a matching host interpreter for freezing, a static CPython library
+  and built-in extensions. `libc.sh` builds a separate guest libc with calls into
+  `platform.c`. The guest starts without any Linux runtime or host file mount.
+- `tools/configure.py` stages separate supervisor and user trees. `freeze.py`
+  compiles these alongside the selected standard library. It embeds marshalled
+  code and module indices. `link.sh` links the user image first, then includes
+  it in the supervisor. See the [build guide](build-guide.md).
+- `start.c` configures isolated CPython with UTF-8, frozen modules, no site
+  startup, no signal handlers and no bytecode writes. The supervisor registers
+  `pyhal` and imports `kernel.main`. An unhandled supervisor exception reaches
+  the native panic display with a Python traceback when formatting succeeds.
+- The ring 3 runtime registers `process`. `program.c` executes a script or keeps
+  a REPL namespace across statements. `user_boot.py` connects file operations
+  to the supervisor through the message broker. The REPL uses PyShell line
+  editing. It has no interactive readline or terminal escape support.
+- Each process has its own mutable CPython state, stack, TLS and allocator.
+  The scheduler saves and restores FS base, x87 and SSE state. Read-only code
+  and module data are shared. [Process memory](processes.md) can grow on demand.
+  The supervisor uses a separate 64 MiB arena. `pyhal.heap_usage()` counts
+  mapped allocator pages including retained memory. GC callbacks time collections.
+
+## Compatibility limits
+
+This is a static port. Floating-point arithmetic, Unicode strings, exceptions,
+f-strings, `decimal`, `math`, `json`, `statistics`, `dataclasses` and SHA-256 work.
+A frozen module may still rely on unavailable OS facilities. PyOS implements a
+subset of `os` and file methods. For example, `Path.read_text` and
+`Path.write_text` work while directory enumeration via `os.scandir` is unavailable.
+Standard input redirection uses `fd.read(0, n)`. The desktop displays printable ASCII.
+
+There is no dynamic extension loader, pip, native thread creation, socket stack,
+subprocess support, X11 server or Qt platform port. Desktop Python wheels such as
+PySide6 cannot run here. Use separate PyOS processes for concurrent work.
+Unsupported libc operations generally return an error. Signal handling and
+some identity calls have only single-user startup stubs. The real-time clock
+uses the initial firmware date and timer ticks. Without firmware time it starts
+at the Unix epoch. Hash randomization depends on hardware randomness and falls
+back to seed zero on unsupported virtual CPUs. Use trusted code and test data.

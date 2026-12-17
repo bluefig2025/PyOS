@@ -10,14 +10,14 @@ PyKernel coordinates services in Python. PyInit prepares a RAM root, initializes
 dynamic system files and the utility registry, and registers PyShell. PyDesktop starts by default on a supported framebuffer. The supervisor interpreter hosts the compositor, shell, hardware transports and
 cooperative kernel services. Window applications, the PS/2 decoder, block
 protocol processing and normal programs run in the [user runtime](processes.md) with
-private CR3 mappings, separate MicroPython state and timer-driven switching.
+private CR3 mappings, separate CPython 3.13.5 state and timer-driven switching.
 The native timer interrupt only saves state, acknowledges the controller and
 selects a return frame. Keyboard and mouse IRQs enqueue bytes for later processing.
 
 Native components are deliberately limited to work requiring machine instructions
 or to runtime bootstrap: ELF/EFI interaction before Python exists; GDT/TSS/IDT and
 IRQ stubs; CR3/page tables; physical bootstrap allocation; UART and port I/O;
-volatile MMIO, bounded firmware reads, DMA copies and fences, GC root scanning; synchronous runtime hooks; bounded pixel loops for speed. Python
+volatile MMIO, bounded firmware reads, DMA copies and fences, interpreter and libc initialization; synchronous runtime hooks; bounded pixel loops for speed. Python
 owns filesystem semantics, shell parsing, command behavior, scancode translation,
 task policy, logging and framebuffer placement/scroll decisions.
 

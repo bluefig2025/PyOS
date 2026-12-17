@@ -100,7 +100,7 @@ def run(cpus, accel):
         script("import process;print(len(process.exchange(b'bad'))>0)", "\nTrue\n")
         for source in ("open('/dev/console')", "open('/tmp/../sys/version','w')",
                        "open('/etc/hostname','a')", "fd.read(3,1)"):
-            script(source, "OSError")
+            script(source, "PermissionError" if source.startswith("open") else "OSError: [Errno 9]")
         script("print(84//2)", "\n42\n")
         assert inspect("h.memory()[1]") == base
         assert not inspect("__import__('kernel.ipc',None,None,['clients']).clients")

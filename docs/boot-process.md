@@ -5,7 +5,7 @@
    8N1 and opens `kernel.elf` through its own loaded-image device's filesystem.
 3. It validates the ELF machine, header/segment limits and entry, reserves the
    kernel load range with `AllocateAddress`, zeroes it and reads load segments.
-4. It allocates LoaderData for the boot record, 1 MiB stack, 64 MiB GC heap and
+4. It allocates LoaderData for the boot record, 1 MiB stack, 64 MiB runtime arena and
    128 KiB map buffer below 4 GiB. It requests a [GOP mode](framebuffer.md) and records the result.
 5. It captures the final memory map and calls `ExitBootServices` using its key.
    On failure, it refreshes the map and retries up to eight times, without any
@@ -13,7 +13,7 @@
    reported fatal error rather than a truncated map.
 6. With interrupts disabled, it selects its stack and calls the kernel. The kernel
    installs its own CR3, GDT, TSS with double-fault IST, and IDT, then enables IRQs.
-7. MicroPython initializes its GC and stack bounds, then imports the frozen Python
+7. CPython 3.13.5 starts with private TLS and a musl allocator, then imports the frozen Python
    kernel. Later filesystem imports can read source modules from the mounted VFS.
 
 `boot_info` is a 128-byte, naturally aligned, little-endian x64 record. Fields in

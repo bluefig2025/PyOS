@@ -39,7 +39,9 @@ def main():
     ]
     for name in (
         "PYOS-LICENSE",
-        "MICROPYTHON-LICENSE",
+        "CPYTHON-LICENSE",
+        "CPYTHON-COMPONENTS",
+        "MUSL-COPYRIGHT",
         "GNU-EFI-COPYRIGHT",
         "GCC-RUNTIME-COPYRIGHT",
         "DEJAVU",

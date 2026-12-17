@@ -15,7 +15,7 @@ The desktop requires at least 800×600. Failed session setup returns to text wit
 a serial diagnostic where the kernel remains operational.
 
 Each surface owns `4 * width * height` bytes in a GC-managed bytearray, with
-packed 0x00RRGGBB words. `runtime/ports/pyos/pixels.h` borrows buffers for one
+packed 0x00RRGGBB words. `runtime/cpython/pixels.h` borrows buffers for one
 call, checks coordinate ranges, alignment, row spans and write permission, and
 retains no pointer. Rectangle fills, overlap-safe same-surface scroll copies
 and glyph coverage blending run in native loops. For presentation the source

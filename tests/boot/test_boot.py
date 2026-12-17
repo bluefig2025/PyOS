@@ -43,7 +43,7 @@ class Guest:
             self.qmp_file.readline()
             self.qcmd("qmp_capabilities")
             boot = self.until(PROMPT)
-            for marker in ("PyOS UEFI bootstrap", "Boot services terminated", "PyKernel native entry", "Physical memory initialized", "MicroPython initialized", "Python kernel started", "Framebuffer console initialized", "Hardware timer ticks advance", "RAM filesystem initialized", "PyInit started", "PyShell ready"):
+            for marker in ("PyOS UEFI bootstrap", "Boot services terminated", "PyKernel native entry", "Physical memory initialized", "CPython initialized", "Python kernel started", "Framebuffer console initialized", "Hardware timer ticks advance", "RAM filesystem initialized", "PyInit started", "PyShell ready"):
                 self.contains(boot, marker)
             print("BOOT", self.label, "reached PyShell", flush=True)
             return self
@@ -177,6 +177,14 @@ def full(medium, accel=None):
         g.cmd('kpython -c "with open(\'/tmp/open.txt\', \'w\') as f: f.write(\'OPEN_OK\')"')
         g.cmd("cat /tmp/open.txt", "\nOPEN_OK")
         g.cmd('kpython -c "from pyos import filesystem as f; f.write(\'/home/user/checkmod.py\', \'answer=42\'); import checkmod; print(checkmod.answer)"', "\n42\n")
+        g.cmd('python -c "from pathlib import Path;p=Path(\'/home/user/runmodule.py\');p.write_text(\'import sys; print(__name__,sys.argv[1])\');print(p.read_text())"', "import sys; print(__name__,sys.argv[1])\n")
+        g.cmd("python -m runmodule 123", "\n__main__ 123\n")
+        g.cmd("python --version", "Python 3.13.5")
+        g.cmd('python -c "import sys,math,json,checkmod;print(sys.implementation.name,sys.version.split()[0],sys.platform,math.sqrt(2),json.dumps([checkmod.answer]))"',
+              "cpython 3.13.5 pyos 1.4142135623730951 [42]")
+        g.cmd('python -c "from decimal import Decimal;import statistics,dataclasses,hashlib,sys;print(Decimal(1)/8,statistics.mean([1,2]),hashlib.sha256(sys.argv[1].encode()).hexdigest())" PyOS',
+              "0.125 1.5 afa53f4b0c588b2903f514825b882bdb6b1cf54e336a79cee758c524f1a2c79c")
+        g.cmd('python -c "import datetime,time;t=time.monotonic();time.sleep(0.03);print(datetime.datetime.now().year>=2025,time.monotonic()>t)"', "True True")
         g.cmd('python -c "import gc; a=[bytearray(1024) for i in range(200)]; gc.collect(); print(len(a), len(a[199]))"', "\n200 1024\n")
         g.cmd('kpython -c "import pyhal; p=pyhal.alloc_pages(1); print(p % 4096)"', "\n0\n")
         after = g.cmd("free")
@@ -235,7 +243,7 @@ def warm_start(g, keyboard=False):
         g.send("restart\r")
     result = g.until(PROMPT)
     for marker in ("Warm kernel restart requested", "PyKernel native entry",
-                   "MicroPython initialized", "PyInit started", "PyShell ready"):
+                   "CPython initialized", "PyInit started", "PyShell ready"):
         g.contains(result, marker)
     assert g.log.count(b"PyOS UEFI bootstrap") == 1
     assert g.log.count(b"Boot services terminated") == 1

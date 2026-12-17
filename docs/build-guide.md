@@ -7,10 +7,9 @@ GNU Make, GNU-EFI 3.0.18, QEMU 10.0.13 and OVMF 4 MiB firmware. The host reporte
 and installed. All guest storage used regular files. No Windows boot, WSL or
 virtualization settings were changed.
 
-Clone into the Linux filesystem, initialize the pinned submodule, then run:
+Clone into the Linux filesystem and run the following commands.
 
 ```sh
-git submodule update --init runtime/micropython
 make deps  # optional package installation only
 make configure
 make build
@@ -20,27 +19,23 @@ make test-boot
 python3 tests/boot/test_boot.py --all
 ```
 
-`configure` verifies the exact MicroPython commit and stages frozen modules. It
-does not fetch dependencies. The upstream `mpy-cross` is built as a host compiler
-and is never used as the guest runtime. The port and kernel build freestanding,
-without host libc, Linux syscalls, PIE, red zone or SIMD register assumptions.
-Development builds retain DWARF symbols. Runtime modules are frozen bytecode.
+The first build downloads SHA-256 pinned CPython 3.13.5 and musl 1.2.5
+source archives. Keep the cache in a Linux directory without spaces. Its
+default location is `~/.cache/pyos/3.13.5-musl-1.2.5`. Use a fresh directory
+with `make PYOS_TOOLCHAIN="$HOME/.cache/pyos/rebuild" image` to build both
+from scratch. A populated cache supports offline builds. See the
+[runtime port](runtime-port.md) for guest capabilities.
 
-Targets: `help`, `deps`, `configure`, `build`, `image`, `iso`, `run`, `run-serial`,
-`debug`, `test`, `test-boot`, `audit`, `clean`, `distclean`. `clean` removes only
-generated build trees; `distclean` also removes release files, retaining upstream
-source and its compiled host mpy-cross. Remove the upstream mpy-cross build with
-`make -C runtime/micropython/mpy-cross clean` when validating a completely fresh build.
-
-Options: `CC=gcc` or `CC=clang` selects the compiler; GCC is the tested toolchain.
+`make clean` removes the local build directory and retains the toolchain.
+`make distclean` also removes release files. Archive any older images first.
+Run `make help` for the target list. GCC is required for the runtime.
 `JOBS=8` limits parallel compilation. `QEMU`, `OVMF_CODE`, `OVMF_VARS`, `MEMORY`,
 `CPUS` and `ACCEL=auto|kvm|tcg` configure the VM. The kernel brings up to eight xAPIC CPUs online.
 Run `CPUS=4 make run` or `Launch-PyOS.bat --cpus 4`. The defaults are Q35, 512M, two CPUs,
-KVM if accessible, otherwise TCG. `BUILD_TYPE=development|debug|release` selects
-size optimization, no optimization, or speed optimization respectively.
-`DEBUG_LOGGING=0` suppresses DEBUG entries. Only the default development profile
-has full release validation. Debug symbols are always retained. Changing the
-profile invalidates object dependencies.
+KVM if accessible, otherwise TCG. `BUILD_TYPE=development|debug|release` sets
+the reported build profile. The runtime uses size optimization.
+`DEBUG_LOGGING=0` suppresses DEBUG entries. The kernel ELF in `dist` retains
+the symbol table. Use `build/cp/kernel.elf` for available debug information.
 `make debug` starts QEMU paused with a GDB stub on localhost port 1234:
 
 ```sh
@@ -72,10 +67,10 @@ graphical disk, or `python3 tools/run.py --iso` for the existing ISO.
 `--resolution` values are 800x600, 1024x768, 1280x720, 1280x800 and 1920x1080.
 The Windows launcher accepts the same choices after `--resolution`. Selection happens before EFI boot services terminate.
 
-The build first compiles the isolated user-mode MicroPython image under `runtime/ports/process`, then embeds it in the supervisor ELF. The build stages desktop code and the checked-in glyph and icon atlases automatically.
-The pinned MicroPython revision is checked by configure. The Debian tool versions
-used for these binaries are in `dist/BUILD-INFO.txt`. Build from the Linux Git
-checkout with its submodule initialized. The Windows checkout has its own Git history and the same upstream pin. Use `make release` for the [full suite](desktop-testing.md).
+The build links the isolated user CPython image from `runtime/cpython`
+into the supervisor ELF. The build stages desktop code, glyphs and icons
+automatically. `dist/BUILD-INFO.txt` records the runtime and build packages.
+Use `make release` for the [full suite](desktop-testing.md).
 It rewrites current build metadata, evidence and image hashes. Keep historical
 release files separately before using distclean.
 
@@ -83,6 +78,6 @@ release files separately before using distclean.
 
 `make release` compiles the system, creates both boot media, runs the full suite and packages Windows. `python3 tools/package_windows.py` repackages an existing verified build. It checks the system and data images against `dist/SHA256SUMS` and includes the batch launcher, template, boot disk, version file, notices and build information. The ZIP has a separate `.zip.sha256` file. QEMU and its firmware are installed separately.
 
-Extract the full ZIP before launching. See [Windows options and persistent storage](persistent-storage-guide.md). Images and the ZIP belong in release assets. Git ignores `build`, `dist` and `data`. A GitHub source archive does not supply the MicroPython checkout. Clone with submodules for development.
+Extract the full ZIP before launching. See [Windows options and persistent storage](persistent-storage-guide.md). Images and the ZIP belong in release assets. Git ignores `build`, `dist` and `data`. Use a Git checkout for revision metadata.
 
 `make data-disk` creates a fresh `data/home.img` and refuses overwrites. Use `make test-storage`, `make test-storage-guest` and `make test-persistence` for targeted checks. See [test procedures](storage-testing.md).

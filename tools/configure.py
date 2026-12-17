@@ -7,7 +7,7 @@ import argparse
 import os
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PIN = "ecfdd5d6f9be971852003c2049600dc7b3e2a838"
+TOOLCHAIN = pathlib.Path(os.environ["PYOS_TOOLCHAIN"])
 
 
 def main():
@@ -20,17 +20,9 @@ def main():
             raise SystemExit("missing " + tool + "; run make deps")
     if not pathlib.Path("/usr/include/efi/efi.h").exists():
         raise SystemExit("missing gnu-efi; run make deps")
-    mp = ROOT / "runtime/micropython"
-    if not (mp / "py/runtime.h").exists():
-        raise SystemExit("run git submodule update --init runtime/micropython")
-    if subprocess.check_output(["git", "-C", str(mp), "rev-parse", "HEAD"], text=True).strip() != PIN:
-        raise SystemExit("MicroPython revision mismatch; expected " + PIN)
     version = (ROOT / "VERSION").read_text().strip()
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
-    flags = options.build_type + "\n" + os.environ.get("CC", "cc") + "\nframe-pointers\n"
-    if not (build / "compiler.flags").exists() or (build / "compiler.flags").read_text() != flags:
-        (build / "compiler.flags").write_text(flags)
     header = '#define PYOS_VERSION "' + version + '"\n#define PYOS_BUILD_TYPE "' + options.build_type + '"\n#define PYOS_DEBUG_LOGGING ' + options.debug_logging + '\n'
     if not (build / "version.h").exists() or (build / "version.h").read_text() != header:
         (build / "version.h").write_text(header)
@@ -59,6 +51,8 @@ def main():
     wire = ROOT / "libraries/user/wire.py"
     expected.add(frozen / "wire.py")
     shutil.copyfile(wire, frozen / "wire.py")
+    expected.add(frozen / "pyos_import.py")
+    shutil.copyfile(wire.parent / "pyos_import.py", frozen / "pyos_import.py")
     user = build / "user-frozen"
     user.mkdir(exist_ok=True)
     files = {p.relative_to(ROOT / "libraries/user"): p for p in (ROOT / "libraries/user").rglob("*.py")}
@@ -79,11 +73,17 @@ def main():
     for obsolete in frozen.rglob("*.py"):
         if obsolete not in expected:
             obsolete.unlink()
-    print("Configured PyOS", version, "MicroPython", PIN)
-    licenses = build / "licenses"
+    print("Configured PyOS", version, "CPython 3.13.5")
+    licenses = build / "runtime-licenses"
     licenses.mkdir(exist_ok=True)
+    modules = TOOLCHAIN / "Python-3.13.5/Modules"
+    notices = [(modules / "expat/COPYING").read_text()]
+    for name in ("_hacl/Hacl_Hash_SHA2.c", "_decimal/libmpdec/mpdecimal.c"):
+        notices.append(name + "\n" + (modules / name).read_text().split("*/", 1)[0] + "*/\n")
+    (licenses / "CPYTHON-COMPONENTS.txt").write_text("\n".join(notices))
     gcc_major = subprocess.check_output(["gcc", "-dumpversion"], text=True).strip().split(".")[0]
-    for source, name in ((ROOT / "licenses/DEJAVU.txt", "DEJAVU.txt"), (mp / "LICENSE", "MICROPYTHON-LICENSE.txt"),
+    for source, name in ((ROOT / "licenses/DEJAVU.txt", "DEJAVU.txt"), (TOOLCHAIN / "Python-3.13.5/LICENSE", "CPYTHON-LICENSE.txt"),
+                         (TOOLCHAIN / "musl-1.2.5/COPYRIGHT", "MUSL-COPYRIGHT.txt"),
                          (pathlib.Path("/usr/share/doc/gnu-efi/copyright"), "GNU-EFI-COPYRIGHT.txt"),
                          (pathlib.Path("/usr/share/doc/gcc-" + gcc_major + "-base/copyright"), "GCC-RUNTIME-COPYRIGHT.txt"),
                          (ROOT / "LICENSE", "PYOS-LICENSE.txt"),

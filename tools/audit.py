@@ -7,7 +7,6 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-UPSTREAM = "runtime/micropython"
 
 
 def tracked(directory):
@@ -61,6 +60,7 @@ def audit():
             category = "Generated icon resources"
         elif (
             top in ("tests", "tools", "scripts")
+            or top == "runtime" and suffix in (".py", ".sh")
             or path.name == "Makefile"
             or suffix in (".mk", ".ld", ".bat")
         ):
@@ -92,10 +92,7 @@ def audit():
         else:
             continue
         count(totals, category, path)
-    for path in tracked(ROOT / UPSTREAM):
-        if path.suffix.lower() in (".c", ".h", ".py", ".s") and path.is_file():
-            count(totals, "Third-party MicroPython source", path)
-    for folder in ("build", "runtime/ports/pyos/build", "runtime/ports/process/build", UPSTREAM + "/mpy-cross/build"):
+    for folder in ("build/cp",):
         for path in (ROOT / folder).rglob("*"):
             if path.is_file() and path.suffix in (".c", ".h") and "fmt" not in path.parts:
                 count(totals, "Generated C and headers", path)

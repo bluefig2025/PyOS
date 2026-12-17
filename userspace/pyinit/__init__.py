@@ -49,17 +49,11 @@ def start(context):
         "/home/user/hello.py",
         "from pyos import system\nprint('Hello from PyOS!')\nprint(system.version())\n",
     )
-    import pyhal
-    import sys
+    import builtins
+    import pyos_import
 
-    def import_stat(path):
-        if not fs.exists(path):
-            return 0
-        return 1 if fs.node(path).directory else 2
-
-    pyhal.mount(fs.read, import_stat, fs.open)
-    sys.path.append("/home/user")
-    sys.path.append("/usr/lib")
+    builtins.open = fs.open
+    pyos_import.install()
     context.log.log("INFO", "RAM filesystem initialized")
     from pyos import filesystem, console
 
@@ -100,7 +94,7 @@ def start(context):
         admin.install(context)
         context.hw.ready = True
     except Exception as e:
-        sys.print_exception(e)
+        __import__("traceback").print_exception(e)
     from desktop import install
 
     try:

@@ -2,7 +2,7 @@
 /dist/
 __pycache__/
 *.pyc
-/runtime/ports/pyos/build/
+/runtime/**/build/
 
 # Local VM media and diagnostic output
 *.img
@@ -25,4 +25,3 @@ Desktop.ini
 .DS_Store
 
 /data/
-/runtime/ports/process/build/

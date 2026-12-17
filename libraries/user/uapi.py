@@ -1,5 +1,6 @@
 """User-side system call wrappers. No kernel imports."""
 
+import os
 import process
 from wire import pack, unpack
 
@@ -53,9 +54,17 @@ fd = Descriptors()
 
 
 class File:
-    def __init__(self, path, mode="r"):
+    def __init__(self, path, mode="r", buffering=-1, encoding=None, errors=None, newline=None):
         self.binary = "b" in mode
-        self.number = fd.open(path, mode.replace("b", "").replace("t", ""))
+        if buffering != -1 or newline not in (None, "", "\n"):
+            raise ValueError("unsupported buffering or newline")
+        if self.binary and any(arg is not None for arg in (encoding, errors, newline)):
+            raise ValueError("binary files cannot use text options")
+        self.encoding = "utf-8" if encoding in (None, "locale") else encoding
+        self.errors = errors or "strict"
+        self.name = os.fspath(path)
+        self.mode = mode
+        self.number = fd.open(self.name, mode.replace("b", "").replace("t", ""))
         self.closed = False
 
     def fileno(self):
@@ -65,12 +74,12 @@ class File:
 
     def read(self, size=-1):
         data = fd.read(self.fileno(), 4194304 if size < 0 else size)
-        return data if self.binary else data.decode()
+        return data if self.binary else data.decode(self.encoding, self.errors)
 
     def write(self, data):
         if self.binary != isinstance(data, (bytes, bytearray)):
             raise TypeError("file mode")
-        n = fd.write(self.fileno(), data)
+        n = fd.write(self.fileno(), data if self.binary else data.encode(self.encoding, self.errors))
         return n if self.binary else len(data)
 
     def seek(self, offset, whence=0):
@@ -86,6 +95,10 @@ class File:
         if not self.closed:
             fd.close(self.number)
             self.closed = True
+
+    def __del__(self):
+        if not getattr(self, "closed", True):
+            self.close()
 
     def __enter__(self):
         return self

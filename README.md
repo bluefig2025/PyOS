@@ -1,6 +1,6 @@
 # PyOS 26.0
 
-PyOS is an independent x86-64 UEFI operating system. PyKernel runs MicroPython on bare metal and draws the desktop into the firmware framebuffer. Its native window manager supports four workspaces, tiling and a searchable launcher. Python drivers discover PCI devices, issue VirtIO and AHCI DMA requests and store files in a FAT32 home directory.
+PyOS is an independent x86-64 UEFI operating system. PyKernel runs CPython 3.13.5 on bare metal and draws the desktop into the firmware framebuffer. Its native window manager supports four workspaces, tiling and a searchable launcher. Python drivers discover PCI devices, issue VirtIO and AHCI DMA requests and store files in a FAT32 home directory.
 
 ![PyDesktop launcher and dock](docs/screenshots/desktop-launcher.png)
 
@@ -21,6 +21,17 @@ Double-click [Launch-PyOS.bat](Launch-PyOS.bat) for a RAM session or run the fol
 The launcher reuses `data\home.img` on later launches. It runs natively on Windows, tries WHPX then TCG, and keeps the system image read-only. Use `--tcg` for software emulation or `--no-data` for a temporary session. Press Ctrl+Alt+G to release input. Choose **Power → Shut down** to flush storage. Leave the console open until QEMU exits.
 
 For a wider desktop, run `.\Launch-PyOS.bat --resolution 1280x800`. The default is 1024×768. Saved themes and wallpapers carry over. To see the new wallpaper, click the gear and choose **Flow**.
+
+## Run CPython inside PyOS
+
+Open PyTerminal and enter `python` for the interactive prompt. Ctrl+D returns to PyShell.
+
+```sh
+python --version
+python -c "import sys, math; print(sys.implementation.name, sys.platform, math.sqrt(2))"
+```
+
+The [CPython port](docs/runtime-port.md) supports floating point, a frozen standard library and guest Python source imports. Python runs inside the VM. Native wheels, pip, networking, threads and PySide6 remain unavailable.
 
 ## Try multicore scheduling
 
@@ -67,7 +78,6 @@ Click **PyOS** or press **Super** to search for an app. Use **Alt+Left** and **A
 ## Debian or WSL
 
 ```sh
-git submodule update --init runtime/micropython
 make deps                       # only if packages are missing, uses sudo
 make JOBS=6 image
 python3 tools/data_disk.py      # once, refuses an existing data/home.img
@@ -82,13 +92,13 @@ IDLE_SECONDS=60 make release
 (cd dist && sha256sum -c SHA256SUMS && sha256sum -c SCREENSHOTS.sha256)
 ```
 
-See [building and packaging](docs/build-guide.md), [storage tests](docs/storage-testing.md) and [desktop tests](docs/desktop-testing.md). Ordinary builds use the pinned runtime and checked-in font masks and icons. Fresh GPT identifiers and FAT timestamps change checksums between builds.
+See [building and packaging](docs/build-guide.md), [storage tests](docs/storage-testing.md) and [desktop tests](docs/desktop-testing.md). The first build downloads and verifies CPython and musl, then caches them under `~/.cache/pyos`. Ordinary builds use the pinned runtime and checked-in font masks and icons. Fresh GPT identifiers and FAT timestamps change checksums between builds.
 
 ## Inside PyOS
 
 | Source | Responsibility |
 |---|---|
-| `boot/uefi`, `hal`, `runtime/ports` | Loader, machine operations, [interrupts](docs/interrupt-architecture.md) and freestanding MicroPython port |
+| `boot/uefi`, `hal`, `runtime/cpython` | Loader, machine operations, [interrupts](docs/interrupt-architecture.md) and freestanding CPython 3.13.5 port |
 | `kernel`, `drivers` | [PyDriver](docs/driver-framework.md), [PCI](docs/pci-subsystem.md), [ACPI](docs/acpi-subsystem.md), [DMA](docs/dma-subsystem.md), [block devices](docs/block-device-api.md) and [PyFS](docs/vfs-architecture.md) |
 | `userspace`, `libraries/pyos`, `libraries/user` | PyInit, [shell](docs/shell.md), utilities and [file descriptors](docs/file-descriptors.md) |
 | `graphics`, `pyinput`, `gui`, `desktop`, `applications` | Drawing, events, windows and [eight applications](docs/graphical-applications.md) |

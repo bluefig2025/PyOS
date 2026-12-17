@@ -29,9 +29,9 @@ def main():
     run("mmd", "-i", esp, "::/EFI", "::/EFI/BOOT")
     run("mcopy", "-i", esp, build / "BOOTX64.EFI", "::/EFI/BOOT/BOOTX64.EFI")
     run("mcopy", "-i", esp, dist / (base + ".elf"), "::/kernel.elf")
-    shutil.copytree(build / "licenses", dist / "licenses", dirs_exist_ok=True)
+    shutil.copytree(build / "runtime-licenses", dist / "licenses", dirs_exist_ok=True)
     run("mmd", "-i", esp, "::/licenses")
-    for notice in (build / "licenses").iterdir():
+    for notice in (build / "runtime-licenses").iterdir():
         run("mcopy", "-i", esp, notice, "::/licenses/" + notice.name)
     image = dist / (base + ".img")
     with image.open("wb") as f:
@@ -53,7 +53,7 @@ def main():
         (tree / "EFI/BOOT").mkdir(parents=True)
         shutil.copy2(build / "BOOTX64.EFI", tree / "EFI/BOOT/BOOTX64.EFI")
         shutil.copy2(dist / (base + ".elf"), tree / "kernel.elf")
-        shutil.copytree(dist / "licenses", tree / "licenses")
+        shutil.copytree(build / "runtime-licenses", tree / "licenses")
         run(
             "xorriso",
             "-as",
@@ -67,9 +67,6 @@ def main():
             dist / (base + ".iso"),
             tree,
         )
-    revision = subprocess.check_output(
-        ["git", "-C", str(ROOT / "runtime/micropython"), "rev-parse", "HEAD"], text=True
-    ).strip()
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=ROOT).returncode:
         commit += " (modified)"
@@ -98,9 +95,8 @@ def main():
         + platform.platform()
         + "\nCompiler: "
         + compiler
-        + "\nMicroPython: "
-        + revision
-        + "\nFlags: freestanding, no PIE/red zone/SIMD, symbols enabled\n"
+        + "\nCPython: 3.13.5 (static)\nC library: musl 1.2.5 (PyOS port)"
+        + "\nFlags: no PIE/red zone, FXSAVE/FXRSTOR, symbols enabled\n"
         + config
         + "\nBuild packages:\n"
         + tools

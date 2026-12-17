@@ -71,7 +71,7 @@ def response(handler, message):
         return pack((0, handler(op, args)))
     except Exception as e:
         code = e.args[0] if isinstance(e, OSError) and e.args and type(e.args[0]) is int else 22
-        return pack((code, str(e)[:160]))
+        return pack((code, str(e.strerror if isinstance(e, OSError) and e.strerror else e)[:160]))
 
 
 def release(pid):
@@ -99,13 +99,13 @@ class Channel:
         self.handler = handler
         self.pid = pyhal.spawn(name, entry, name + "\x00", 8)
         try:
-            self.receive()
+            self.receive(512)
         except Exception:
             self.close()
             raise
 
-    def receive(self):
-        for _ in range(64):
+    def receive(self, budget=64):
+        for _ in range(budget):
             pyhal.dispatch(self.pid)
             data = pyhal.request(self.pid)
             if data is None:
