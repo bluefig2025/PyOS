@@ -104,6 +104,12 @@ class Transport:
             raise OSError("features rejected")
         if not r(c + 18, 2):
             raise OSError("no queue")
+        self.setup_queues()
+        self.status(15)
+        self.started = True
+
+    def setup_queues(self):
+        c, r = self.common, self.reg
         r(c + 22, 2, 0)
         self.q = SplitQueue(min(128, r(c + 24, 2)))
         offset = r(c + 30, 2) * self.mult
@@ -118,8 +124,6 @@ class Transport:
             r(c + a + 4, 4, 0)
         self.hw.fence()
         r(c + 28, 2, 1)
-        self.status(15)
-        self.started = True
 
     def submit(self, spans, maximum):
         q, b = self.q, self.buf

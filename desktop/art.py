@@ -25,7 +25,11 @@ def disc(s, x, y, r, c):
 def icon(s, i, x, y):
     from graphics.icons import apps
 
-    s.sprite(x, y, 48, apps[i])
+    if i == 8:
+        s.round(x, y, 48, 48, 0x70E3C6, 12)
+        s.text(x + 24, y + 15, "Qt", 0x101727, bold, "center")
+    else:
+        s.sprite(x, y, 48, apps[8 if i == -1 else i])
 
 
 def spline(points, t):
@@ -127,14 +131,22 @@ def landscape(w, h, style, tint):
             radius -= 1
         s.rect(sun - radius, y, 2 * radius, 1 + j // 3, colors[3])
     for y in range(horizon, h):
-        s.rect(0, y, w, 1, mix(0x747CB3 if not style else 0x478A99, 0x0E1937, y - horizon, h - horizon))
+        s.rect(
+            0, y, w, 1, mix(0x747CB3 if not style else 0x478A99, 0x0E1937, y - horizon, h - horizon)
+        )
     for j in range(260):
         seed = seed * 16807 % 2147483647
         y = seed % (h - horizon)
         width = 3 + seed % 41
         dx = (seed // 53) % (60 + y) - 30 - y // 2
         if j % 2:
-            s.rect(sun + dx - width // 2, horizon + y, width, 1, mix(0xFFCEA3, 0x344070, y, h - horizon))
+            s.rect(
+                sun + dx - width // 2,
+                horizon + y,
+                width,
+                1,
+                mix(0xFFCEA3, 0x344070, y, h - horizon),
+            )
         else:
             s.rect(seed % w, horizon + y, width, 1, 0x6474A4)
     # Piecewise ridgelines at different depths across a reflected lake.

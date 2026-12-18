@@ -4,6 +4,12 @@
 
 #define PROCESS_LIMIT 32
 #define CPU_LIMIT 8
+#define APP_SIZE (256UL << 20)
+#define APP_CONTEXT 704
+int app_new(const char *name);
+long app_run(unsigned pid, void *context);
+long app_memory(unsigned pid, uint64_t address, void *data, size_t size, int op);
+long app_complete(unsigned pid, long status,const char *output,size_t n);
 #define OUTPUT_SIZE 8192
 enum { FREE, READY, SLEEPING, INPUT, REQUEST, EXITED, FAULTED, KILLED };
 struct process_info {

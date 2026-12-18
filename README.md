@@ -18,7 +18,7 @@ Double-click [Launch-PyOS.bat](Launch-PyOS.bat) for a RAM session or run the fol
 .\Launch-PyOS.bat --create-data
 ```
 
-The launcher reuses `data\home.img` on later launches. It runs natively on Windows, tries WHPX then TCG, and keeps the system image read-only. Use `--tcg` for software emulation or `--no-data` for a temporary session. Press Ctrl+Alt+G to release input. Choose **Power → Shut down** to flush storage. Leave the console open until QEMU exits.
+The launcher reuses `data\home.img` on later launches. It runs natively on Windows, uses TCG by default, and keeps the system image read-only. Use `--tcg` for software emulation or `--no-data` for a temporary session. Press Ctrl+Alt+G to release input. Choose **Power → Shut down** to flush storage. Leave the console open until QEMU exits.
 
 For a wider desktop, run `.\Launch-PyOS.bat --resolution 1280x800`. The default is 1024×768. Saved themes and wallpapers carry over. To see the new wallpaper, click the gear and choose **Flow**.
 
@@ -31,7 +31,11 @@ python --version
 python -c "import sys, math; print(sys.implementation.name, sys.platform, math.sqrt(2))"
 ```
 
-The [CPython port](docs/runtime-port.md) supports floating point, a frozen standard library and guest Python source imports. Python runs inside the VM. Native wheels, pip, networking, threads and PySide6 remain unavailable.
+The [CPython port](docs/runtime-port.md) supports floating point, a frozen standard library and guest Python source imports. Use `python3` for shared libraries, threading and pip. Enter `qt` to open the PySide6 Fingerprint app. Run `.\Launch-PyOS.bat --network` to enable outbound IPv4. Networking defaults to off.
+
+[Application runtime, pip and Qt examples](docs/application-runtime.md)
+
+![PySide6 running in PyDesktop](docs/screenshots/desktop-qt.png)
 
 [See the validation results and Windows screenshot](docs/cpython-validation.md).
 
@@ -86,7 +90,7 @@ python3 tools/data_disk.py      # once, refuses an existing data/home.img
 python3 tools/run.py --data-disk data/home.img
 ```
 
-Use `python3 tools/run.py --iso` for the bootable ISO, `--text` for a windowed console or `--serial` for headless text. QEMU uses Q35, two virtual CPUs by default (`CPUS=4` selects four), 512 MiB RAM and KVM where accessible, otherwise TCG.
+Use `python3 tools/run.py --iso` for the bootable ISO, `--text` for a windowed console or `--serial` for headless text. QEMU uses Q35, two virtual CPUs by default (`CPUS=4` selects four), 1536 MiB RAM and KVM where accessible, otherwise TCG.
 
 ```sh
 make test test-graphics test-input test-storage

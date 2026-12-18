@@ -12,11 +12,16 @@ PROBES = ("read", "write", "execute", "guard", "copy", "spin")
 
 
 def report():
+    from kernel import elf
+
     lines = ["PID   NAME               STATE      SLICES PREEMPT STATUS  CPU MASK"]
     for p in pyhal.processes():
         pid, name, state, slices, preempt, status = p[:6]
         if state == "request":
-            state = "event" if p[12] else "file I/O"
+            if pid in elf.running:
+                state = "input" if elf.running[pid].waiting else "app"
+            else:
+                state = "event" if p[12] else "file I/O"
         lines.append(
             "%-5d %-18s %-10s %6d %7d %-7s 0x%x"
             % (pid, name[:18], state, slices, preempt, str(status) if state in DONE else "-", p[11])
@@ -42,7 +47,9 @@ def launch(argv, c, interactive=False):
         source = c.fs.read(argv[0])
         argv = [c.fs.path(argv[0])] + argv[1:]
     else:
-        raise ValueError("use a script path, -m module, -c 'code' or --probe read|write|execute|guard|copy|spin")
+        raise ValueError(
+            "use a script path, -m module, -c 'code' or --probe read|write|execute|guard|copy|spin"
+        )
     if "\x00" in source or any("\x00" in arg for arg in argv):
         raise ValueError("invalid argument")
     args = "\x00".join(argv) + "\x00"
@@ -67,7 +74,12 @@ def launch(argv, c, interactive=False):
 
 def status(pid):
     try:
-        return pyhal.processes(pid)
+        from kernel import elf
+
+        state = pyhal.processes(pid)
+        if pid in elf.running and elf.running[pid].waiting:
+            return state[:2] + ("input",) + state[3:]
+        return state
     except OSError:
         raise ValueError("no such process")
 
@@ -120,6 +132,15 @@ def discard(pid):
         pass
 
 
+def line_input(pid, line):
+    from kernel import elf
+
+    if pid in elf.running:
+        elf.running[pid].submit(line)
+    else:
+        pyhal.process_line(pid, line)
+
+
 def foreground(pid, c, interactive=False):
     # Keep the desktop event loop asynchronous even for non-yielding code.
     if c is c.stdout and hasattr(c, "job"):
@@ -151,7 +172,7 @@ def foreground(pid, c, interactive=False):
                     if not more:
                         break
                     line += "\n" + more
-            pyhal.process_line(pid, line + "\n")
+            line_input(pid, line + "\n")
         elif graphical and pyhal.ticks_ms() >= deadline:
             console.write("PID %d still running. Use wait %d to collect output.\n" % (pid, pid))
             return 1
@@ -161,7 +182,10 @@ def foreground(pid, c, interactive=False):
             if key == "\x03" or pyhal.serial_read() == 3:
                 stop(pid)
         if p[2] in ("ready", "request"):
-            pyhal.dispatch(pid)
+            from kernel import elf
+
+            if pid not in elf.running:
+                pyhal.dispatch(pid)
         else:
             pyhal.idle()
 
@@ -170,6 +194,10 @@ def python(argv, c):
     if argv in (["-V"], ["--version"]):
         c.stdout.write("Python " + PYTHON_VERSION + "\n")
         return 0
+    if argv[:2] == ["-m", "pip"]:
+        from kernel import elf
+
+        return elf.launch(argv, c)
     interactive = not argv
     if interactive and (
         getattr(c.stdout, "graphical", False) or getattr(c, "stderr", None) is not c.stdout
@@ -206,6 +234,11 @@ def command(action):
 
 
 def install(c):
+    from kernel import elf
+
+    c.commands["qt"] = elf.qt
+    c.commands["python3"] = elf.launch
+    c.commands["pip"] = lambda argv, ctx: elf.launch(["-m", "pip"] + argv, ctx)
     c.commands.update(
         {
             "python": python,

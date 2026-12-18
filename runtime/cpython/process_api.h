@@ -146,3 +146,57 @@ static Obj pending(size_t nargs, Obj const *args) {
   return list;
 }
 METHOD(pending, 0, 0)
+
+static Obj app(size_t n, Obj const *args) {
+  long op = number(args[0]);
+  long result;
+  if (op == 0 && n == 3) {
+    size_t off = number(args[1]), size = number(args[2]);
+    if (off > boot->pack_size || size > boot->pack_size - off)
+      os_error(2);
+    return bytestring((void *)(boot->pack + off), size);
+  }
+  if (op == 1 && n == 2)
+    result = app_new(utf8(args[1]));
+  else if (op == 2 && n == 3) {
+    Span frame;
+    span(args[2], &frame, 1);
+    if (frame.len != APP_CONTEXT)
+      invalid("context length");
+    struct {
+      unsigned char raw[APP_CONTEXT];
+    } __attribute__((aligned(16))) local;
+    memcpy(local.raw, frame.buf, APP_CONTEXT);
+    result = app_run(valid_pid(args[1]), local.raw);
+    memcpy(frame.buf, local.raw, APP_CONTEXT);
+    if (result == -3)
+      return Py_None;
+  } else if (op == 3 && n == 4) {
+    size_t len;
+    const char *s = raw(args[3], &len);
+    result = app_complete(valid_pid(args[1]), number(args[2]), s, len);
+  } else if (op == 4 && n == 5) {
+    int action = number(args[4]);
+    size_t len;
+    void *p = NULL;
+    if (action == -2)
+      p = (void *)raw(args[3], &len);
+    else
+      len = number(args[3]);
+    Obj buf = NULL;
+    if (action == -1) {
+      if (len > 16 * 1024 * 1024)
+        invalid("read too large");
+      buf = keep(PyBytes_FromStringAndSize(NULL, len));
+      p = PyBytes_AS_STRING(buf);
+    }
+    result = app_memory(valid_pid(args[1]), number(args[2]), p, len, action);
+    if (result == 0 && buf)
+      return buf;
+  } else
+    invalid("app operation");
+  if (result < 0)
+    os_error(-result);
+  return integer(result);
+}
+METHOD(app, 2, 5)

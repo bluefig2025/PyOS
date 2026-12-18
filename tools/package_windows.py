@@ -37,10 +37,13 @@ def main():
         DIST / "THIRD_PARTY_NOTICES.md",
         DIST / "BUILD-INFO.txt",
     ]
+    if "APPS=1" in (DIST / "BUILD-INFO.txt").read_text():
+        files += [DIST / "licenses/APPS.txt", ROOT / "docs/application-runtime.md"]
     for name in (
         "PYOS-LICENSE",
         "CPYTHON-LICENSE",
         "CPYTHON-COMPONENTS",
+        "LWIP",
         "MUSL-COPYRIGHT",
         "GNU-EFI-COPYRIGHT",
         "GCC-RUNTIME-COPYRIGHT",
@@ -72,7 +75,9 @@ def main():
                 "   Future launches reuse it for /home. Never edit the disk under dist.\r\n"
                 "5. Use the power menu > Shut down to flush changes. Other RAM files are lost.\r\n\r\n"
                 "Two CPUs are enabled by default. Use Launch-PyOS.bat --cpus 4 for four.\r\n"
-                "For software emulation, run Launch-PyOS.bat --tcg in Command Prompt.\r\n"
+                "TCG software emulation is the default. Networking is off by default.\r\n"
+                "Use Launch-PyOS.bat --network for outbound IPv4 and PyPI.\r\n"
+                "On full builds, try qt, python3 and pip --version in PyTerminal.\r\n"
                 "For wide mode, run Launch-PyOS.bat --resolution 1280x800.\r\n"
                 "The disk image and its license notices are under dist.\r\n"
             ),

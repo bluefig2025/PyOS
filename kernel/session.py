@@ -67,7 +67,9 @@ class Session:
     def prompt(self):
         if self.job is not None:
             return "[PID %d] Ctrl+C to stop " % self.job
-        return ("... " if self.block else ">>> ") if self.repl is not None else "pyos:%s$ " % self.cwd
+        return (
+            ("... " if self.block else ">>> ") if self.repl is not None else "pyos:%s$ " % self.cwd
+        )
 
     def clear(self):
         self.output = ""
@@ -90,13 +92,21 @@ class Session:
                         return
                     source, self.block = self.block, ""
                 if source:
-                    pyhal.process_line(self.repl, source + "\n")
+                    processes.line_input(self.repl, source + "\n")
                     self.job = self.repl
                 return
-            if source.strip() == "python":
+            if source.strip() == "python3":
+                from kernel import elf
+
+                self.repl = elf.create([], self).pid
+                self.job = self.repl
+                self.write("CPython with shared libraries   |   Ctrl+D to return\n")
+            elif source.strip() == "python":
                 self.repl = processes.launch([], self, True)
                 self.job = self.repl
-                self.write("CPython " + processes.PYTHON_VERSION + " in user mode   |   Ctrl+D to return\n")
+                self.write(
+                    "CPython " + processes.PYTHON_VERSION + " in user mode   |   Ctrl+D to return\n"
+                )
             else:
                 self.env["?"] = str(run_line(source, self))
                 self.fs.release(self.cwd)
@@ -111,7 +121,6 @@ class Session:
             self.fs.cwd = old if self.fs.exists(old) else "/"
             if self.output and not self.output.endswith("\n"):
                 self.write("\n")
-
 
     def invalidate(self):
         self.changed = True

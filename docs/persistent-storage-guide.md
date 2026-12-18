@@ -23,7 +23,7 @@ This copies the release template to `data\home.img` using overwrite-disabled fil
 .\Launch-PyOS.bat --serial --tcg
 ```
 
-Paths are relative to the launcher or absolute local file paths. Avoid commas, links and release media names. The default tries WHPX then TCG. Use `--whpx` only when available. `--text` keeps the QEMU display, `--serial` uses COM1 on the console. The launcher uses a private firmware variables file. QEMU and firmware must be installed separately. No WSL or host Python is needed to run the prebuilt release.
+Paths are relative to the launcher or absolute local file paths. Avoid commas, links and release media names. The default uses TCG. Use `--whpx` only when available. `--text` keeps the QEMU display, `--serial` uses COM1 on the console. The launcher uses a private firmware variables file. QEMU and firmware must be installed separately. No WSL or host Python is needed to run the prebuilt release.
 
 ## WSL Debian
 

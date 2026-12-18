@@ -41,6 +41,9 @@ def audit():
             "kernel/acpi.py": "PyACPI",
             "kernel/dma.py": "DMA",
             "drivers/virtio.py": "VirtIO transport",
+            "kernel/elf.py": "ELF application ABI",
+            "kernel/sockets.py": "Sockets",
+            "drivers/virtnet.py": "VirtIO Network",
             "drivers/virtblk.py": "VirtIO Block",
             "drivers/ahci.py": "AHCI",
             "kernel/partitions.py": "Partition parsing",
@@ -60,7 +63,7 @@ def audit():
             category = "Generated icon resources"
         elif (
             top in ("tests", "tools", "scripts")
-            or top == "runtime" and suffix in (".py", ".sh")
+            or top == "runtime" and (suffix == ".sh" or suffix == ".py" and (rel.parts[1] != "apps" or path.name == "bundle.py"))
             or path.name == "Makefile"
             or suffix in (".mk", ".ld", ".bat")
         ):

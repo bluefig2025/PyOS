@@ -1,6 +1,7 @@
 """Construct GPT/FAT ESP disk and El Torito UEFI ISO, using ordinary files."""
 
 import hashlib
+import os
 import pathlib
 import shutil
 import subprocess
@@ -22,24 +23,31 @@ def main():
     dist, build = ROOT / "dist", ROOT / "build"
     dist.mkdir(exist_ok=True)
     base = "PyOS-" + version + "-x86_64"
+    apps = os.environ.get("APPS") == "1"
+    mib = 224 if apps else 64
     esp = build / "esp.img"
     with esp.open("wb") as f:
-        f.truncate(64 * 1024 * 1024)
+        f.truncate(mib * 1024 * 1024)
     run("mkfs.fat", "-F", "32", "-n", "PYOS_EFI", esp)
     run("mmd", "-i", esp, "::/EFI", "::/EFI/BOOT")
     run("mcopy", "-i", esp, build / "BOOTX64.EFI", "::/EFI/BOOT/BOOTX64.EFI")
     run("mcopy", "-i", esp, dist / (base + ".elf"), "::/kernel.elf")
+    if apps:
+        run("mcopy", "-i", esp, build / "apps/apps.pack", "::/apps.pack")
+    else:
+        for root in (build / "runtime-licenses", dist / "licenses"):
+            (root / "APPS.txt").unlink(missing_ok=True)
     shutil.copytree(build / "runtime-licenses", dist / "licenses", dirs_exist_ok=True)
     run("mmd", "-i", esp, "::/licenses")
     for notice in (build / "runtime-licenses").iterdir():
         run("mcopy", "-i", esp, notice, "::/licenses/" + notice.name)
     image = dist / (base + ".img")
     with image.open("wb") as f:
-        f.truncate(80 * 1024 * 1024)
+        f.truncate((mib + 16) * 1024 * 1024)
     run(
         "sgdisk",
         "--clear",
-        "--new=1:2048:+64M",
+        f"--new=1:2048:+{mib}M",
         "--typecode=1:ef00",
         "--change-name=1:PyOS EFI System",
         image,
@@ -96,6 +104,7 @@ def main():
         + "\nCompiler: "
         + compiler
         + "\nCPython: 3.13.5 (static)\nC library: musl 1.2.5 (PyOS port)"
+        + ("\nAPPS=1 (dynamic CPython, glibc, pip, PySide6)" if apps else "\nAPPS=0")
         + "\nFlags: no PIE/red zone, FXSAVE/FXRSTOR, symbols enabled\n"
         + config
         + "\nBuild packages:\n"
@@ -118,7 +127,9 @@ def main():
         create(template)
     artifacts = [dist / (base + ".elf"), image, dist / (base + ".iso"), template]
     (dist / "SHA256SUMS").write_text(
-        "".join(hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n" for p in artifacts)
+        "".join(
+            hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n" for p in artifacts
+        )
     )
     for document in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / document, dist / document)

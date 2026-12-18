@@ -73,6 +73,10 @@ def setup(c):
         r.log("INFO", d.describe().strip())
     from drivers.virtblk import VirtBlock
 
+    from drivers import virtnet
+
+    c.commands["netinfo"] = virtnet.info
+    r.register(virtnet.VirtNet)
     r.register(VirtBlock)
     from drivers.ahci import AHCI
 

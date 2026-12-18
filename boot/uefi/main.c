@@ -184,18 +184,19 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
         check(EFI_LOAD_ERROR, "Truncated segment");
     }
   uefi_call_wrapper(file->Close, 1, file);
-  uefi_call_wrapper(root->Close, 1, root);
   boot_info *b = (void *)pages(bs, 1);
   b->magic = BOOT_MAGIC;
   // Reserve one SIPI vector below the VGA hole before ExitBootServices.
   EFI_PHYSICAL_ADDRESS low = 0x9ffff;
   b->trampoline = 0;
   if (!EFI_ERROR(uefi_call_wrapper(bs->AllocatePages, 4, AllocateMaxAddress,
-                                   EfiLoaderData, 1, &low)) && low >= 0x1000)
+                                   EfiLoaderData, 1, &low)) &&
+      low >= 0x1000)
     b->trampoline = low;
   EFI_TIME now;
   b->year = 0;
-  if (!EFI_ERROR(uefi_call_wrapper(st->RuntimeServices->GetTime, 2, &now, NULL))) {
+  if (!EFI_ERROR(
+          uefi_call_wrapper(st->RuntimeServices->GetTime, 2, &now, NULL))) {
     b->year = now.Year;
     b->month = now.Month;
     b->day = now.Day;
@@ -217,6 +218,38 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   b->heap = pages(bs, b->heap_size / 4096);
   b->stack_size = 1024 * 1024;
   b->stack = pages(bs, b->stack_size / 4096);
+  b->pack = b->pack_size = 0;
+  if (!EFI_ERROR(uefi_call_wrapper(root->Open, 5, root, &file, L"\\apps.pack",
+                                   EFI_FILE_MODE_READ, 0))) {
+    uint64_t bytes;
+    size = sizeof(bytes);
+    check(uefi_call_wrapper(file->Read, 3, file, &size, &bytes),
+          "Read app size");
+    if (size != sizeof(bytes) || bytes < 8 || bytes > 256 * 1024 * 1024)
+      check(EFI_LOAD_ERROR, "App bundle size");
+    EFI_PHYSICAL_ADDRESS dest = 0xffffffff;
+    if (EFI_ERROR(uefi_call_wrapper(bs->AllocatePages, 4, AllocateMaxAddress,
+                                    EfiLoaderData, (bytes + 4095) / 4096,
+                                    &dest))) {
+      logline("Low memory, skipping application bundle\r\n");
+    } else {
+      b->pack = dest;
+      for (UINTN off = 0; off < bytes; off += size) {
+        size = bytes - off;
+        if (size > 1048576)
+          size = 1048576;
+        check(uefi_call_wrapper(file->Read, 3, file, &size,
+                                (void *)(b->pack + off)),
+              "Read apps");
+        if (!size)
+          check(EFI_LOAD_ERROR, "Short app bundle");
+      }
+      b->pack_size = bytes;
+      logline("PyOS application libraries loaded\r\n");
+    }
+    uefi_call_wrapper(file->Close, 1, file);
+  }
+  uefi_call_wrapper(root->Close, 1, root);
   EFI_GUID gg = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
   EFI_GRAPHICS_OUTPUT_PROTOCOL *gop;
   unsigned w = 1024, h = 768;

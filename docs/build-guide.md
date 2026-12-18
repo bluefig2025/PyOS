@@ -16,6 +16,7 @@ make build
 make image
 make test test-input test-graphics test-storage
 make test-boot
+make test-apps
 python3 tests/boot/test_boot.py --all
 ```
 
@@ -23,7 +24,7 @@ The first build downloads SHA-256 pinned CPython 3.13.5 and musl 1.2.5
 source archives. Keep the cache in a Linux directory without spaces. Its
 default location is `~/.cache/pyos/3.13.5-musl-1.2.5`. Use a fresh directory
 with `make PYOS_TOOLCHAIN="$HOME/.cache/pyos/rebuild" image` to build both
-from scratch. A populated cache supports offline builds. See the
+from scratch. Full images also use Debian 13 amd64 packages and a wheel cached under `build/apps`. Run `make image APPS=0` for the smaller static runtime. The kernel also needs the pinned lwIP archive. See [application builds and tests](application-runtime.md). See the
 [runtime port](runtime-port.md) for guest capabilities.
 
 `make clean` removes the local build directory and retains the toolchain.
@@ -31,7 +32,7 @@ from scratch. A populated cache supports offline builds. See the
 Run `make help` for the target list. GCC is required for the runtime.
 `JOBS=8` limits parallel compilation. `QEMU`, `OVMF_CODE`, `OVMF_VARS`, `MEMORY`,
 `CPUS` and `ACCEL=auto|kvm|tcg` configure the VM. The kernel brings up to eight xAPIC CPUs online.
-Run `CPUS=4 make run` or `Launch-PyOS.bat --cpus 4`. The defaults are Q35, 512M, two CPUs,
+Run `CPUS=4 make run` or `Launch-PyOS.bat --cpus 4`. The defaults are Q35, 1536M, two CPUs,
 KVM if accessible, otherwise TCG. `BUILD_TYPE=development|debug|release` sets
 the reported build profile. The runtime uses size optimization.
 `DEBUG_LOGGING=0` suppresses DEBUG entries. The kernel ELF in `dist` retains

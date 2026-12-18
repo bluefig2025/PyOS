@@ -87,6 +87,21 @@ ISR 70
 ISR 71
 ISR 128
 ISR 255
+// SYSCALL does not change RSP. Use a private per-CPU stack pointer
+// before touching memory, then synthesize the same frame as an interrupt.
+.global app_syscall
+app_syscall:
+ swapgs
+ mov %rsp,%gs:8
+ mov %gs:0,%rsp
+ pushq $0x33
+ pushq %gs:8
+ swapgs
+ pushq %r11
+ pushq $0x2b
+ pushq %rcx
+ pushq $0
+ pushq $129
 common_interrupt:
  cld
  push %rax

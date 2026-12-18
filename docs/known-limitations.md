@@ -1,15 +1,15 @@
 # Known limitations
 
 - QEMU Q35/OVMF x86-64 with one to eight xAPIC CPUs is the tested hardware target. Secure
-  Boot, physical machines, dynamic ELF relocation, GOP bitmask/palette modes and
+  Boot, physical machines, kernel ELF relocation, GOP bitmask/palette modes and
   framebuffers above 4 GiB are unsupported. The kernel must load at 64 MiB.
 - The physical allocator tracks up to 256 conventional RAM ranges below 4 GiB.
-  A new process requires 2,593 contiguous pages. There is no swap. Firmware
+  A new static process requires 2,593 contiguous pages. There is no swap. Firmware
   pages remain reserved and the boot map buffer is 128 KiB.
-- [User processes](processes.md) require NX and run a fixed image with private
+- [User processes](processes.md) require NX and run a static image or the bundled ELF launcher with private
   pages. The 32 slots include two protected drivers, each open window and
   completed jobs pending collection. Filesystem operations use a supervisor broker.
-  User code can import guest Python files. Native extension loading and arbitrary executables are unsupported.
+  User code can import guest Python files. The dynamic runtime supports compatible shared extensions and a fixed launcher.
 - The supervisor retains broad RWX identity mappings. The shell, compositor, low-level transports and
   `kpython` share kernel privilege and a 64 MiB heap. A privileged callback can
   still stall desktop or kernel services. There is no account separation.
@@ -28,7 +28,7 @@
   only. In text mode PyShell also writes to GOP. During a graphical session PyCompositor owns GOP.
 - Reset/poweroff are Q35 register mechanisms, not general ACPI discovery. Other
   platforms may reject shutdown; reset failure panics rather than claiming success.
-- No persistent root, package manager, network stack, audio or Linux binary compatibility.
+- The [application runtime](application-runtime.md) offers a limited Linux syscall ABI, pip, Qt widgets and opt-in outbound IPv4. No persistent root, system package manager or audio.
 
 These are explicit development-release boundaries. Future roadmap entries are
 not implemented features. See the final report for the tested acceptance scope.
@@ -63,4 +63,4 @@ not implemented features. See the final report for the tested acceptance scope.
 - One outstanding chain per VirtIO device or command per SATA port. AHCI supports up to six Q35 ports with LBA48 ATA disks, no ATAPI or NCQ. Synchronous operations can delay redraws. A transport timeout can require restarting the VM.
 - GPT needs two valid mirrored copies. MBR support covers primary entries. FAT32 uses printable ASCII long names, a 4 MiB file limit, a 4 MiB per-table cap and a fixed 65,536-cluster traversal bound. No journaling or exhaustive corruption detection. Replacing a file needs temporary free clusters. Back up valuable data offline.
 - Open references are path-based. Avoid manipulating a file under another case or short alias while it is open. Manual mounts do not opt into automatic preference storage. Each session has at most 64 descriptors.
-- On this Windows host QEMU emitted an “Ignoring request for interrupt vector 0” warning during default accelerated starts. The graphical desktop still opened. Use `--tcg` if accelerated execution has problems.
+- On this Windows host QEMU emitted an “Ignoring request for interrupt vector 0” warning during some accelerated starts. The graphical desktop still opened. Use `--tcg` if accelerated execution has problems.

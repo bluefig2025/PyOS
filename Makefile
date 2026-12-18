@@ -3,14 +3,16 @@ VERSION := $(shell cat VERSION)
 CC ?= gcc
 BUILD_TYPE ?= development
 DEBUG_LOGGING ?= 1
+APPS ?= 1
+export APPS NETWORK
 JOBS ?= $(shell nproc)
 PYOS_TOOLCHAIN ?= $(HOME)/.cache/pyos/3.13.5-musl-1.2.5
 export PYOS_TOOLCHAIN JOBS BUILD_TYPE
 export QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL
 .PHONY: help deps configure build image iso run run-serial debug test test-boot clean distclean audit
 help:
-	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots test-storage test-storage-guest test-persistence test-processes data-disk release'
-	@echo 'Options: CC BUILD_TYPE QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL (auto/kvm/tcg)'
+	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots test-storage test-storage-guest test-persistence test-processes test-apps data-disk release'
+	@echo 'Options: APPS NETWORK CC BUILD_TYPE QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL (auto/kvm/tcg)'
 deps:
 	bash scripts/deps.sh
 configure:
@@ -25,6 +27,10 @@ build: configure
 	objcopy -j .text -j .rodata -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j .reloc --target=efi-app-x86_64 build/loader.so build/BOOTX64.EFI
 	objcopy --strip-debug build/cp/kernel.elf dist/PyOS-$(VERSION)-x86_64.elf
 image: build
+ifeq ($(APPS),1)
+	bash runtime/apps/fetch.sh
+	python3 runtime/apps/bundle.py
+endif
 	python3 tools/image.py
 iso: image
 run: image
@@ -58,7 +64,9 @@ test-desktop-boot: image
 test-desktop screenshots: image
 	python3 tests/desktop/interactive.py --screenshots
 	python3 tests/desktop/workspaces.py --screenshots
-.PHONY: test-processes
+.PHONY: test-apps test-processes
+test-apps: image
+	python3 tests/desktop/apps.py
 test-processes: image
 	python3 tests/desktop/processes.py --screenshots
 	python3 tests/desktop/processes.py --tcg

@@ -25,7 +25,13 @@ When adding dependencies, record the exact revision, license, modifications and
 distribution obligations here. Rewriting GPL-derived source in Python does not
 remove its license obligations. Do not infer license compatibility from language.
 
-All eight desktop applications, wallpaper, icons and pointer drawings are original PyOS implementations. The optional font generator uses Pillow on the build host. The checked-in masks are sufficient for normal builds.
+The original eight desktop applications, wallpaper, icons and pointer drawings are original PyOS implementations. The optional font generator uses Pillow on the build host. The checked-in masks are sufficient for normal builds.
+
+## Application and networking dependencies
+
+The kernel links lwIP 2.2.1 from Debian's upstream source archive with PyOS configuration and a first-party VirtIO adapter. See `dist/licenses/LWIP.txt`.
+The full image also bundles a separate CPython build, glibc and its loader, Qt 6, PySide6, Shiboken, the offscreen plugin, OpenSSL, Mozilla CA certificates, DejaVu fonts, pip, packaging and their shared dependencies. The build extracts Debian packages and combines their notices with installed package versions, Debian common licenses and wheel notices in `dist/licenses/APPS.txt`. See `runtime/apps/fetch.sh` and `runtime/apps/bundle.py`. The platform bridge and sample application are first-party code.
+These components retain their respective licenses, including LGPL terms. Before public distribution, prepare the corresponding source and any required relinking or installation materials for the exact packages in the image. The generated archive contains binaries and notices.
 
 ## Storage and hardware references
 

@@ -11,7 +11,7 @@ PANEL = 0x12182B
 HOVER = 0x303C5C
 EDGE = 0x526183
 # Application indices follow the existing settings and launcher registry.
-DOCK = (8, 0, 1, 2, 3, 7, 5, 4)
+DOCK = (-1, 0, 1, 2, 3, 7, 5, 4)
 TOP = 38
 
 
@@ -117,6 +117,8 @@ class Shell:
         self.tip = None
         tabs = self.local()
         order = DOCK + ((6,) if any(a.spec[0] == "about" for a in tabs) else ())
+        if any(a.app == "qt" for a in tabs):
+            order += (8,)
         w, h = 56 * len(order) + 34, 66
         if self.dock:
             self.damage.add(self.dock_rect)
@@ -136,18 +138,23 @@ class Shell:
             hot = self.dock_hot == i and not self.popup
             if hot:
                 s.round(u - 4, 3, 56, 57, 0x3A4968, 15)
-                self.tip_text = "Applications" if i == 8 else self.registry[i][1]
+                self.tip_text = "Applications" if i == -1 else self.registry[i][1]
                 tw = bold.width(self.tip_text) + 28
                 self.tip = (x + u + 24 - tw // 2, y - 41, tw, 32)
                 self.damage.add(self.tip)
             icon(s, i, u, 6 if hot else 8)
-            if i == 8:
+            if i == -1:
                 continue
             group = [a for a in tabs if a.spec is self.registry[i]]
             if group:
                 width = 18 if self.active() in group else 6
                 s.round(
-                    u + 24 - width // 2, 59, width, 3, 0x8BDFFF if self.active() in group else QUIET, 2
+                    u + 24 - width // 2,
+                    59,
+                    width,
+                    3,
+                    0x8BDFFF if self.active() in group else QUIET,
+                    2,
                 )
                 if len(group) > 1:
                     s.round(u + 32, 2, 19, 19, 0x495CEC, 9)
@@ -156,7 +163,7 @@ class Shell:
         self.damage.add(self.dock_rect)
 
     def activate_dock(self, i):
-        if i == 8:
+        if i == -1:
             self.menu("Apps")
             return
         apps = [a for a in self.local() if a.spec is self.registry[i]]
@@ -256,6 +263,11 @@ class Shell:
                 if self.search.lower() not in " ".join(spec[:4]).lower():
                     continue
                 j = len(self.menu_hits)
+                if spec[0] == "qt" and j == 8:
+                    self.menu_hits.append(((24, 314, 184, 36), spec[0]))
+                    s.round(24, 315, 182, 32, 0x275351 if j == self.menu_hot else 0x1C3844, 10)
+                    s.text(115, 323, "Qt  /  Fingerprint", 0x70E3C6, bold, "center")
+                    continue
                 x, y = 22 + j % 4 * 135, 82 + j // 4 * 111
                 self.menu_hits.append(((x, y, 130, 104), spec[0]))
                 if j == self.menu_hot:
@@ -265,7 +277,8 @@ class Shell:
             if not self.menu_hits:
                 s.text(s.w // 2, 174, "No applications found", QUIET, bold, "center")
             s.rect(24, 310, s.w - 48, 1, 0x323D59)
-            s.text(26, 323, "Workspace %d" % (self.workspace + 1), BLUE, bold)
+            if len(self.registry) == 8:
+                s.text(26, 323, "Workspace %d" % (self.workspace + 1), BLUE, bold)
             if self.menu_hits:
                 key = self.menu_hits[self.menu_hot][1]
                 desc = next(r[2] for r in self.registry if r[0] == key)
@@ -284,7 +297,10 @@ class Shell:
                 s.text(x, v, str(n), WHITE, bold if n == today else regular, "center")
             if self.settings[6]:
                 s.text(
-                    22, 286, "Uptime   %dh %02dm" % (self.second // 3600, self.second // 60 % 60), BLUE
+                    22,
+                    286,
+                    "Uptime   %dh %02dm" % (self.second // 3600, self.second // 60 % 60),
+                    BLUE,
                 )
         else:
             s.text(22, 18, self.menu_name, BLUE, bold)

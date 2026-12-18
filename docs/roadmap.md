@@ -24,8 +24,8 @@ transports and the shell remain trusted. See [validation](process-validation.md)
 
 1. Add supervisor page permissions, guarded kernel stacks and account-based
    authorization. Restrict privileged diagnostics before enabling untrusted logins.
-2. Add process groups, signals, streaming pipes, a native executable loader and
-   per-process SIMD state.
+2. Add process groups, signals, streaming pipes, general exec support and
+   multicore scheduling for dynamically linked threads.
 3. Extend driver isolation with IOMMU support, bounded asynchronous device
    queues and recovery for hardware failures.
 
@@ -36,7 +36,7 @@ transports and the shell remain trusted. See [validation](process-validation.md)
 | Reliable storage and recovery | Install to a blank virtual disk, boot without the ISO, save system settings and applications, then recover from an interrupted update. |
 | Users and permissions | Two accounts have private home directories. The kernel enforces access rules even when an application bypasses the file manager. The filesystem supports ownership and permissions. |
 | Shell and services | Start a background job, connect two live programs with a pipe, interrupt one with Ctrl+C, and restart a failed service without rebooting. |
-| Networking | A VirtIO network driver obtains an address, resolves a name and fetches a test page over TCP. Add TLS and reliable time before online updates. |
+| Networking | Extend the working static IPv4, DNS and HTTPS client with DHCP, IPv6, listening sockets and clock synchronization. |
 | Applications and updates | Install a signed package with dependencies, launch it from the desktop, update it and revert to a known working copy. |
 | Hardware support | Test USB input and storage, NVMe, sound, display acceleration and power management individually. Validate on spare hardware after the VM checks pass. |
 

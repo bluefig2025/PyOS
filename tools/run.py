@@ -22,6 +22,7 @@ def command(
     resolution="1024x768",
     disks=(),
     bridge=False,
+    network=False,
 ):
     version = (ROOT / "VERSION").read_text().strip()
     qemu = os.environ.get("QEMU") or "qemu-system-x86_64"
@@ -36,13 +37,15 @@ def command(
     args = [
         qemu,
         "-rtc",
-        "base=localtime",
+        "base=utc",
         "-machine",
         "q35",
         "-accel",
         acceleration,
+        "-cpu",
+        "max",
         "-m",
-        os.environ.get("MEMORY") or "512M",
+        os.environ.get("MEMORY") or "1536M",
         "-smp",
         os.environ.get("CPUS") or "2",
         "-drive",
@@ -50,9 +53,11 @@ def command(
         "-drive",
         "if=pflash,format=raw,file=" + str(variables),
         "-no-reboot",
-        "-net",
-        "none",
     ]
+    if network or os.environ.get("NETWORK") == "1":
+        args += ["-netdev", "user,id=n", "-device", "virtio-net-pci,disable-legacy=on,netdev=n"]
+    else:
+        args += ["-net", "none"]
     if resolution not in ("800x600", "1024x768", "1280x720", "1280x800", "1920x1080"):
         raise ValueError("unsupported boot resolution")
     args += ["-fw_cfg", "name=opt/pyos,string=" + ("T" if text else "G") + resolution]
@@ -61,7 +66,10 @@ def command(
         args += ["-cdrom", str(image)]
     else:
         args += ["-drive", "format=raw,file=" + str(image) + ",if=virtio,readonly=on"]
-    args += ["-serial", "unix:" + str(serial_path) + ",server=on,wait=off" if serial_path else "stdio"]
+    args += [
+        "-serial",
+        "unix:" + str(serial_path) + ",server=on,wait=off" if serial_path else "stdio",
+    ]
     if bridge:
         args += ["-device", "pcie-root-port,id=dataPort,chassis=1"]
     sata = 0
@@ -117,6 +125,7 @@ def main():
     parser.add_argument("--serial", action="store_true")
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--iso", action="store_true")
+    parser.add_argument("--network", action="store_true")
     parser.add_argument("--text", action="store_true")
     parser.add_argument("--resolution", default="1024x768")
     parser.add_argument("--virtio-disk", "--data-disk", action="append", default=[])
@@ -137,6 +146,7 @@ def main():
             text=args.text or args.serial,
             resolution=args.resolution,
             disks=disks,
+            network=args.network,
         )
         print("Launching", " ".join(cmd), flush=True)
         result = subprocess.call(cmd, cwd=ROOT)

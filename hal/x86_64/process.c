@@ -51,8 +51,9 @@ struct task {
   struct context_ext ext;
   struct process_info info;
   uint64_t regs[WORDS], root, wake;
-  unsigned running, cancel, chunks;
+  unsigned running, cancel, chunks, app;
   uint64_t extra[HEAP_CHUNKS];
+  uint64_t blocks[APP_SIZE / 0x200000];
   size_t message_len;
   char *message;
   char output[OUTPUT_SIZE];
@@ -99,7 +100,7 @@ uintptr_t process_init(uint64_t *root) {
                    : "a"(0x80000001), "c"(0));
   if (d & (1U << 20)) {
     __asm__ volatile("rdmsr" : "=a"(a), "=d"(d) : "c"(0xc0000080));
-    // NXE enabled, unused fast syscall interface disabled.
+    // Enable NXE. cpu_tables installs the syscall gate after loading the GDT.
     __asm__ volatile("wrmsr" ::"a"((a | 0x800U) & ~1U), "d"(d), "c"(0xc0000080)
                      : "memory");
     enabled = 1;
@@ -193,12 +194,18 @@ int process_spawn(const char *name, const char *source, size_t n,
   return t->info.pid;
 }
 
+#define APP_TABLES (3 + APP_SIZE / 0x200000)
+#define APP_PAGES APP_TABLES
 static void terminate(struct task *t, unsigned state, unsigned status) {
   t->info.state = state;
   t->info.status = status;
   while (t->chunks)
     release_pages(t->extra[--t->chunks], HEAP_CHUNK / PAGE);
-  release_pages(t->root, PAGES);
+  if (t->app)
+    for (unsigned i = 0; i < APP_SIZE / 0x200000; i++)
+      if (t->blocks[i])
+        release_pages(t->blocks[i], 512);
+  release_pages(t->root, t->app ? APP_PAGES : PAGES);
   t->root = 0;
 }
 static int control(uint32_t pid, int reap) {
@@ -240,7 +247,7 @@ int process_line(uint32_t pid, const char *source, size_t n) {
   int result = -3;
   for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
     struct task *t = &tasks[i];
-    if (t->info.state != INPUT || t->info.pid != pid)
+    if (t->app || t->info.state != INPUT || t->info.pid != pid)
       continue;
     memcpy((void *)(t->root + TABLES * PAGE + (USER_SOURCE - USER_DATA)),
            source, n);
@@ -273,7 +280,7 @@ long process_message(uint32_t pid, char *data, size_t n, int reply) {
   long result = -3;
   for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
     struct task *t = &tasks[i];
-    if (t->info.pid != pid || t->info.state != REQUEST)
+    if (t->app || t->info.pid != pid || t->info.state != REQUEST)
       continue;
     if (!reply) {
       result = t->message_len;
@@ -304,6 +311,8 @@ static uint64_t *resume_kernel(struct cpu *cpu, uint64_t *frame) {
   switch_root(kernel_root);
   cpu->current = NULL;
   t->running = 0;
+  if (t->app)
+    t->info.state = REQUEST;
   if (t->cancel)
     terminate(t, KILLED, 137);
   return cpu->kernel_frame;
@@ -325,6 +334,8 @@ uint64_t *process_tick(uint64_t *frame) {
     struct task *t = &tasks[wanted ? i : cursor];
     if (!wanted)
       cursor = (cursor + 1) % PROCESS_LIMIT;
+    if (t->app && !wanted)
+      continue;
     if (t->info.state == SLEEPING && timer_ticks >= t->wake)
       t->info.state = READY;
     if (t->info.state != READY || t->running ||
@@ -374,7 +385,9 @@ static uint64_t *trap(struct cpu *cpu, uint64_t *frame) {
   if (t->cancel)
     return resume_kernel(cpu, frame);
   unsigned vector = frame[VECTOR];
-  if (vector != 128) {
+  if (vector == 129 && t->app)
+    return resume_kernel(cpu, frame);
+  if (vector != 128 || t->app) {
     t->info.rip = frame[RIP];
     t->info.error = frame[ERROR];
     if (vector == 14)
@@ -469,4 +482,146 @@ uint64_t *process_trap(uint64_t *frame) {
   uint64_t *next = trap(&cpus[cpu_index()], frame);
   unlock(flags);
   return next;
+}
+
+// ELF applications are dispatched only by the boot CPU broker. Between
+// turns they cannot run, so user memory stays stable during a copy.
+static struct task *blocked_app(unsigned pid) {
+  for (unsigned i = 0; i < PROCESS_LIMIT; i++)
+    if (tasks[i].app && tasks[i].info.pid == pid &&
+        tasks[i].info.state == REQUEST)
+      return &tasks[i];
+  return NULL;
+}
+int app_new(const char *name) {
+  if (!enabled || !boot->pack_size)
+    return -95;
+  if (next_pid > 0x7fffffff)
+    return -11;
+  struct task *t = NULL;
+  uint64_t flags = lock();
+  for (unsigned i = 0; i < PROCESS_LIMIT; i++)
+    if (tasks[i].info.state == FREE) {
+      t = &tasks[i];
+      memset(t, 0, sizeof(*t));
+      break;
+    }
+  unlock(flags);
+  if (!t)
+    return -11;
+  t->root = alloc_pages(APP_PAGES);
+  if (!t->root)
+    return -12;
+  uint64_t *root = (void *)t->root, *pdp = root + 512, *pd = pdp + 512,
+           *pt = pd + 512;
+  memcpy(root, kernel_root, PAGE);
+  root[USER_BASE >> 39] = (uintptr_t)pdp | 7;
+  pdp[0] = (uintptr_t)pd | 7;
+  for (unsigned i = 0; i < APP_TABLES - 3; i++)
+    pd[i] = (uintptr_t)(pt + 512 * i) | 7;
+  size_t len = strlen(name);
+  if (len >= sizeof(t->info.name))
+    len = sizeof(t->info.name) - 1;
+  memcpy(t->info.name, name, len);
+  flags = lock();
+  t->app = 1;
+  t->info.pid = next_pid++;
+  t->info.state = REQUEST;
+  unlock(flags);
+  return t->info.pid;
+}
+long app_memory(unsigned pid, uint64_t addr, void *data, size_t size, int op) {
+  struct task *t = blocked_app(pid);
+  uint64_t off = addr - USER_BASE;
+  if (!t || off >= APP_SIZE || size > APP_SIZE - off)
+    return -14;
+  uint64_t *pt = (void *)(t->root + 3 * PAGE);
+
+  if (op >= 0) {
+    if ((off | size) & 4095 || op > 7 || (op & 6) == 6)
+      return -22;
+    // Reserve VA without consuming physical pages for PROT_NONE.
+    // On first use, allocate a private 2 MiB run, then set 4 KiB permissions.
+    if (op)
+      for (uint64_t i = off & ~0x1fffffULL; i < off + size; i += 0x200000) {
+        uint64_t *block = &t->blocks[i >> 21];
+        if (!*block && !(*block = alloc_pages(512)))
+          return -12;
+      }
+    for (uint64_t i = off; i < off + size; i += PAGE) {
+      uint64_t p = t->blocks[i >> 21] + (i & 0x1fffff);
+      pt[i / PAGE] = op ? (p | PRESENT | USER | ((op & 2) ? WRITABLE : 0) |
+                           ((op & 4) ? 0 : NX))
+                        : 0;
+    }
+    return 0;
+  }
+  for (uint64_t i = off & ~4095ULL; i < off + size; i += PAGE) {
+    uint64_t p = pt[i / PAGE];
+    if (!(p & PRESENT) || (op != -1 && !(p & WRITABLE)))
+      return -14;
+  }
+  while (size) {
+    unsigned pos = off & 0x1fffff;
+    size_t n = 0x200000 - pos;
+    if (n > size)
+      n = size;
+    void *ptr = (void *)(t->blocks[off >> 21] + pos);
+    if (op == -1)
+      memcpy(data, ptr, n);
+    else if (op == -2)
+      memcpy(ptr, data, n);
+    else
+      memset(ptr, 0, n);
+    if (data)
+      data = (char *)data + n;
+    off += n;
+    size -= n;
+  }
+  return 0;
+}
+struct app_frame {
+  uint64_t regs[WORDS];
+  struct context_ext ext;
+};
+_Static_assert(sizeof(struct app_frame) == APP_CONTEXT, "thread frame");
+long app_run(unsigned pid, void *context) {
+  struct task *t = blocked_app(pid);
+  if (!t)
+    return -3;
+  struct app_frame *f = context;
+  if (f->regs[RIP] - USER_BASE >= APP_SIZE ||
+      f->regs[RSP] - USER_BASE >= APP_SIZE ||
+      (f->ext.fs && f->ext.fs - USER_BASE >= APP_SIZE))
+    return -14;
+  memcpy(t->regs, f->regs, sizeof(t->regs));
+  t->regs[CS] = 0x2b;
+  t->regs[SS] = 0x33;
+  t->regs[FLAGS] = (t->regs[FLAGS] & 0xcd5) | 0x202;
+  t->ext = f->ext;
+  t->ext.fp[27] = t->ext.fp[26] = 0;
+  t->info.state = READY;
+  process_dispatch(pid);
+  if (t->info.state != REQUEST)
+    return -3;
+  memcpy(f->regs, t->regs, sizeof(t->regs));
+  f->ext = t->ext;
+  return t->regs[VECTOR];
+}
+long app_complete(unsigned pid, long status, const char *data, size_t n) {
+  struct task *t = blocked_app(pid);
+  if (!t)
+    return -3;
+  uint64_t flags = lock();
+  if (status == -2)
+    t->info.length = t->info.dropped = 0;
+  size_t room = OUTPUT_SIZE - t->info.length, copy = n < room ? n : room;
+  if (copy)
+    memcpy(t->output + t->info.length, data, copy);
+  t->info.length += copy;
+  t->info.dropped += n - copy;
+  if (status >= 0)
+    terminate(t, EXITED, status & 255);
+  unlock(flags);
+  return 0;
 }

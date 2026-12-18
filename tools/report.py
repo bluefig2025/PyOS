@@ -35,6 +35,8 @@ def main():
     run("multicore.log", "python3", "tests/desktop/multicore.py")
     run("storage.log", "python3", "tests/storage/guest_storage.py")
     run("persistence.log", "python3", "tests/storage/persistence.py")
+    if "APPS=1" in (ROOT / "dist/BUILD-INFO.txt").read_text():
+        run("apps.log", "python3", "tests/desktop/apps.py")
     run("stress.log", "python3", "tests/desktop/stress.py")
     run("source-audit.txt", "python3", "tools/audit.py")
     dist = ROOT / "dist"

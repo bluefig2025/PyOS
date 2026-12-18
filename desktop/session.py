@@ -13,6 +13,20 @@ class Desktop(Compositor):
         super().__init__()
         from applications.registry import registry
 
+        from kernel.elf import available
+
+        if available():
+            registry += (
+                (
+                    "qt",
+                    "Fingerprint",
+                    "SHA-256 with Qt and PySide6",
+                    "Development",
+                    0x69EFCB,
+                    (660, 425),
+                    None,
+                ),
+            )
         self.registry = registry
         self.context = context
         self.input = Input(self.w, self.h)
@@ -34,7 +48,8 @@ class Desktop(Compositor):
             pass
         self.apply(False)
         context.log.log(
-            "INFO", "PyGraphics %dx%d stride %d format %d" % (self.w, self.h, self.stride, self.format)
+            "INFO",
+            "PyGraphics %dx%d stride %d format %d" % (self.w, self.h, self.stride, self.format),
         )
         context.log.log("INFO", "PyInput IRQ1 / IRQ12 mouse=" + str(pyhal.input_info()[2]))
 
@@ -145,13 +160,22 @@ class Desktop(Compositor):
         a.maximized = not a.maximized
         a.invalidate()
 
-    def launch(self, name, path=None):
+    def launch(self, name, path=None, proc=None):
         a = None
         try:
             if len(self.tabs) >= 8:
                 raise ValueError("Eight windows are already open")
             spec = next(r for r in self.registry if r[0] == name)
-            a = spec[-1](self, spec)
+            if name == "qt" and not proc:
+                from kernel import elf
+
+                proc = elf.create(["-m", "qtbridge"], self.context)
+            if proc:
+                from desktop.qt import QtWindow
+
+                a = QtWindow(self, spec, proc)
+            else:
+                a = spec[-1](self, spec)
             w, h = spec[5]
             offset = (len(self.local()) % 5) * 28
             a.resize((self.w - w) // 2 + offset, (self.top + self.work - h) // 2 + offset, w, h)
@@ -226,7 +250,7 @@ class Desktop(Compositor):
         )
         for a in self.windows:
             data += "\n%s %d %d %d %d %s %s" % (
-                a.spec[0],
+                a.app,
                 a.rect[0],
                 a.rect[1],
                 a.w,
@@ -272,7 +296,9 @@ class Desktop(Compositor):
                     local = self.local()
                     self.menu()
                     self.raise_window(
-                        local[(local.index(a) + (-1 if e.shift else 1)) % len(local)] if a else local[0]
+                        local[(local.index(a) + (-1 if e.shift else 1)) % len(local)]
+                        if a
+                        else local[0]
                     )
                     return
                 if e.alt and e.key == "F4" and a and not self.popup:
@@ -322,7 +348,11 @@ class Desktop(Compositor):
                     e.kind = "DRAG"
                     self.route(obj, e)
             elif hit and not self.popup:
-                if x >= hit.rect[0] + hit.w - 16 and y >= hit.rect[1] + hit.h - 16 and not hit.maximized:
+                if (
+                    x >= hit.rect[0] + hit.w - 16
+                    and y >= hit.rect[1] + hit.h - 16
+                    and not hit.maximized
+                ):
                     self.shape = "resize"
                 elif hit.spec[0] in ("pyedit", "pyterminal") and y > hit.rect[1] + 75:
                     self.shape = "text"

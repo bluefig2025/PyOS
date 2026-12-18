@@ -35,7 +35,9 @@ class Files:
         if op in ("read", "write", "lseek", "dup", "close", "sync"):
             if type(args[0]) is not int or args[0] < 3:
                 raise OSError(9, "bad descriptor")
-            if op == "read" and (len(args) != 2 or type(args[1]) is not int or not 0 <= args[1] <= 32768):
+            if op == "read" and (
+                len(args) != 2 or type(args[1]) is not int or not 0 <= args[1] <= 32768
+            ):
                 raise ValueError("read size")
             if op == "sync":
                 fd.get(args[0])
@@ -75,12 +77,22 @@ def response(handler, message):
 
 
 def release(pid):
+    from kernel import elf
+
+    if pid in elf.running:
+        elf.running[pid].close()
     service = clients.pop(pid, None)
     if service is not None:
         service.close()
 
 
 def poll():
+    from kernel import elf
+    from drivers import virtnet
+
+    virtnet.poll()
+    if elf.running:
+        elf.poll()
     if not clients:
         return
     for pid, state in pyhal.pending():

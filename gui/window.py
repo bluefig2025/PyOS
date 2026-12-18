@@ -2,7 +2,6 @@ from gui import Widget, Dialog, MessageBox, Button, Scrollbar
 from graphics import Surface, inside, bold, regular
 
 
-
 class Window(Widget):
     def __init__(self, desktop, spec):
         super().__init__()
@@ -82,7 +81,8 @@ class Window(Widget):
 
     def render(self):
         s, t = self.surface, self.desktop.theme
-        s.fill(t.bg)
+        if not getattr(self, "external_surface", False):
+            s.fill(t.bg)
         self.actions = []
         s.clip = 0, 38, self.w, self.h - 38
         self.paint(s, t)
@@ -97,14 +97,22 @@ class Window(Widget):
         from desktop.art import WHITE
 
         s.rect(0, 0, self.w, 38, 0x1D2640 if active else 0x30374C)
-        s.sprite(14, 9, 20, icons.small[self.desktop.registry.index(self.spec)])
+        if self.spec[0] == "qt":
+            s.text(14, 10, "Qt", 0x70E3C6, bold)
+        else:
+            s.sprite(14, 9, 20, icons.small[self.desktop.registry.index(self.spec)])
         s.text(44, 10, self.title, WHITE if active else 0xC4CEE1, bold, limit=self.w - 170)
         for i, name in enumerate(("min", "restore" if self.maximized else "max", "close")):
             cx = self.w - 100 + 38 * i
             hover = self.hot == ("title", i)
             if hover or i == 2:
                 s.round(
-                    cx - 13, 6, 26, 26, (0xDA4C68 if i == 2 else 0x54617C) if hover else 0x3C4764, 13
+                    cx - 13,
+                    6,
+                    26,
+                    26,
+                    (0xDA4C68 if i == 2 else 0x54617C) if hover else 0x3C4764,
+                    13,
                 )
             symbol(s, name, cx - 9, 10)
         if not self.maximized:

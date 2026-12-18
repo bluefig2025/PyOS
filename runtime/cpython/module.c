@@ -214,8 +214,11 @@ METHOD(heap_usage, 0, 0)
 #include "hardware.h"
 #include "pixels.h"
 #include "process_api.h"
+#include "net.h"
 
 static PyMethodDef methods[] = {
+    {"net",wrap_net,METH_VARARGS,NULL},
+    {"app", wrap_app, METH_VARARGS, NULL},
     {"pixels", wrap_pixels, METH_VARARGS, NULL},
     {"mask", wrap_mask, METH_VARARGS, NULL},
     {"present", wrap_present, METH_VARARGS, NULL},

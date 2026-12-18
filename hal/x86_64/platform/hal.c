@@ -200,7 +200,8 @@ uint64_t *interrupt_dispatch(uint64_t *r) {
     local_apic[0xb0 / 4] = 0;
     return process_tick(r);
   }
-  if ((r[18] & 3) == 3 && (v == 128 || (v < 32 && v != 2 && v != 8 && v != 18)))
+  if ((r[18] & 3) == 3 &&
+      (v == 128 || v == 129 || (v < 32 && v != 2 && v != 8 && v != 18)))
     return process_trap(r);
   handle_interrupt(
       r); // Complete device acknowledgement before switching stacks.
@@ -249,6 +250,15 @@ static void load_idt(void) {
   struct desc_ptr it = {sizeof(idt) - 1, (uintptr_t)idt};
   __asm__ volatile("lidt %0" ::"m"(it));
 }
+extern void app_syscall(void);
+static struct {
+  uint64_t stack, user_sp;
+} gates[CPU_LIMIT];
+static void msr_write(unsigned index, uint64_t v) {
+  __asm__ volatile("wrmsr" ::"c"(index), "a"((uint32_t)v),
+                   "d"((uint32_t)(v >> 32))
+                   : "memory");
+}
 static void cpu_tables(unsigned i, uintptr_t stack) {
   uint64_t p = (uintptr_t)&tss[i];
   tss[i].ist[0] = (uintptr_t)&fault_stack[i][sizeof(fault_stack[i])];
@@ -260,6 +270,14 @@ static void cpu_tables(unsigned i, uintptr_t stack) {
   gdt[i][4] = p >> 32;
   struct desc_ptr gd = {sizeof(template) - 1, (uintptr_t)gdt[i]};
   load_gdt(&gd);
+  gates[i].stack = stack;
+  msr_write(0xc0000102, (uintptr_t)&gates[i]);
+  msr_write(0xc0000081, 8ULL << 32);
+  msr_write(0xc0000082, (uintptr_t)app_syscall);
+  msr_write(0xc0000084, 0x47700); // mask TF, IF, DF, IOPL, NT and AC
+  unsigned lo, hi;
+  __asm__ volatile("rdmsr" : "=a"(lo), "=d"(hi) : "c"(0xc0000080));
+  msr_write(0xc0000080, ((uint64_t)hi << 32) | lo | 1);
 }
 static unsigned online = 1;
 static uint8_t cpu_map[256];

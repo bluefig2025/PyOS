@@ -1,7 +1,8 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-set "accel=whpx:tcg"
+set "accel=tcg"
+set "network=-net none"
 set "data="
 set "bus=virtio"
 set "ro=off"
@@ -21,6 +22,8 @@ if not defined version (
 if "%~1"=="" goto launch
 if /i "%~1"=="--tcg" (
     set "accel=tcg"
+) else if /i "%~1"=="--network" (
+    set "network=-netdev user,id=n -device virtio-net-pci,disable-legacy=on,netdev=n"
 ) else if /i "%~1"=="--whpx" (
     set "accel=whpx"
 ) else if /i "%~1"=="--cpus" (
@@ -104,12 +107,12 @@ set "run=%TEMP%\PyOS-%RANDOM%-%RANDOM%"
 mkdir "%run%" || goto failed
 copy /b "%firmware%\edk2-i386-vars.fd" "%run%\vars.fd" >nul || goto failed
 echo Starting PyOS %version%. Use the power menu - Shut down or the shutdown command to exit.
-"%qemu%" -name "PyOS %version%" -machine q35,accel=%accel% -rtc base=localtime -m 512M -smp %cpus% ^
+"%qemu%" -name "PyOS %version%" -machine q35,accel=%accel% -rtc base=utc -cpu max -m 1536M -smp %cpus% ^
     -drive "if=pflash,format=raw,readonly=on,file=%firmware%\edk2-x86_64-code.fd" ^
     -drive "if=pflash,format=raw,file=%run%\vars.fd" ^
     -drive "format=raw,if=virtio,readonly=on,file=%image%" %storage% ^
     -fw_cfg name=opt/pyos,string=%mode%%resolution% -display %display% ^
-    -serial stdio -monitor none -net none -no-reboot
+    -serial stdio -monitor none %network% -no-reboot
 set "result=%errorlevel%"
 del /q "%run%\vars.fd"
 rmdir "%run%"
@@ -121,7 +124,7 @@ popd
 exit /b 0
 
 :usage
-echo Launch-PyOS.bat [--cpus 1-8] [--create-data ^| --data file.img ^| --no-data] [--virtio ^| --ahci] [--readonly] [--tcg ^| --whpx] [--text ^| --serial] [--resolution WIDTHxHEIGHT]
+echo Launch-PyOS.bat [--network] [--cpus 1-8] [--create-data ^| --data file.img ^| --no-data] [--virtio ^| --ahci] [--readonly] [--tcg ^| --whpx] [--text ^| --serial] [--resolution WIDTHxHEIGHT]
 echo Modes: 800x600 1024x768 1280x720 1280x800 1920x1080
 echo Read-only data requires VirtIO. Create-data always uses a new data\home.img.
 goto failed

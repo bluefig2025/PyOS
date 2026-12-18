@@ -1,7 +1,7 @@
 # CPython on PyOS 26.0
 
 The guest runs CPython 3.13.5 directly on the x86-64 PyOS kernel. The firmware
-loads one kernel ELF. Both the supervisor and user interpreters are inside it.
+loads one kernel ELF. It contains the supervisor and static user runtime. Full images also load the [dynamic application runtime](application-runtime.md).
 Windows needs QEMU and firmware to run the VM. It needs no Python installation.
 
 ## Try it in PyTerminal
@@ -62,9 +62,9 @@ subset of `os` and file methods. For example, `Path.read_text` and
 `Path.write_text` work while directory enumeration via `os.scandir` is unavailable.
 Standard input redirection uses `fd.read(0, n)`. The desktop displays printable ASCII.
 
-There is no dynamic extension loader, pip, native thread creation, socket stack,
-subprocess support, X11 server or Qt platform port. Desktop Python wheels such as
-PySide6 cannot run here. Use separate PyOS processes for concurrent work.
+The static port delegates pip to the `python3` runtime. Use `python3` for
+shared extensions, threads and sockets. Use `qt` for PySide6 widgets.
+Subprocesses and X11 remain unsupported.
 Unsupported libc operations generally return an error. Signal handling and
 some identity calls have only single-user startup stubs. The real-time clock
 uses the initial firmware date and timer ticks. Without firmware time it starts

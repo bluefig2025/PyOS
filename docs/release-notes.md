@@ -2,11 +2,11 @@
 
 The development version remains `26.0` across builds. Use the source revision in `dist/BUILD-INFO.txt` and artifact checksums to distinguish builds.
 
-PyDesktop includes four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with two CPUs and 512 MiB of memory.
+PyDesktop includes four workspaces, a searchable launcher and a floating application dock. The boot image stays read-only. Use QEMU Q35 with two CPUs and 1536 MiB of memory.
 
 ## CPython 3.13.5
 
-The supervisor, applications, workers, shell scripts and REPL now run CPython. Try `python -V`, `python -m demo` after saving `/home/user/demo.py`, or `python -c "import math; print(math.pi)"`. The port adds floating-point support, standard-library modules and imports from guest files. Extra private memory is committed on demand. Services requiring native wheels, pip, networking, subprocesses, threads or Qt are unavailable.
+The supervisor, applications, workers, shell scripts and REPL now run CPython. Try `python -V`, `python -m demo` after saving `/home/user/demo.py`, or `python -c "import math; print(math.pi)"`. The port adds floating-point support, standard-library modules and imports from guest files. Extra private memory is committed on demand. The [application runtime](application-runtime.md) adds `python3` with dynamic linking, threads, pip, outbound networking and a PySide6 Qt Widgets bridge. Try `qt`. Networking requires `--network`.
 
 ## First launch
 
@@ -42,4 +42,4 @@ Save documents under `/home/user`. Verify the mount with `mount` and use `shutdo
 
 ## Boundaries
 
-Tested in QEMU. Use only trusted code and disposable or backed-up virtual media. A trusted supervisor still hosts the desktop and privileged commands. The FAT driver limits files and individual FAT copies to 4 MiB each. It supports printable ASCII names and has no journal. Power loss can corrupt a volume. There is no physical installation, networking, account separation or POSIX ABI.
+Tested in QEMU. Use only trusted code and disposable or backed-up virtual media. A trusted supervisor still hosts the desktop and privileged commands. The FAT driver limits files and individual FAT copies to 4 MiB each. It supports printable ASCII names and has no journal. Power loss can corrupt a volume. There is no physical installation, account separation or complete POSIX ABI.
