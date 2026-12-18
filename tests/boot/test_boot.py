@@ -164,7 +164,8 @@ def full(medium, accel=None):
         memory = g.cmd("free", "GCFree:")
         total = int(re.search(r"PhysicalTotal: (\d+)", memory).group(1))
         available = int(re.search(r"PhysicalAvailable: (\d+)", memory).group(1))
-        assert 128*1024*1024 < available < total <= 1024*1024*1024
+        installed = g.qcmd("query-memory-size-summary")["base-memory"]
+        assert 128 * 1024 * 1024 < available < total <= installed
         g.cmd('kpython -c "from pyos import filesystem as f; f.write(\'/tmp/test/hello.txt\', \'REAL_CONTENT\')"')
         g.cmd("cat hello.txt", "\nREAL_CONTENT")
         g.cmd("cp hello.txt content-copy")

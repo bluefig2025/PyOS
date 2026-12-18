@@ -37,7 +37,7 @@ The [CPython port](docs/runtime-port.md) supports floating point, a frozen stand
 
 ![PySide6 running in PyDesktop](docs/screenshots/desktop-qt.png)
 
-[See the validation results and Windows screenshot](docs/cpython-validation.md).
+[Application runtime validation and Windows capture](docs/application-validation.md) · [Earlier CPython port validation](docs/cpython-validation.md)
 
 ## Try multicore scheduling
 
