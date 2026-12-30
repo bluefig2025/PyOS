@@ -25,7 +25,10 @@ def disc(s, x, y, r, c):
 def icon(s, i, x, y):
     from graphics.icons import apps
 
-    if i == 8:
+    if i == 9:
+        from graphics.browser_icon import pixels
+        s.sprite(x - 8, y - 5, 64, pixels)
+    elif i == 8:
         s.round(x, y, 48, 48, 0x70E3C6, 12)
         s.text(x + 24, y + 15, "Qt", 0x101727, bold, "center")
     else:
@@ -95,8 +98,8 @@ def flow(s):
     return s
 
 
-def landscape(w, h, style, tint):
-    s = Surface(w, h)
+def landscape(w, h, style, tint, storage=None):
+    s = Surface(w, h, storage)
     if style == 3:
         return flow(s)
     if style == 2:

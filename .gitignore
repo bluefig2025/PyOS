@@ -17,7 +17,10 @@ __pycache__/
 .venv/
 .pytest_cache/
 .env
-.env.local
+.env.*
+!.env.example
+/.pyos-cache/
+/*-ChatGPT-Handoff.md
 .vs/
 .idea/
 Thumbs.db

@@ -15,6 +15,23 @@ class Context:
         self.commands = {}
 
 
+class TimerFailure(RuntimeError):
+    """The recovery shell also requires a functioning scheduler clock."""
+
+
+def verify_timer(context):
+    source = pyhal.check_timer()
+    if not source:
+        context.log.log("WARNING", "Timer interrupts stalled. Trying CPU local APIC timer")
+        if not pyhal.local_timer():
+            raise TimerFailure("Timer unavailable: check UEFI clock calibration and local APIC")
+        source = pyhal.check_timer()
+        if not source:
+            raise TimerFailure("Local APIC timer programmed but vector 51 did not advance")
+    context.timer_source = source
+    context.log.log("INFO", "Hardware timer ticks advance using " + source)
+
+
 def initialize():
     import gc
     samples = [0, 0, 0]
@@ -37,8 +54,6 @@ def initialize():
     context.log.log("INFO", "Framebuffer console initialized" if context.stdout.framebuffer.width else "Serial console only; no supported GOP framebuffer")
     context.log.log("INFO", "CPU vendor: " + pyhal.vendor())
     context.log.log("DEBUG", "Build profile: " + pyhal.BUILD_TYPE + "; runtime heap bytes: " + str(pyhal.memory()[3]))
-    before = pyhal.ticks_ms()
-    while pyhal.ticks_ms() == before:
-        pyhal.idle()
-    context.log.log("INFO", "Hardware timer ticks advance")
+    context.log.log("INFO", "Checking hardware timer interrupts")
+    verify_timer(context)
     return context

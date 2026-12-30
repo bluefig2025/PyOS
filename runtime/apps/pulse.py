@@ -18,17 +18,6 @@ from PySide6.QtWidgets import (
 app = QApplication(sys.argv)
 window = QWidget()
 window.setWindowTitle("Fingerprint")
-window.setStyleSheet("""
-QWidget { background: #101727; color: #f5f7ff; font: 15px 'DejaVu Sans'; }
-QLabel#kicker { font-size: 12px; font-weight: bold; color: #71e4cf; }
-QLabel#title { font-weight: bold; font-size: 30px; }
-QLineEdit { background: #1d2841; padding: 12px; border: 1px solid #455473; border-radius: 9px; }
-QLineEdit:focus { border-color: #71e4cf; }
-QPushButton { background: #70e3c6; color: #0b2531; border-radius: 9px; font-weight: bold; padding: 13px 20px; }
-QPushButton:pressed { background: #35bda2; }
-QLabel#digest { background: #172239; border-radius: 10px; padding: 16px; color: #b7cfff; font: 18px 'DejaVu Sans'; }
-QLabel#detail { color: #9dadc9; font-size: 13px; }
-""")
 layout = QVBoxLayout(window)
 layout.setContentsMargins(32, 24, 32, 26)
 layout.setSpacing(12)

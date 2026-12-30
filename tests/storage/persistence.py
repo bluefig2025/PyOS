@@ -1,4 +1,5 @@
 from common import *
+from guest import wait
 
 source = "print('Persistent PyOS')\nprint(7*6)\n"
 
@@ -39,7 +40,7 @@ def run(path, stage):
         g.close()
         g.cmd("pyterminal")
         g.type("python /home/user/persist.py\n")
-        g.check("'Persistent PyOS' in a.output and '42' in a.output")
+        wait(g, "a and 'Persistent PyOS' in a.output and '42' in a.output", 10)
         if stage == 1:
             g.type("hostname savedhost\n")
             g.cmd("pysettings")

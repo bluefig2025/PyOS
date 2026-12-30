@@ -1,14 +1,18 @@
 """Character placement, wrapping and console policy in Python."""
+
 import pyhal
 from drivers.font import FONT
 
 
 class Framebuffer:
     def __init__(self):
+        self.resize()
+
+    def resize(self):
         self.width, self.height, self.stride, self.format = pyhal.framebuffer()
         self.columns, self.rows = self.width // 8, self.height // 16
         self.x, self.y = 0, 0
-        self.foreground, self.background = 0xd8e4ed, 0x101820
+        self.foreground, self.background = 0xD8E4ED, 0x101820
         if self.width:
             self.clear()
 
@@ -38,7 +42,13 @@ class Framebuffer:
                 index = ord(char)
                 if index >= 128:
                     index = 63
-                pyhal.glyph(self.x * 8, self.y * 16, FONT[index * 8:index * 8 + 8], self.foreground, self.background)
+                pyhal.glyph(
+                    self.x * 8,
+                    self.y * 16,
+                    FONT[index * 8 : index * 8 + 8],
+                    self.foreground,
+                    self.background,
+                )
                 self.x += 1
                 if self.x >= self.columns:
                     self.x, self.y = 0, self.y + 1

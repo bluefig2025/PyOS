@@ -32,6 +32,6 @@ def shot(g, name):
     g.shot(name)
     p = ROOT / "build" / ("desktop-" + name + ".ppm")
     subprocess.run(["python3", "tools/ppm-to-png.py", p], check=True)
-    dest = ROOT / "dist/screenshots"
+    dest = ROOT / "build/screenshots"
     dest.mkdir(exist_ok=True)
     shutil.copyfile(p.with_suffix(".png"), dest / p.with_suffix(".png").name)

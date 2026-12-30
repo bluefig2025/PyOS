@@ -53,12 +53,14 @@ struct task {
   uint64_t regs[WORDS], root, wake;
   unsigned running, cancel, chunks, app;
   uint64_t extra[HEAP_CHUNKS];
-  uint64_t blocks[APP_SIZE / 0x200000];
   size_t message_len;
   char *message;
   char output[OUTPUT_SIZE];
 };
 static struct task tasks[PROCESS_LIMIT];
+// A batch shares its owner's CR3 but has one register file per processor.
+// Only the owner releases page tables, after all lanes have switched back.
+static struct task lanes[CPU_LIMIT];
 static uint64_t *kernel_root;
 static struct cpu {
   struct context_ext ext;
@@ -194,17 +196,70 @@ int process_spawn(const char *name, const char *source, size_t n,
   return t->info.pid;
 }
 
-#define APP_TABLES (3 + APP_SIZE / 0x200000)
-#define APP_PAGES APP_TABLES
+// One PML4 slot per application.  Most Chromium reservations contain no
+// committed memory. Allocate directories and leaf tables on demand only.
+#define APP_PAGES 2
+#define ADDRESS 0x000ffffffffff000ULL
+#define SYSV 0x200
+#define SHM_START (APP_SIZE - (256UL << 20))
+#define SHM_BYTES (8UL << 20)
+#define SHM_SLOTS 16
+// The physical allocator only returns frames below 4 GiB.
+static uint32_t references[1 << 20];
+
+static uint64_t *table(uint64_t *entry, int create) {
+  if (!*entry && create) {
+    uint64_t phys = alloc_pages(1);
+    if (phys)
+      *entry = phys | USER | WRITABLE | PRESENT;
+  }
+  return (void *)(*entry & ADDRESS);
+}
+
+static uint64_t *leaf(struct task *t, uint64_t off, int create) {
+  uint64_t *pdp = (void *)(t->root + PAGE);
+  uint64_t *pd = table(pdp + (off >> 30), create);
+  return pd ? table(pd + ((off >> 21) & 511), create) : NULL;
+}
+
+uint64_t app_new_frame(void) {
+  uint64_t page = alloc_pages(1);
+  if (page)
+    references[page / PAGE] = 1;
+  return page;
+}
+
+static void frame_drop(uint64_t entry) {
+  uint64_t page = entry & ADDRESS;
+  if (page && !(entry & SYSV) && !--references[page / PAGE])
+    release_pages(page, 1);
+}
+
+static void clear_space(struct task *t) {
+  uint64_t *pdp = (void *)(t->root + PAGE);
+  for (unsigned g = 0; g < 512; ++g) {
+    uint64_t *pd = table(pdp + g, 0);
+    if (!pd)
+      continue;
+    for (unsigned b = 0; b < 512; ++b) {
+      uint64_t *pt = table(pd + b, 0);
+      if (!pt)
+        continue;
+      for (unsigned j = 0; j < 512; ++j)
+        frame_drop(pt[j]);
+      release_pages((uintptr_t)pt, 1);
+    }
+    release_pages((uintptr_t)pd, 1);
+    pdp[g] = 0;
+  }
+}
 static void terminate(struct task *t, unsigned state, unsigned status) {
   t->info.state = state;
   t->info.status = status;
   while (t->chunks)
     release_pages(t->extra[--t->chunks], HEAP_CHUNK / PAGE);
   if (t->app)
-    for (unsigned i = 0; i < APP_SIZE / 0x200000; i++)
-      if (t->blocks[i])
-        release_pages(t->blocks[i], 512);
+    clear_space(t);
   release_pages(t->root, t->app ? APP_PAGES : PAGES);
   t->root = 0;
 }
@@ -330,6 +385,18 @@ uint64_t *process_tick(uint64_t *frame) {
     if (!id)
       goto done;
   }
+  struct task *lane = &lanes[id];
+  if (lane->info.state == READY && !lane->running &&
+      (id || (wanted && lane->info.pid == wanted))) {
+    cpu->kernel_frame = frame;
+    cpu->current = lane;
+    lane->running = 1;
+    save_ext(&cpu->ext);
+    switch_root((void *)lane->root);
+    load_ext(&lane->ext);
+    frame = lane->regs;
+    goto done;
+  }
   for (unsigned i = 0; i < PROCESS_LIMIT; i++) {
     struct task *t = &tasks[wanted ? i : cursor];
     if (!wanted)
@@ -393,7 +460,11 @@ static uint64_t *trap(struct cpu *cpu, uint64_t *frame) {
     if (vector == 14)
       __asm__ volatile("mov %%cr2,%0" : "=r"(t->info.fault_at));
     uint64_t *resume = resume_kernel(cpu, frame);
-    terminate(t, FAULTED, 128 + vector);
+    if (t->app == 2) {
+      t->info.state = FAULTED;
+      t->info.status = 128 + vector;
+    } else
+      terminate(t, FAULTED, 128 + vector);
     return resume;
   }
   uint64_t a = frame[RDI];
@@ -493,7 +564,9 @@ static struct task *blocked_app(unsigned pid) {
       return &tasks[i];
   return NULL;
 }
-int app_new(const char *name) {
+int app_new(const char *name, int init) {
+  if (init && blocked_app(1))
+    return -16;
   if (!enabled || !boot->pack_size)
     return -95;
   if (next_pid > 0x7fffffff)
@@ -512,61 +585,227 @@ int app_new(const char *name) {
   t->root = alloc_pages(APP_PAGES);
   if (!t->root)
     return -12;
-  uint64_t *root = (void *)t->root, *pdp = root + 512, *pd = pdp + 512,
-           *pt = pd + 512;
+  uint64_t *root = (void *)t->root, *pdp = root + 512;
   memcpy(root, kernel_root, PAGE);
   root[USER_BASE >> 39] = (uintptr_t)pdp | 7;
-  pdp[0] = (uintptr_t)pd | 7;
-  for (unsigned i = 0; i < APP_TABLES - 3; i++)
-    pd[i] = (uintptr_t)(pt + 512 * i) | 7;
   size_t len = strlen(name);
   if (len >= sizeof(t->info.name))
     len = sizeof(t->info.name) - 1;
   memcpy(t->info.name, name, len);
   flags = lock();
   t->app = 1;
-  t->info.pid = next_pid++;
+  t->info.pid = init ? 1 : next_pid++;
   t->info.state = REQUEST;
   unlock(flags);
   return t->info.pid;
 }
+// The broker reserves sixteen separate 8 MiB slots. Never expose a physical
+// address in the user ABI. Only the broker can install or release a slot.
+static struct {
+  uint64_t addr;
+  size_t pages;
+} shared[SHM_SLOTS];
+
+long app_shared(unsigned pid, unsigned slot, size_t bytes, unsigned prot) {
+  if (slot >= SHM_SLOTS || bytes > SHM_BYTES)
+    return -22;
+  size_t pages = (bytes + PAGE - 1) / PAGE;
+  if (!pid) {
+    if (!bytes) {
+      if (shared[slot].addr)
+        release_pages(shared[slot].addr, shared[slot].pages);
+      shared[slot].addr = shared[slot].pages = 0;
+      return 0;
+    }
+    if (shared[slot].addr)
+      return -17;
+    shared[slot].addr = alloc_pages(pages);
+    shared[slot].pages = pages;
+    return shared[slot].addr ? 0 : -12;
+  }
+  struct task *t = blocked_app(pid);
+  if (!t || !shared[slot].addr || pages > shared[slot].pages)
+    return -22;
+  // Populate all required tables before installing the first shared PTE.
+  uint64_t start = SHM_START + slot * SHM_BYTES;
+  for (size_t i = 0; i < pages; i += 512)
+    if (!leaf(t, start + i * PAGE, 1))
+      return -12;
+  for (size_t i = 0; i < shared[slot].pages; ++i) {
+    uint64_t *pt = leaf(t, start + i * PAGE, 0);
+    if (pt)
+      pt[i & 511] = i < pages ? ((shared[slot].addr + i * PAGE) | PRESENT |
+                                 USER | SYSV | NX | ((prot & 2) ? WRITABLE : 0))
+                              : 0;
+  }
+  return 0;
+}
+
+// The inode owns one reference per page. PTEs hold independent references,
+// so unlink, close and process exit can occur in any order.
+#define FILE_SHARED 0x400
+#define FILE_READONLY 0x800
+long app_map_file(unsigned pid, uint64_t addr, size_t len, uint64_t *frames,
+                  unsigned flags) {
+  struct task *t = blocked_app(pid);
+  uint64_t off = addr - USER_BASE;
+  if (!t || off >= SHM_START || len > SHM_START - off || ((off | len) & 4095) ||
+      ((flags & 4) && !(flags & 16)) || ((flags & 16) && (flags & 2)))
+    return -22;
+  if ((flags & 2) && !(flags & 8))
+    return -13;
+  for (size_t i = 0; i < len; i += PAGE)
+    if (!leaf(t, off + i, 1))
+      return -12;
+  for (size_t i = 0; i < len; i += PAGE) {
+    uint64_t *entry = leaf(t, off + i, 0) + (((off + i) >> 12) & 511);
+    uint64_t phys = frames[i / PAGE];
+    references[phys / PAGE]++;
+    frame_drop(*entry);
+    // The archive cache owns a reference, so granting write access to
+    // a private read-only view later will first copy the page.
+    if (flags & 16) {
+      *entry = phys | USER | PRESENT | ((flags & 4) ? 0 : NX);
+      continue;
+    }
+    *entry = phys | FILE_SHARED | ((flags & 8) ? 0 : FILE_READONLY) | NX |
+             ((flags & 3) ? (PRESENT | USER) : 0) |
+             ((flags & 2) ? WRITABLE : 0);
+  }
+  return 0;
+}
+void app_release_frame(uint64_t page) { frame_drop(page); }
+
+// All user lanes are quiescent here. Writable mappings are copied at fork.
+// Read-only pages are shared until a process grants write access via mprotect.
+long app_space(unsigned pid, unsigned source) {
+  struct task *dst = blocked_app(pid),
+              *src = source ? blocked_app(source) : NULL;
+  if (!dst || (source && !src) || dst == src)
+    return -3;
+  clear_space(dst);
+  if (!src)
+    return 0;
+  uint64_t *pdp = (void *)(src->root + PAGE);
+  for (unsigned g = 0; g < 512; g++) {
+    uint64_t *pd = table(pdp + g, 0);
+    if (!pd)
+      continue;
+    for (unsigned b = 0; b < 512; b++) {
+      uint64_t *old = table(pd + b, 0);
+      if (!old)
+        continue;
+      uint64_t *pt = leaf(dst, ((uint64_t)g << 30) + ((uint64_t)b << 21), 1);
+      if (!pt)
+        goto failed;
+      for (unsigned j = 0; j < 512; j++) {
+        uint64_t v = old[j], phys = v & ADDRESS;
+        if (!phys)
+          continue;
+        if (!(v & SYSV)) {
+          if ((v & WRITABLE) && !(v & FILE_SHARED)) {
+            uint64_t copy = app_new_frame();
+            if (!copy)
+              goto failed;
+            memcpy((void *)copy, (void *)phys, PAGE);
+            v = (v & ~ADDRESS) | copy;
+          } else
+            references[phys / PAGE]++;
+        }
+        pt[j] = v;
+      }
+    }
+  }
+  return 0;
+failed:
+  clear_space(dst);
+  return -12;
+}
+
 long app_memory(unsigned pid, uint64_t addr, void *data, size_t size, int op) {
   struct task *t = blocked_app(pid);
   uint64_t off = addr - USER_BASE;
   if (!t || off >= APP_SIZE || size > APP_SIZE - off)
     return -14;
-  uint64_t *pt = (void *)(t->root + 3 * PAGE);
-
-  if (op >= 0) {
-    if ((off | size) & 4095 || op > 7 || (op & 6) == 6)
+  uint64_t end = off + size;
+  if (op >= 0 || op == -4) {
+    if (((off | size) & 4095) || op > 7 || (op >= 0 && (op & 6) == 6))
       return -22;
-    // Reserve VA without consuming physical pages for PROT_NONE.
-    // On first use, allocate a private 2 MiB run, then set 4 KiB permissions.
-    if (op)
-      for (uint64_t i = off & ~0x1fffffULL; i < off + size; i += 0x200000) {
-        uint64_t *block = &t->blocks[i >> 21];
-        if (!*block && !(*block = alloc_pages(512)))
+    if (off < SHM_START + SHM_BYTES * SHM_SLOTS && end > SHM_START)
+      return -22;
+    while (off < end) {
+      uint64_t *pt = leaf(t, off, op > 0);
+      uint64_t next = (off | 0x1fffffULL) + 1;
+      if (!pt) {
+        if (op > 0)
           return -12;
+        off = next;
+        continue;
       }
-    for (uint64_t i = off; i < off + size; i += PAGE) {
-      uint64_t p = t->blocks[i >> 21] + (i & 0x1fffff);
-      pt[i / PAGE] = op ? (p | PRESENT | USER | ((op & 2) ? WRITABLE : 0) |
-                           ((op & 4) ? 0 : NX))
-                        : 0;
+      for (; off < next && off < end; off += PAGE) {
+        uint64_t *entry = pt + ((off >> 12) & 511);
+        uint64_t phys = *entry & ADDRESS;
+        if (op == -4) {
+          frame_drop(*entry);
+          *entry = 0;
+        } else if (*entry & FILE_SHARED) {
+          if ((op & 4) || ((op & 2) && (*entry & FILE_READONLY)))
+            return -13;
+          *entry = phys | (*entry & (FILE_SHARED | FILE_READONLY)) | NX |
+                   (op ? (PRESENT | USER) : 0) | ((op & 2) ? WRITABLE : 0);
+        } else if (!op) {
+          *entry = phys; // PROT_NONE retains contents without a present PTE.
+        } else {
+          if (!phys) {
+            phys = app_new_frame();
+            if (!phys)
+              return -12;
+          } else if ((op & 2) && references[phys / PAGE] > 1) {
+            uint64_t copy = app_new_frame();
+            if (!copy)
+              return -12;
+            memcpy((void *)copy, (void *)phys, PAGE);
+            frame_drop(*entry);
+            phys = copy;
+          }
+          *entry = phys | USER | PRESENT | ((op & 2) ? WRITABLE : 0) |
+                   ((op & 4) ? 0 : NX);
+        }
+      }
+      if (op == -4) {
+        unsigned j = 0;
+        while (j < 512 && !pt[j])
+          j++;
+        if (j == 512) {
+          uint64_t *pdp = (void *)(t->root + PAGE);
+          uint64_t *pd = table(pdp + ((off - 1) >> 30), 0);
+          pd[((off - 1) >> 21) & 511] = 0;
+          release_pages((uintptr_t)pt, 1);
+          j = 0;
+          while (j < 512 && !pd[j])
+            j++;
+          if (j == 512) {
+            pdp[(off - 1) >> 30] = 0;
+            release_pages((uintptr_t)pd, 1);
+          }
+        }
+      }
     }
     return 0;
   }
-  for (uint64_t i = off & ~4095ULL; i < off + size; i += PAGE) {
-    uint64_t p = pt[i / PAGE];
+  // Validate the entire buffer before a copy can modify its destination.
+  for (uint64_t i = off & ~4095ULL; i < end; i += PAGE) {
+    uint64_t *pt = leaf(t, i, 0);
+    uint64_t p = pt ? pt[(i >> 12) & 511] : 0;
     if (!(p & PRESENT) || (op != -1 && !(p & WRITABLE)))
       return -14;
   }
   while (size) {
-    unsigned pos = off & 0x1fffff;
-    size_t n = 0x200000 - pos;
+    uint64_t *pt = leaf(t, off, 0);
+    size_t pos = off & 4095, n = PAGE - pos;
     if (n > size)
       n = size;
-    void *ptr = (void *)(t->blocks[off >> 21] + pos);
+    void *ptr = (void *)((pt[(off >> 12) & 511] & ADDRESS) + pos);
     if (op == -1)
       memcpy(data, ptr, n);
     else if (op == -2)
@@ -585,28 +824,70 @@ struct app_frame {
   struct context_ext ext;
 };
 _Static_assert(sizeof(struct app_frame) == APP_CONTEXT, "thread frame");
-long app_run(unsigned pid, void *context) {
-  struct task *t = blocked_app(pid);
-  if (!t)
+long app_run(unsigned pid, void *context, unsigned count) {
+  struct task *owner = blocked_app(pid);
+  struct app_frame *frames = context;
+  if (!owner)
     return -3;
-  struct app_frame *f = context;
-  if (f->regs[RIP] - USER_BASE >= APP_SIZE ||
-      f->regs[RSP] - USER_BASE >= APP_SIZE ||
-      (f->ext.fs && f->ext.fs - USER_BASE >= APP_SIZE))
-    return -14;
-  memcpy(t->regs, f->regs, sizeof(t->regs));
-  t->regs[CS] = 0x2b;
-  t->regs[SS] = 0x33;
-  t->regs[FLAGS] = (t->regs[FLAGS] & 0xcd5) | 0x202;
-  t->ext = f->ext;
-  t->ext.fp[27] = t->ext.fp[26] = 0;
-  t->info.state = READY;
+  if (!count || count > cpu_count())
+    return -22;
+  for (unsigned i = 0; i < count; i++) {
+    struct app_frame *f = &frames[i];
+    if (f->regs[RIP] - USER_BASE >= APP_SIZE ||
+        f->regs[RSP] - USER_BASE >= APP_SIZE ||
+        (f->ext.fs && f->ext.fs - USER_BASE >= APP_SIZE))
+      return -14;
+  }
+  uint64_t flags = lock();
+  for (unsigned i = 0; i < count; i++) {
+    struct task *lane = &lanes[i];
+    struct app_frame *f = &frames[i];
+    lane->app = 2;
+    lane->root = owner->root;
+    lane->info = (struct process_info){.pid = pid, .state = READY};
+    memcpy(lane->regs, f->regs, sizeof(lane->regs));
+    lane->regs[CS] = 0x2b;
+    lane->regs[SS] = 0x33;
+    lane->regs[FLAGS] = (lane->regs[FLAGS] & 0xcd5) | 0x202;
+    lane->ext = f->ext;
+    lane->ext.fp[27] = lane->ext.fp[26] = 0;
+  }
+  // A regular timer broadcast is also a fallback if the ICR is busy.
+  if (count > 1 && !(local_apic[0x300 / 4] & 4096))
+    local_apic[0x300 / 4] = 0xc0000 | 48;
+  unlock(flags);
   process_dispatch(pid);
-  if (t->info.state != REQUEST)
-    return -3;
-  memcpy(f->regs, t->regs, sizeof(t->regs));
-  f->ext = t->ext;
-  return t->regs[VECTOR];
+  for (;;) {
+    flags = lock();
+    unsigned pending = 0;
+    for (unsigned i = 0; i < count; i++)
+      pending += lanes[i].info.state == READY;
+    if (!pending)
+      break;
+    unlock(flags);
+    __asm__ volatile("pause");
+  }
+  unsigned fault = 0;
+  for (unsigned i = 0; i < count; i++) {
+    struct task *lane = &lanes[i];
+    memcpy(frames[i].regs, lane->regs, sizeof(lane->regs));
+    frames[i].ext = lane->ext;
+    owner->info.slices++;
+    owner->info.cpus |= 1u << i;
+    owner->info.preemptions += lane->info.preemptions;
+    if (lane->info.state == FAULTED) {
+      owner->info.rip = lane->info.rip;
+      owner->info.error = lane->info.error;
+      owner->info.fault_at = lane->info.fault_at;
+      fault = lane->info.status;
+    }
+    lane->info.state = FREE;
+    lane->root = 0;
+  }
+  if (fault)
+    terminate(owner, FAULTED, fault);
+  unlock(flags);
+  return fault ? -3 : frames[0].regs[VECTOR];
 }
 long app_complete(unsigned pid, long status, const char *data, size_t n) {
   struct task *t = blocked_app(pid);

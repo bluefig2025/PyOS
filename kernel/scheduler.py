@@ -1,4 +1,6 @@
 """Cooperative generators. Yield milliseconds or ('wait', event)."""
+
+
 class Task:
     def __init__(self, ident, name, generator, now):
         self.id, self.name, self.generator = ident, name, generator
@@ -32,7 +34,8 @@ class Scheduler:
     def step(self):
         if hasattr(self, "service_io"):
             self.service_io()
-        if hasattr(self,"poll"):self.poll()
+        if hasattr(self, "poll"):
+            self.poll()
         now = self.clock()
         for t in self.tasks:
             if t.state == "sleeping" and now >= t.deadline:
@@ -40,7 +43,9 @@ class Scheduler:
             if t.state != "runnable":
                 continue
             try:
+                t.state = "running"
                 value = next(t.generator)
+                t.state = "runnable"
                 t.runs += 1
                 if isinstance(value, tuple) and value[0] == "wait":
                     t.state, t.event = "waiting", value[1]
@@ -58,6 +63,8 @@ class Scheduler:
     def report(self):
         lines = ["ID NAME STATE RUNS (cooperative tasks)"]
         for t in self.tasks:
-            lines.append("%d %s %s %d%s" % (t.id, t.name, t.state, t.runs,
-                         " error=" + t.error if t.error else ""))
+            lines.append(
+                "%d %s %s %d%s"
+                % (t.id, t.name, t.state, t.runs, " error=" + t.error if t.error else "")
+            )
         return "\n".join(lines) + "\n"

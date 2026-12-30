@@ -1,8 +1,14 @@
-# Graphics performance and stability
+# X.Org graphics performance on PyOS 26.0
 
-## 0.3.1 compositor
+The X root is captured with MIT-SHM. XDamage tracks visible changes. The bridge atomically obtains a region, clips to the server geometry and usually packs the damaged bounds into shared memory. When two to eight separated rectangles cover much less than their combined bounding box, the primary desktop can transfer the individual regions through syscall 602. This avoids copying a large gap between distant updates. More complicated damage falls back to one rectangle. Cursor shape and motion can take a separate XFixes path. Full capture is still necessary at startup and on some display changes.
 
-The [desktop update](desktop-update-0.3.1.md) covers the current workload.
+The bridge backs off from 10 to 20 ms between service iterations after twelve quiet passes. Input and capture reset that backoff. PyWM and ordinary Qt clients still render in software. Safe graphics selects a plain background, keeps GOP and disables runtime resolution switching. Normal QEMU VGA boots retain the Settings preview and automatic revert.
+
+Over the KVM movement probe, the median transfer remained 34,096,768 bytes. During resize the median dropped from 4,130,240 to 3,285,184 bytes. Presentation rates were 18.38 to 18.35 per second for movement and 21.11 to 20.20 for resize. The four-second idle transfer stayed at 622,592 bytes. Lower transfer volume did not guarantee higher frame rate. See [the workload definition](performance.md) for timing limits. The figures below are for earlier implementations and should not be compared directly.
+
+## Historical 0.3.1 compositor
+
+The [desktop update](desktop-update-0.3.1.md) covers the earlier workload.
 At 1024×768 the guest presented 160 frames in 3,280 ms of motion during
 the 200-event drag test, or **48.78 FPS**. The minimum presentation interval
 is 16 ms with a 10 ms PIT tick. A desktop with no windows or menus open

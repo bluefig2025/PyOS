@@ -60,6 +60,7 @@ class Queue:
 
 class VirtNet(Transport):
     name = "virtio-net"
+    dynamic = False
     rx = tx = 0
 
     @staticmethod
@@ -122,11 +123,28 @@ def poll():
             adapter.r.log("ERROR", "Network stopped: " + str(err))
 
 
+def report():
+    if not adapter or not adapter.started:
+        return "offline\n"
+    if adapter.dynamic:
+        raw = pyhal.net(11)
+        ip, mask, gw, dns = [".".join(map(str, raw[i:i+4])) for i in range(0,16,4)]
+        if ip == "0.0.0.0":
+            return adapter.name + " waiting for DHCP\n"
+        bits = int.from_bytes(raw[4:8], "big").bit_count()
+        addresses = "%s/%d gateway %s DNS %s" % (ip, bits, gw, dns)
+    else:
+        addresses = "10.0.2.15/24 fec0::15/64 gateway 10.0.2.2 DNS 10.0.2.3"
+    return "%s %s %s\n" % (adapter.name, adapter.mac.hex(":"), addresses)
+
+
+def resolver():
+    dns = pyhal.net(11)[12:16]
+    return "nameserver " + ".".join(map(str, dns)) + "\n" if any(dns) else ""
+
+
 def info(argv, c):
     if not adapter or not adapter.started:
-        c.stdout.write("Network offline. Start with --network for QEMU user networking.\n")
+        c.stdout.write("Network offline. Check pyhardware --wifi --usb.\n")
     else:
-        c.stdout.write(
-            "virtio-net %s 10.0.2.15/24 gateway 10.0.2.2 DNS 10.0.2.3 RX %d TX %d\n"
-            % (adapter.mac.hex(":"), adapter.rx, adapter.tx)
-        )
+        c.stdout.write(report().strip() + " RX %d TX %d\n" % (adapter.rx, adapter.tx))

@@ -1,4 +1,4 @@
-"""IPv4 client operations for the ELF system call broker."""
+"""IPv4 and IPv6 client operations for the ELF system call broker."""
 
 import pyhal
 import struct
@@ -39,13 +39,13 @@ def transfer(proc, t, fd, addr, length, flags, send):
 
 def syscall(proc, t, n, a, b, c, d, e, f):
     if n == 41:
-        if a != 2 or b & 15 not in (1, 2):
+        if a not in (2, 10) or b & 15 not in (1, 2):
             return -97
         if not virtnet.adapter or not virtnet.adapter.started:
             return -100
-        s = pyhal.net(3, b & 15)
+        s = pyhal.net(3, b & 15, a)
         try:
-            return proc.allocate(["socket", s, b, None])
+            return proc.allocate(["socket", s, b, None, a])
         except Exception:
             pyhal.net(4, s)
             raise
@@ -53,12 +53,28 @@ def syscall(proc, t, n, a, b, c, d, e, f):
     if item[0] != "socket":
         return -88
     s = item[1]
+    size = 28 if item[4] == 10 else 16
     if n == 42:
+        # glibc reuses a UDP socket for address selection. AF_UNSPEC
+        # disconnects the previous peer. Never report its stale source
+        # address for an unrelated family on the following connect.
+        if item[2] & 15 == 2 and c >= 2:
+            family = int.from_bytes(proc.get(b, 2), "little")
+            if family == 0:
+                if item[3] is not None:
+                    fresh = pyhal.net(3, 2, item[4])
+                    pyhal.net(4, s)
+                    item[1], item[3] = fresh, None
+                return 0
+            if family != item[4]:
+                return -97
+            if item[3] is not None and c >= size and proc.get(b, size) != item[3]:
+                item[3] = None
         if item[3] is None:
-            if c < 16:
+            if c < size:
                 return -22
-            addr = proc.get(b, 16)
-            if addr[:2] != b"\x02\0":
+            addr = proc.get(b, size)
+            if addr[:2] != struct.pack("<H", item[4]):
                 return -97
             pyhal.net(7, s, addr)
             item[3] = addr
@@ -70,17 +86,17 @@ def syscall(proc, t, n, a, b, c, d, e, f):
     if n in (44, 45):
         if n == 44 and e:
             if not item[3]:
-                if f < 16:
+                if f < size:
                     return -22
-                addr = proc.get(e, 16)
+                addr = proc.get(e, size)
                 pyhal.net(7, s, addr)
                 item[3] = addr
-            elif item[3] != proc.get(e, 16):
+            elif item[3] != proc.get(e, size):
                 return -95
         result = transfer(proc, t, a, b, c, d, n == 44)
         if n == 45 and e and f and item[3]:
             proc.put(e, item[3][: int.from_bytes(proc.get(f, 4), "little")])
-            proc.put(f, struct.pack("<I", 16))
+            proc.put(f, struct.pack("<I", size))
         return result
     if n == 307:
         for i in range(min(32, c)):
@@ -98,12 +114,20 @@ def syscall(proc, t, n, a, b, c, d, e, f):
         addr = (
             item[3]
             if n == 52
-            else b"\x02\x00" + struct.pack(">H", pyhal.net(10, s)) + b"\x0a\x00\x02\x0f" + bytes(8)
+            else b"\x02\x00" + struct.pack(">H", pyhal.net(10, s)) + pyhal.net(11)[:4] + bytes(8)
         )
+        if n == 51 and item[4] == 10:
+            addr = (
+                b"\x0a\0"
+                + struct.pack(">H", pyhal.net(10, s))
+                + bytes(4)
+                + pyhal.net(12)
+                + bytes(4)
+            )
         if not addr:
             return -107
         proc.put(b, addr[: int.from_bytes(proc.get(c, 4), "little")])
-        proc.put(c, struct.pack("<I", 16))
+        proc.put(c, struct.pack("<I", size))
         return 0
     if n == 54:
         if (b, c) in ((0, 11), (1, 20), (1, 21), (6, 1)):

@@ -77,6 +77,7 @@ ISR 47
 ISR 48
 ISR 49
 ISR 50
+ISR 51
 ISR 64
 ISR 65
 ISR 66
@@ -141,7 +142,7 @@ common_interrupt:
  pop %rax
  add $16,%rsp
  iretq
-.section .rodata
+.section .data.rel.ro,"aw"
 .global msi_table
 msi_table:
 .quad isr64,isr65,isr66,isr67,isr68,isr69,isr70,isr71
@@ -153,7 +154,7 @@ isr_table:
 
 // Relocated as a unit to a firmware-reserved SIPI page. No real-mode stack.
 // DS initially points at the same 64 KiB segment as CS.
-.section .rodata
+.section .data.rel.ro,"aw"
 .balign 16
 .code16
 .global ap_start,ap_end,ap_cr3,ap_far,ap_gdtr,ap_stack,ap_long

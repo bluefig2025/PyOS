@@ -11,7 +11,7 @@ class Compositor(Shell):
         if self.w < 800 or self.h < 600:
             raise RuntimeError("PyDesktop needs an 800x600 direct framebuffer")
         self.setup_shell()
-        self.back = Surface(self.w, self.h)
+        self.back = Surface(self.w, self.h, getattr(self, "scanout_buffer", None))
         self.damage = Damage(self.back.bounds)
         self.popup = None
         self.cursor_visible = True
@@ -22,15 +22,17 @@ class Compositor(Shell):
         self.second = -1
 
     def rebuild(self):
-        background = self.settings[:2]
+        background = [2, 0] if getattr(pyhal,"boot_info",lambda:(0,))()[0] & 2 else self.settings[:2]
         if getattr(self, "background", None) != background:
             self.wall = landscape(
-                self.w, self.h, background[0], (0x16315A, 0x205050, 0x402E57)[background[1]]
+                self.w, self.h, background[0],
+                (0x16315A, 0x205050, 0x402E57)[background[1]],
+                getattr(self, "wall_buffer", None),
             )
             self.background = background
         self.cursors = {
             kind: cursor(kind, 0xFFDF72 if self.settings[4] else WHITE)
-            for kind in ("arrow", "text", "resize")
+            for kind in (() if getattr(self, "x11", False) else ("arrow", "text", "resize"))
         }
         self.damage.add(self.back.bounds)
         for a in self.windows:
@@ -52,6 +54,8 @@ class Compositor(Shell):
     def present(self, now):
         if self.second != now // 1000:
             self.second = now // 1000
+            if self.panel_status() != self.drawn_status:
+                self.panel_dirty = True
             stamp = current(self.boot_date, self.second)
             if stamp != self.date or (not stamp and self.settings[6]):
                 self.date = stamp

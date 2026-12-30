@@ -1,5 +1,7 @@
 # Architecture
 
+[Installed system guide](installed-system.md) · PyOS 26.0 now supports a writable ext2 root, PyInit as PID 1, service control, persistent logs and a signed local package repository. The live boot path still uses a RAM root.
+
 The PE32+ removable-media loader at `EFI/BOOT/BOOTX64.EFI` loads a separate ELF64
 kernel at physical/virtual 64 MiB. After terminating boot services it switches to
 a private stack and invokes the SysV kernel entry. No EFI runtime service is used.

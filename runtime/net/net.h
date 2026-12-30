@@ -2,11 +2,14 @@
 // thread, outside IRQs. User programs only get per-process descriptors.
 #include <sys/random.h>
 #include "lwip/init.h"
+#include "lwip/dhcp.h"
+#include "lwip/dns.h"
 #include "lwip/tcp.h"
 #include "lwip/udp.h"
 #include "lwip/timeouts.h"
 #include "lwip/etharp.h"
 #include "netif/ethernet.h"
+#include "lwip/ethip6.h"
 uint32_t sys_now(void) { return timer_ticks * 10; }
 uint32_t net_rand(void) {
   uint32_t value;
@@ -32,10 +35,12 @@ static err_t setup_net(struct netif *n) {
   n->name[0] = 'p';
   n->name[1] = 'y';
   n->output = etharp_output;
+  n->output_ip6 = ethip6_output;
   n->linkoutput = transmit;
   n->hwaddr_len = 6;
   n->mtu = 1500;
-  n->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP | NETIF_FLAG_LINK_UP;
+  n->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP | NETIF_FLAG_MLD6 |
+             NETIF_FLAG_LINK_UP;
   return ERR_OK;
 }
 struct endpoint {
@@ -92,28 +97,52 @@ static void drop_socket(struct endpoint *s) {
 }
 static Obj net(size_t n, Obj const *a) {
   long op = number(a[0]);
-  if (op == 0 && n == 2) {
+  if (op == 0 && (n == 2 || n == 3)) {
+    int dynamic = n == 3 && number(a[2]);
     if (online)
       os_error(16);
     Span m;
     span(a[1], &m, 0);
     if (m.len != 6)
       invalid("network MAC");
-    ip_addr_t ip, gw, mask;
+    ip4_addr_t ip, gw, mask;
     IP4_ADDR(&ip, 10, 0, 2, 15);
     IP4_ADDR(&gw, 10, 0, 2, 2);
     IP4_ADDR(&mask, 255, 255, 255, 0);
+    if (dynamic)
+      ip.addr = gw.addr = mask.addr = 0;
     lwip_init();
     if (!netif_add(&nic, &ip, &mask, &gw, NULL, setup_net, ethernet_input))
       os_error(5);
     memcpy(nic.hwaddr, m.buf, 6);
+    netif_create_ip6_linklocal_address(&nic, 1);
+    netif_ip6_addr_set_state(&nic, 0, IP6_ADDR_PREFERRED);
+    if (!dynamic) {
+      ip6_addr_t v6 = {0};
+      IP6_ADDR(&v6, PP_HTONL(0xfec00000), 0, 0, PP_HTONL(0x15));
+      netif_ip6_addr_set(&nic, 1, &v6);
+      netif_ip6_addr_set_state(&nic, 1, IP6_ADDR_PREFERRED);
+    } else {
+      nic.ip6_autoconfig_enabled = 1;
+    }
     netif_set_default(&nic);
     netif_set_up(&nic);
+    if (dynamic && dhcp_start(&nic) != ERR_OK) {
+      netif_remove(&nic);
+      os_error(5);
+    }
     online = 1;
     return Py_None;
   }
   if (!online)
     os_error(100);
+  if (op == 11 && n == 1) {
+    uint32_t config[] = {netif_ip4_addr(&nic)->addr, netif_ip4_netmask(&nic)->addr,
+                         netif_ip4_gw(&nic)->addr, ip_2_ip4(dns_getserver(0))->addr};
+    return bytestring((byte *)config, sizeof config);
+  }
+  if (op == 12 && n == 1)
+    return bytestring((const byte *)netif_ip6_addr(&nic, 1)->addr, 16);
   if (op == 1 && n == 2) {
     Span data;
     span(a[1], &data, 0);
@@ -143,15 +172,17 @@ static Obj net(size_t n, Obj const *a) {
       struct endpoint *s = &ends[i];
       if (s->used)
         continue;
+      int type =
+          (n > 2 && number(a[2]) == 10) ? IPADDR_TYPE_V6 : IPADDR_TYPE_V4;
       if (id == 1) {
-        s->tcp = tcp_new();
+        s->tcp = tcp_new_ip_type(type);
         if (!s->tcp)
           os_error(105);
         tcp_arg(s->tcp, s);
         tcp_err(s->tcp, tcp_failed);
         tcp_recv(s->tcp, received);
       } else {
-        s->udp = udp_new();
+        s->udp = udp_new_ip_type(type);
         if (!s->udp)
           os_error(105);
         udp_recv(s->udp, datagram, s);
@@ -184,8 +215,15 @@ static Obj net(size_t n, Obj const *a) {
     if (v.len < 8)
       invalid("address");
     byte *b = v.buf;
-    ip_addr_t addr;
-    memcpy(&addr.addr, b + 4, 4);
+    ip_addr_t addr = {0};
+    if (b[0] == 10 && v.len >= 28) {
+      IP_SET_TYPE_VAL(addr, IPADDR_TYPE_V6);
+      memcpy(ip_2_ip6(&addr)->addr, b + 8, 16);
+    } else if (b[0] == 2) {
+      IP_SET_TYPE_VAL(addr, IPADDR_TYPE_V4);
+      memcpy(&ip_2_ip4(&addr)->addr, b + 4, 4);
+    } else
+      os_error(97);
     unsigned port = b[2] * 256 + b[3];
     if (s->udp) {
       if (udp_connect(s->udp, &addr, port) != ERR_OK)

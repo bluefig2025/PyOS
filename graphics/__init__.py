@@ -68,12 +68,14 @@ heading = Font(atlas.heading, 28)
 
 
 class Surface:
-    def __init__(self, w, h):
+    def __init__(self, w, h, storage=None):
         if not (0 < w <= 8192 and 0 < h <= 8192):
             raise ValueError("invalid surface size")
         self.w, self.h = w, h
         self.bounds = self.clip = 0, 0, w, h
-        self.data = bytearray(w * h * 4)
+        if storage is not None and len(storage)<w*h*4:
+            raise ValueError("surface storage too small")
+        self.data = bytearray(w * h * 4) if storage is None else storage
 
     def rect(self, x, y, w, h, c):
         import pyhal

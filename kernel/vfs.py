@@ -1,4 +1,4 @@
-"""RAM VFS. Providers supply live, read-only system files."""
+"""Mounts, live providers and the read-only system archive over a RAM root."""
 
 
 def normalize(path, cwd="/"):
@@ -17,7 +17,53 @@ def normalize(path, cwd="/"):
 
 
 class Node:
+    backing = None
+
+    def byte_size(self):
+        if self.backing is not None:
+            return self._data
+        data = self._data
+        return len(data if isinstance(data, bytes) else data.encode())
+
+    def allocate_empty(self, size):
+        import pyhal
+
+        self.backing = pyhal.app(12, size)
+        self._data = size
+
+    def shared_pages(self):
+        import pyhal
+
+        if self.backing is None:
+            data = self._data
+            raw = data if isinstance(data, bytes) else data.encode()
+            self.backing = pyhal.app(12, raw)
+            self._data = len(raw)
+        return self.backing
+
+    @property
+    def data(self):
+        if self.backing is None:
+            return self._data
+        import pyhal
+
+        return pyhal.app(13, self.backing)
+
+    @data.setter
+    def data(self, value):
+        if self.backing is not None:
+            import pyhal
+
+            raw = value if isinstance(value, bytes) else value.encode()
+            if len(raw) == self._data:
+                pyhal.app(14, self.backing, raw)
+                return
+            self.backing = None
+        self._data = value
+
     def __init__(self, directory=False, data="", provider=None):
+        self.mode = 0o755 if directory else 0o644
+        self.uid = self.gid = 0
         self.directory = directory
         self.data = data
         self.provider = provider
@@ -220,17 +266,42 @@ class VFS:
         self.devices = {}
         self.stopping = False
         self.persistent = None
+        self.system = None
+
+    def install_system(self, volume):
+        # Keep live configuration and administrator scripts alongside immutable
+        # entries. Dedicated trees have their own read-only mount points.
+        for name in sorted(volume.dirs["/"]):
+            path = "/" + name
+            if path in ("/bin", "/etc"):
+                continue
+            if path not in ("/usr", "/lib", "/lib64", "/fonts", "/packages", "/plugins", "/wheels"):
+                raise ValueError("unexpected system directory: " + path)
+            if not self.exists(path):
+                self.mkdir(path)
+            self.mount(path, volume)
+        self.system = volume
 
     def path(self, p):
         return normalize(p, self.cwd)
 
     def resolve(self, p):
         p = self.path(p)
-        base = "/"
-        for k in self.mounts:
-            if len(k) > len(base) and under(p, k):
-                base = k
-        return self.mounts[base], p[len(base) :] or "/" if base != "/" else p
+        base = p
+        while base not in self.mounts:
+            base = base.rsplit("/", 1)[0] or "/"
+        vol = self.mounts[base]
+        if base == "/":
+            if self.system and (
+                p in self.system.files
+                or p in self.system.dirs
+                and (not isinstance(vol, RAMFS) or p not in vol.nodes)
+                and p not in ("/", "/bin", "/etc")
+            ):
+                return self.system, p
+            return vol, p
+        # All system mounts share one index keyed by absolute names.
+        return vol, p if vol is self.system else p[len(base) :] or "/"
 
     def mount(self, path, volume):
         p = self.path(path)
@@ -258,8 +329,12 @@ class VFS:
         d = self.disks[name]
         if d.table in ("GPT", "MBR", "invalid"):
             raise OSError("mount a partition")
-        self.mount(path, FAT(d, ro))
-        d.fstype = "fat32"
+        from kernel.ext2 import Ext2
+
+        ext = d.capacity() >= 4096 and d.read_blocks(0, 4096 // d.sector)[1080:1082] == b"\x53\xef"
+        volume = Ext2(d, ro) if ext else FAT(d, ro)
+        self.mount(path, volume)
+        d.fstype = volume.kind
 
     def unmount(self, path):
         p = self.path(path)
@@ -273,6 +348,8 @@ class VFS:
         ):
             raise OSError("mount busy")
         vol.sync()
+        if vol.kind == "ext2":
+            vol.cache.invalidate()
         vol.disk.invalidate()
         vol.disk.mount = ""
         if self.persistent is vol:
@@ -307,13 +384,20 @@ class VFS:
 
     def writable(self, p):
         vol, s = self.resolve(p)
-        if self.stopping or vol.ro:
-            raise OSError("read-only filesystem")
+        if (
+            self.stopping
+            or vol.ro
+            or (self.system and vol is self.mounts["/"] and s in self.system.dirs)
+        ):
+            raise OSError(30, "read-only filesystem")
         return vol, s
 
     def listdir(self, p="."):
         vol, s = self.resolve(p)
-        return vol.listdir(s)
+        entries = vol.listdir(s)
+        if self.system and vol is self.mounts["/"] and s in self.system.dirs:
+            return sorted(set(entries) | self.system.dirs[s])
+        return entries
 
     def mkdir(self, p):
         vol, s = self.writable(p)
@@ -322,6 +406,14 @@ class VFS:
     def virtual(self, p, provider):
         vol, s = self.writable(p)
         vol.virtual(s, provider)
+
+    def read_range(self, p, offset, count):
+        vol, s = self.resolve(p)
+        if hasattr(vol, "read_range"):
+            return vol.read_range(s, offset, count)
+        if vol is self.system:
+            return vol.read(s, offset, count)
+        return vol.readbytes(s)[offset : offset + count]
 
     def readbytes(self, p):
         vol, s = self.resolve(p)
@@ -351,6 +443,25 @@ class VFS:
         vol, s = self.writable(p)
         vol.remove(s, directory)
 
+    def link(self, source, dest):
+        src, a = self.writable(source)
+        dst, b = self.writable(dest)
+        if src is not dst:
+            raise OSError(18, "cross-device link")
+        if src.kind == "ext2":
+            return src.link(a, b)
+        if not isinstance(src, RAMFS):
+            raise OSError(95, "hard links require RAMFS")
+        if a not in src.nodes:
+            raise OSError(2, "missing source")
+        node = src.node(a)
+        if node.directory or node.provider:
+            raise OSError(1, "protected source")
+        if b in src.nodes:
+            raise OSError(17, "already exists")
+        src.parent(b)
+        src.nodes[b] = node
+
     def copy(self, source, dest):
         self.writebytes(dest, self.readbytes(source))
 
@@ -366,6 +477,39 @@ class VFS:
             return
         if a in self.refs or self.stat(a)["readonly"]:
             raise OSError("busy or read-only")
+        if src is dst and src.kind == "ext2":
+            if any(under(k, a) or under(k, b) for k in (*self.refs, *self.mounts)):
+                raise OSError(16, "busy")
+            return src.move(sa, sb)
+        if src is dst and isinstance(src, RAMFS) and src.node(sa).directory:
+            if under(sb, sa):
+                raise OSError(22, "recursive rename")
+            src.parent(sb)
+            if sb in src.nodes:
+                if not src.node(sb).directory:
+                    raise OSError(20, "not a directory")
+                if src.listdir(sb):
+                    raise OSError(39, "directory not empty")
+            if any(under(path, a) for path in self.refs) or any(under(k, a) for k in self.mounts):
+                raise OSError(16, "busy")
+            moved = {
+                sb + path[len(sa) :]: src.nodes.pop(path)
+                for path in list(src.nodes)
+                if under(path, sa)
+            }
+            src.nodes.update(moved)
+            if under(self.cwd, a):
+                self.cwd = b + self.cwd[len(a) :]
+            return
+        if src is dst and isinstance(src, RAMFS) and not src.node(sa).directory:
+            src.parent(sb)
+            if sb in src.nodes:
+                if src.node(sb) is src.node(sa):
+                    return
+                if src.node(sb).directory or src.node(sb).provider:
+                    raise OSError("protected destination")
+            src.nodes[sb] = src.nodes.pop(sa)
+            return
         self.copy(a, b)
         dst.sync()
         self.remove(a)
@@ -376,12 +520,17 @@ class VFS:
         size = getattr(n, "size", None)
         if size is None:
             size = 0 if n.directory else len(vol.readbytes(s))
+        readonly = vol.ro or bool(n.provider) or getattr(n, "readonly", False)
+        mode = getattr(n, "mode", 0o755 if n.directory else 0o644)
         return dict(
             path=self.path(p),
             directory=n.directory,
             size=size,
-            readonly=vol.ro or bool(n.provider) or getattr(n, "readonly", False),
+            readonly=readonly,
             fs=vol.kind,
+            mode=mode & ~0o222 if readonly else mode,
+            uid=getattr(n, "uid", 0),
+            gid=getattr(n, "gid", 0),
         )
 
     def open(self, p, mode="r"):

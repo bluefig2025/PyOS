@@ -3,6 +3,8 @@ unsigned long boot_epoch(void);
 #include "boot.h"
 extern boot_info *boot;
 extern volatile uint64_t timer_ticks;
+const char *timer_probe(void);
+int start_local_timer(void);
 extern uint64_t physical_total, physical_free, physical_initial;
 static inline void out8(uint16_t p, uint8_t v) {
   __asm__ volatile("outb %0,%1" ::"a"(v), "Nd"(p));
@@ -27,6 +29,7 @@ void hardware_init(void);
 uint64_t alloc_pages(size_t);
 int keyboard_read(void);
 int input_read(void);
+void input_push(unsigned);
 unsigned input_depth(void);
 extern int mouse_ready;
 uint64_t keyboard_dropped(void);

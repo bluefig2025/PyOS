@@ -4,7 +4,7 @@ import argparse
 import ast
 import re
 import shutil
-from guest import DesktopGuest, ROOT, subprocess, time
+from guest import DesktopGuest, ROOT, subprocess, time, wait
 
 
 def run(g, screenshots):
@@ -130,7 +130,9 @@ def run(g, screenshots):
     assert available() == baseline
     print("PASS same virtual address, independent heaps and sleeping/wakeup", a, flush=True)
     # Reuse every slot, including the full-table and stale-PID paths.
-    slots = 32 - len(drivers)
+    limit = int(re.search(r"#define PROCESS_LIMIT (\d+)",(ROOT/"hal/include/process.h").read_text())[1])
+    assert limit >= 64
+    slots = limit - len(drivers)
     ids = [launch("-c 'import process; process.sleep_ms(60000)'") for _ in range(slots)]
     g.cmd("spawn --probe spin", "process slots full")
     assert available() == baseline - slots * 2593 * 4096
@@ -147,8 +149,7 @@ def run(g, screenshots):
     assert not jobs()
     g.cmd("pyterminal")
     g.type("python -c 'while True: pass'\n")
-    time.sleep(0.15)
-    g.check("a.job is not None")
+    wait(g, "a and a.job is not None", 5)
     g.key("ctrl", "c")
     g.check("a.job is None and a.env['?']=='130'")
     g.type("python\n")
@@ -209,7 +210,7 @@ if __name__ == "__main__":
         run(guest, args.screenshots)
         guest.power("shutdown")
     if args.screenshots:
-        dest = ROOT / "dist/screenshots"
+        dest = ROOT / "build/screenshots"
         dest.mkdir(exist_ok=True)
         for name in ("processes", "cpython"):
             src = ROOT / "build" / ("desktop-" + name + ".ppm")

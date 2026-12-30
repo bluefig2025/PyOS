@@ -95,10 +95,12 @@ class Session:
                     processes.line_input(self.repl, source + "\n")
                     self.job = self.repl
                 return
-            if source.strip() == "python3":
+            if source.strip() in ("python3", "python3t"):
                 from kernel import elf
 
-                self.repl = elf.create([], self).pid
+                self.repl = elf.create(
+                    [], self, exe=elf.FREE if source.strip() == "python3t" else elf.EXE
+                ).pid
                 self.job = self.repl
                 self.write("CPython with shared libraries   |   Ctrl+D to return\n")
             elif source.strip() == "python":

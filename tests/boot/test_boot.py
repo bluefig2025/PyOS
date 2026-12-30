@@ -22,7 +22,7 @@ PROMPT = re.compile(rb"pyos:[^\r\n]*\$ $")
 class Guest:
     version = (ROOT / "VERSION").read_text().strip()
 
-    def __init__(self, medium="img", accel=None, label=None, graphical=False, resolution="1024x768",disks=(),bridge=False):
+    def __init__(self, medium="iso", accel=None, label=None, graphical=False, resolution="1024x768",disks=(),bridge=False):
         self.disks,self.bridge=disks,bridge
         self.graphical, self.resolution = graphical, resolution
         self.medium, self.accel = medium, accel
@@ -32,9 +32,12 @@ class Guest:
         self.log, self.checks = bytearray(), 0
 
     def __enter__(self):
+        (ROOT/"build").mkdir(exist_ok=True)
         self.stderr = (self.base / "stderr.log").open("w+")
         self.process = subprocess.Popen(command(True, medium=self.medium,
             serial_path=self.base / "serial.sock", qmp_path=self.base / "qmp.sock",
+            # Keep unrelated test guests offline unless a test requests networking.
+            network=os.environ.get("NETWORK", "0") == "1",
             disks=self.disks,bridge=self.bridge,accel=self.accel, text=not self.graphical, resolution=self.resolution, variables=vars_copy(self.base)), stdout=self.stderr, stderr=self.stderr)
         try:
             self.serial = self.connect("serial.sock")
@@ -275,7 +278,7 @@ def hard_halt(g):
 def manual_panic(accel=None, graphical=False):
     """Require an actual guest halt, not a reset hidden by QEMU's -no-reboot."""
     label = "panic-desktop" if graphical else "panic-text"
-    with Guest("img", accel, label, graphical) as g:
+    with Guest("iso", accel, label, graphical) as g:
         g.cmd("help", "panic")
         g.cmd("panic extra", "invalid argument count")
         cpus = g.qcmd("query-cpus-fast")
@@ -287,7 +290,9 @@ def manual_panic(accel=None, graphical=False):
             time.sleep(0.25)
             g.screenshot()
             previous = (ROOT / "build" / ("framebuffer-" + label + ".ppm")).read_bytes()
-            g.keyboard("panic\n")
+            # The X terminal is an unprivileged PTY. Use the trusted PyShell.
+            if b"X.Org :0 root presented" in g.log:g.send("panic\r")
+            else:g.keyboard("panic\n")
         else:
             g.send("panic\r")
         diagnostic = g.until(re.compile(
@@ -346,8 +351,9 @@ def manual_panic(accel=None, graphical=False):
 def restart_storage(accel, bus):
     with tempfile.TemporaryDirectory(prefix="pyos-restart-") as tmp:
         disk = pathlib.Path(tmp) / "scratch.img"
-        shutil.copyfile(ROOT / "dist" / ("PyOS-" + Guest.version + "-data.img"), disk)
-        with Guest("img", accel, "restart-" + bus, disks=[(bus, disk, False)]) as g:
+        from tools.data_disk import create
+        create(disk)
+        with Guest("iso", accel, "restart-" + bus, disks=[(bus, disk, False)]) as g:
             g.cmd("mount", "/home fat32 rw")
             g.cmd("echo saved > /home/user/warm.txt")
             g.cmd("touch /tmp/old-session")
@@ -372,14 +378,14 @@ def restart_storage(accel, bus):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--all", action="store_true")
-    parser.add_argument("--medium", choices=["img", "iso", "both"], default="both")
+    parser.add_argument("--medium", choices=["img", "iso", "both"], default="iso")
     parser.add_argument("--accel", choices=["kvm", "tcg"])
     args = parser.parse_args()
     count = 0
     for medium in (("img", "iso") if args.medium == "both" else (args.medium,)):
         count += full(medium, args.accel)
     if args.all:
-        with Guest("img", "tcg") as g:
+        with Guest("iso", "tcg") as g:
             g.cmd("version", f"\nPyOS {g.version}\n")
             g.cmd("python /home/user/hello.py", "Hello from PyOS!")
             g.power("reboot")
@@ -389,7 +395,7 @@ def main():
         count += manual_panic("tcg")
         for bus in ("virtio", "ahci"):
             count += restart_storage(args.accel, bus)
-        with Guest("img", args.accel, "panic-traceback", graphical=True) as g:
+        with Guest("iso", args.accel, "panic-traceback", graphical=True) as g:
             g.cmd("pyfiles")
             time.sleep(0.2)
             g.screenshot()
@@ -411,7 +417,7 @@ def main():
             g.power("shutdown")
             print("PASS supervisor traceback and desktop restart", flush=True)
             count += g.checks
-        with Guest("img", args.accel, "panic-driver") as g:
+        with Guest("iso", args.accel, "panic-driver") as g:
             # Simulate an incomplete hardware setup. A normal Python import
             # error in a command is handled locally and never enters panic.
             g.cmd('kpython -c "raise ImportError(\'test import\')"', "ImportError: test import")
@@ -424,7 +430,7 @@ def main():
             print("PASS restart blocked when hardware setup is incomplete", flush=True)
             count += g.checks
         for name, vector in (("divide", 0), ("opcode", 6), ("protection", 13), ("page", 14), ("double", 8)):
-            with Guest("img", args.accel, "fault-" + name) as g:
+            with Guest("iso", args.accel, "fault-" + name) as g:
                 g.send('kpython -c "import pyhal; pyhal._test_fault(\'' + name + '\')"\r')
                 result = g.until(re.compile(rb"CRITICAL PANIC: native exception.*?System halted\. Automatic restart is disabled\.\r?\n", re.S))
                 g.contains(result, "vector=0x%016x" % vector)

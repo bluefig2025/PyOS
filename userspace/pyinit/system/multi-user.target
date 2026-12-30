@@ -1,0 +1,4 @@
+[Unit]
+Requires=basic.target
+Wants=devices.service network.service timed.service logind.service
+After=devices.service network.service timed.service logind.service

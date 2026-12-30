@@ -1,0 +1,2938 @@
+{
+  "apt": {
+    "arch": "amd64",
+    "depends": "base-passwd (>= 3.6.1) | adduser, sqv (>= 1.3.0), libapt-pkg7.0 (>= 3.0.4), debian-archive-keyring, libc6 (>= 2.38), libgcc-s1 (>= 3.0), libseccomp2 (>= 2.4.2), libssl3t64 (>= 3.0.0), libstdc++6 (>= 13.1), libsystemd0",
+    "license": "/usr/share/doc/apt/copyright",
+    "sha256": "15c2030e0fb46580af4f1b4cc303f4bd26da781b004e99763bc9eff7cf8e19b8",
+    "url": "https://deb.debian.org/debian/pool/main/a/apt/apt_3.0.4_amd64.deb",
+    "version": "3.0.4"
+  },
+  "base-files": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/base-files/copyright",
+    "sha256": "f5a0546098f38bad5843380521781fe7214e5a283d3bed63f79c505545f262af",
+    "url": "https://deb.debian.org/debian/pool/main/b/base-files/base-files_13.8+deb13u8_amd64.deb",
+    "version": "13.8+deb13u8"
+  },
+  "base-passwd": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libdebconfclient0 (>= 0.145), libselinux1 (>= 3.1~)",
+    "license": "/usr/share/doc/base-passwd/copyright",
+    "sha256": "cf31c6956ab5f65815d9d9ea1615c4f78ecd2893c31119658248a4756cee83e7",
+    "url": "https://deb.debian.org/debian/pool/main/b/base-passwd/base-passwd_3.6.7_amd64.deb",
+    "version": "3.6.7"
+  },
+  "bash": {
+    "arch": "amd64",
+    "depends": "base-files (>= 2.1.12), debianutils (>= 5.6-0.1)",
+    "license": "/usr/share/doc/bash/copyright",
+    "sha256": "2fd7b04f1b7caa29c4e683f5216e6af354a41e3cdcf6e75394d7cda680f9ab82",
+    "url": "https://deb.debian.org/debian/pool/main/b/bash/bash_5.2.37-2+b10_amd64.deb",
+    "version": "5.2.37-2+b10"
+  },
+  "binutils": {
+    "arch": "amd64",
+    "depends": "libbinutils (= 2.44-3), libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libgprofng0 (>= 2.44), libstdc++6 (>= 13.1), binutils-common (= 2.44-3), binutils-x86-64-linux-gnu (= 2.44-3)",
+    "license": "/usr/share/doc/binutils/copyright",
+    "sha256": "6bc08c02539ba53b5e748142397144c499f9b20b5fa9bb56431545db124addeb",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/binutils_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "binutils-common": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/binutils-common/copyright",
+    "sha256": "002da5d23f8757dee97a2c0a40e0e1d4d85a43da094488ee2ee7068d4d3691f9",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/binutils-common_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "binutils-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "binutils-common (= 2.44-3), libbinutils (= 2.44-3), libc6 (>= 2.38), libctf-nobfd0 (>= 2.36), libctf0 (>= 2.36), libjansson4 (>= 2.14), libsframe1 (>= 2.41), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/binutils-x86-64-linux-gnu/copyright",
+    "sha256": "e6741ce95ff0f7a131c8d9faa3528ccbbc453078bbc62a97da81340ed7462c53",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/binutils-x86-64-linux-gnu_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "bsdextrautils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libsmartcols1 (= 2.41.5-0+deb13u1), libtinfo6 (>= 6)",
+    "license": "/usr/share/doc/bsdextrautils/copyright",
+    "sha256": "bf9888552d2f5dac61a3d434252af30a7619bfad1152d2a3c73bcf4b3be74526",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdextrautils_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "bsdutils": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/bsdutils/copyright",
+    "sha256": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0+deb13u1_amd64.deb",
+    "version": "1:2.41.5-0+deb13u1"
+  },
+  "build-essential": {
+    "arch": "amd64",
+    "depends": "libc6-dev | libc-dev, gcc (>= 4:14.2), g++ (>= 4:14.2), make, dpkg-dev (>= 1.22.11)",
+    "license": "/usr/share/doc/build-essential/copyright",
+    "sha256": "a45159aebea0d98d6652ac5a56b7fff164a7733a7dc736b9f8715ca504519d3a",
+    "url": "https://deb.debian.org/debian/pool/main/b/build-essential/build-essential_12.12_amd64.deb",
+    "version": "12.12"
+  },
+  "bzip2": {
+    "arch": "amd64",
+    "depends": "libbz2-1.0 (= 1.0.8-6), libc6 (>= 2.34)",
+    "license": "/usr/share/doc/bzip2/copyright",
+    "sha256": "6b5fbe71f0fc41e85919bc4b3c514e6c47577c5005dbf1f5af6e4a49cc221aab",
+    "url": "https://deb.debian.org/debian/pool/main/b/bzip2/bzip2_1.0.8-6_amd64.deb",
+    "version": "1.0.8-6"
+  },
+  "ca-certificates": {
+    "arch": "all",
+    "depends": "openssl (>= 1.1.1), debconf (>= 0.5) | debconf-2.0",
+    "license": "/usr/share/doc/ca-certificates/copyright",
+    "sha256": "c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54",
+    "url": "https://deb.debian.org/debian/pool/main/c/ca-certificates/ca-certificates_20250419+deb13u1_all.deb",
+    "version": "20250419+deb13u1"
+  },
+  "coreutils": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/coreutils/copyright",
+    "sha256": "1299ab6f9389a288eb2f5f3dd222c26cc777b9a2d5ecb6ee4cbd340cebcdada2",
+    "url": "https://deb.debian.org/debian/pool/main/c/coreutils/coreutils_9.7-3_amd64.deb",
+    "version": "9.7-3"
+  },
+  "cpp": {
+    "arch": "amd64",
+    "depends": "cpp-14 (>= 14.2.0-6~), cpp-x86-64-linux-gnu (= 4:14.2.0-1)",
+    "license": "/usr/share/doc/cpp/copyright",
+    "sha256": "a6ba40550aadec80437813e0fce5516574945ff40e72306a5b378c03af3a6544",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/cpp_14.2.0-1_amd64.deb",
+    "version": "4:14.2.0-1"
+  },
+  "cpp-14": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), cpp-14-x86-64-linux-gnu (= 14.2.0-19)",
+    "license": "/usr/share/doc/cpp-14/copyright",
+    "sha256": "3bae5fe03c56c6d021900ab4fb79e35c6f75eee72a73fccc6f28a39db559d6a0",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/cpp-14_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "cpp-14-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libisl23 (>= 0.15), libmpc3 (>= 1.1.0), libmpfr6 (>= 3.1.3), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/cpp-14-x86-64-linux-gnu/copyright",
+    "sha256": "ef274b5379f5f97fc71619d39ecc84d039d3e184570d207b909c90afaa5d79e0",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/cpp-14-x86-64-linux-gnu_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "cpp-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "cpp-14-x86-64-linux-gnu (>= 14.2.0-6~)",
+    "license": "/usr/share/doc/cpp-x86-64-linux-gnu/copyright",
+    "sha256": "d902f484e38bce59e82efc0df2fe20139a0932ca759ecafdfe6e5b6c72238eb8",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/cpp-x86-64-linux-gnu_14.2.0-1_amd64.deb",
+    "version": "4:14.2.0-1"
+  },
+  "curl": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libcurl4t64 (= 8.14.1-2+deb13u7), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/curl/copyright",
+    "sha256": "135636bd8b713c582d33e50ec4e36ea55cc3c5da3f12bbeb6b87d2bcbd3a0649",
+    "url": "https://deb.debian.org/debian/pool/main/c/curl/curl_8.14.1-2+deb13u7_amd64.deb",
+    "version": "8.14.1-2+deb13u7"
+  },
+  "dash": {
+    "arch": "amd64",
+    "depends": "debianutils (>= 5.6-0.1)",
+    "license": "/usr/share/doc/dash/copyright",
+    "sha256": "a8902cb6d8650134764a25fb80aec8589d858ef71ece1680a62e84816c37bb04",
+    "url": "https://deb.debian.org/debian/pool/main/d/dash/dash_0.5.12-12_amd64.deb",
+    "version": "0.5.12-12"
+  },
+  "debconf": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/debconf/copyright",
+    "sha256": "1ddc7e6c5925f748eefb7ca811d98e049f18c158bb21fbc7e122262ce6011e49",
+    "url": "https://deb.debian.org/debian/pool/main/d/debconf/debconf_1.5.91_all.deb",
+    "version": "1.5.91"
+  },
+  "debian-archive-keyring": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/debian-archive-keyring/copyright",
+    "sha256": "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac",
+    "url": "https://deb.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb",
+    "version": "2025.1"
+  },
+  "debianutils": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/debianutils/copyright",
+    "sha256": "720e43fda316676076498b4224ad3318049deafe60cc7c601011048de03ee97d",
+    "url": "https://deb.debian.org/debian/pool/main/d/debianutils/debianutils_5.23.2_amd64.deb",
+    "version": "5.23.2"
+  },
+  "diffutils": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/diffutils/copyright",
+    "sha256": "d3412669f7ae53ba895c3a509620ea7494ec1a36faa204c5215442ced381a479",
+    "url": "https://deb.debian.org/debian/pool/main/d/diffutils/diffutils_3.10-4_amd64.deb",
+    "version": "1:3.10-4"
+  },
+  "dosfstools": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/dosfstools/copyright",
+    "sha256": "628551496a02e80eee83054b9c696b06ba8177159bf0afe9a5b4ab2fb94b1b41",
+    "url": "https://deb.debian.org/debian/pool/main/d/dosfstools/dosfstools_4.2-1.2_amd64.deb",
+    "version": "4.2-1.2"
+  },
+  "dpkg": {
+    "arch": "amd64",
+    "depends": "tar (>= 1.28-1)",
+    "license": "/usr/share/doc/dpkg/copyright",
+    "sha256": "3e800c6d75e8e709007ed1c356e5fa8509a75c1694fb0a1183709abc9cfdc1f3",
+    "url": "https://deb.debian.org/debian/pool/main/d/dpkg/dpkg_1.22.22_amd64.deb",
+    "version": "1.22.22"
+  },
+  "dpkg-dev": {
+    "arch": "all",
+    "depends": "perl:any, libdpkg-perl (= 1.22.22), tar (>= 1.28-1), bzip2, xz-utils (>= 5.4.0), patch (>= 2.7), make, binutils",
+    "license": "/usr/share/doc/dpkg-dev/copyright",
+    "sha256": "6d4020421740a70e1fb9c41b07f8bb8306d93aef6fea1a8ce11a1f839921f414",
+    "url": "https://deb.debian.org/debian/pool/main/d/dpkg/dpkg-dev_1.22.22_all.deb",
+    "version": "1.22.22"
+  },
+  "findutils": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/findutils/copyright",
+    "sha256": "3edf02b016456b6a98cefdbab99c5ce6f829b786f63affe970badea221aecfc7",
+    "url": "https://deb.debian.org/debian/pool/main/f/findutils/findutils_4.10.0-3_amd64.deb",
+    "version": "4.10.0-3"
+  },
+  "fontconfig": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libfontconfig1 (>= 2.13.0), libfreetype6 (>= 2.2.1), fontconfig-config",
+    "license": "/usr/share/doc/fontconfig/copyright",
+    "sha256": "09794b188e042c90b4a89fcb5afeb276bc231b74ddf8a3efbbc7dfb6f0eac4cb",
+    "url": "https://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig_2.15.0-2.3_amd64.deb",
+    "version": "2.15.0-2.3"
+  },
+  "fontconfig-config": {
+    "arch": "amd64",
+    "depends": "debconf (>= 0.5) | debconf-2.0, fonts-dejavu-core | fonts-liberation | fonts-croscore | fonts-freefont-otf | fonts-freefont-ttf | fonts-urw-base35 | fonts-texgyre | fonts-noto-core",
+    "license": "/usr/share/doc/fontconfig-config/copyright",
+    "sha256": "0475c00d02660c07a15085051818625331bb502e053242106aaaa1f2ddb41225",
+    "url": "https://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig-config_2.15.0-2.3_amd64.deb",
+    "version": "2.15.0-2.3"
+  },
+  "fonts-dejavu-core": {
+    "arch": "all",
+    "depends": "fonts-dejavu-mono",
+    "license": "/usr/share/doc/fonts-dejavu-core/copyright",
+    "sha256": "86635b3d25b3655fc11cb3ecc3af59f0bf19643b02b94f2de48bd10253cdba12",
+    "url": "https://deb.debian.org/debian/pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb",
+    "version": "2.37-8"
+  },
+  "fonts-dejavu-mono": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/fonts-dejavu-mono/copyright",
+    "sha256": "3003e98a5debfdeadc7040a7f715fe9fe6fb67f68deacf6049b54e30f07fc014",
+    "url": "https://deb.debian.org/debian/pool/main/f/fonts-dejavu/fonts-dejavu-mono_2.37-8_all.deb",
+    "version": "2.37-8"
+  },
+  "g++": {
+    "arch": "amd64",
+    "depends": "cpp (= 4:14.2.0-1), cpp-x86-64-linux-gnu (= 4:14.2.0-1), gcc (= 4:14.2.0-1), g++-14 (>= 14.2.0-6~), g++-x86-64-linux-gnu (= 4:14.2.0-1), gcc-14 (>= 14.2.0-6~)",
+    "license": "/usr/share/doc/g++/copyright",
+    "sha256": "f86661c021ab2acb39ceb87315e7c2d4d420fdadc19945d5d589f3953410445c",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/g++_14.2.0-1_amd64.deb",
+    "version": "4:14.2.0-1"
+  },
+  "g++-14": {
+    "arch": "amd64",
+    "depends": "g++-14-x86-64-linux-gnu (= 14.2.0-19), gcc-14-base (= 14.2.0-19), gcc-14 (= 14.2.0-19)",
+    "license": "/usr/share/doc/g++-14/copyright",
+    "sha256": "4706ab29eab3d81e93582b45b229fdedc71f1eec3071996a448cf2c8beb83f3a",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/g++-14_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "g++-14-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), gcc-14-x86-64-linux-gnu (= 14.2.0-19), libstdc++-14-dev (= 14.2.0-19), libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libisl23 (>= 0.15), libmpc3 (>= 1.1.0), libmpfr6 (>= 3.1.3), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.2)",
+    "license": "/usr/share/doc/g++-14-x86-64-linux-gnu/copyright",
+    "sha256": "c66b009fedd340520279d1af2f91d0668e9f64f0c08fe62179ca1c75e556be58",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/g++-14-x86-64-linux-gnu_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "g++-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "cpp-x86-64-linux-gnu (= 4:14.2.0-1), gcc-x86-64-linux-gnu (= 4:14.2.0-1), g++-14-x86-64-linux-gnu (>= 14.2.0-6~)",
+    "license": "/usr/share/doc/g++-x86-64-linux-gnu/copyright",
+    "sha256": "15e10fc3948ec76be8d51b23e75ad9df9c39588c94f1f47059cee02c117c7583",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/g++-x86-64-linux-gnu_14.2.0-1_amd64.deb",
+    "version": "4:14.2.0-1"
+  },
+  "gcc": {
+    "arch": "amd64",
+    "depends": "cpp (= 4:14.2.0-1), cpp-x86-64-linux-gnu (= 4:14.2.0-1), gcc-14 (>= 14.2.0-6~), gcc-x86-64-linux-gnu (= 4:14.2.0-1)",
+    "license": "/usr/share/doc/gcc/copyright",
+    "sha256": "eee65c41a441c57c05f754ced1b9d093956966a1c7da9938c3ec00d3dc2f905d",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/gcc_14.2.0-1_amd64.deb",
+    "version": "4:14.2.0-1"
+  },
+  "gcc-14": {
+    "arch": "amd64",
+    "depends": "gcc-14-x86-64-linux-gnu (= 14.2.0-19), gcc-14-base (= 14.2.0-19), cpp-14 (= 14.2.0-19), binutils (>= 2.39)",
+    "license": "/usr/share/doc/gcc-14/copyright",
+    "sha256": "21500408b5019d8d29f70ce58488e2eea469a1adb4b5fd7db45e819b5efcac4e",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/gcc-14_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "gcc-14-base": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/gcc-14-base/copyright",
+    "sha256": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "gcc-14-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "cpp-14-x86-64-linux-gnu (= 14.2.0-19), gcc-14-base (= 14.2.0-19), libcc1-0 (>= 14.2.0-19), binutils-x86-64-linux-gnu (>= 2.39), libgcc-14-dev (= 14.2.0-19), libc6 (>= 2.38), libgcc-s1 (>= 3.0), libgmp10 (>= 2:6.3.0+dfsg), libisl23 (>= 0.15), libmpc3 (>= 1.1.0), libmpfr6 (>= 3.1.3), libstdc++6 (>= 5), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/gcc-14-x86-64-linux-gnu/copyright",
+    "sha256": "a17ef039f1ba482051c3efb5c2c24070002e60dd0bd09fd456ec31481a11b725",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/gcc-14-x86-64-linux-gnu_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "gcc-x86-64-linux-gnu": {
+    "arch": "amd64",
+    "depends": "cpp-x86-64-linux-gnu (= 4:14.2.0-1), gcc-14-x86-64-linux-gnu (>= 14.2.0-6~)",
+    "license": "/usr/share/doc/gcc-x86-64-linux-gnu/copyright",
+    "sha256": "04c28c2760b0094b3d7758154ac095303dd00599b63ebad4086a325b607308b7",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/gcc-x86-64-linux-gnu_14.2.0-1_amd64.deb",
+    "version": "4:14.2.0-1"
+  },
+  "gnu-efi": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/gnu-efi/copyright",
+    "sha256": "9248127ab870fbfe2da16ecd7c18f91cbd54795bba16f04808626b0e0be3a05f",
+    "url": "https://deb.debian.org/debian/pool/main/g/gnu-efi/gnu-efi_3.0.18-1+deb13u1_amd64.deb",
+    "version": "3.0.18-1+deb13u1"
+  },
+  "grep": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/grep/copyright",
+    "sha256": "2d78ed07d86a530ebf538f05cb2415f37c8daf908596bc32fc2563cc7e88c55a",
+    "url": "https://deb.debian.org/debian/pool/main/g/grep/grep_3.11-4_amd64.deb",
+    "version": "3.11-4"
+  },
+  "groff-base": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 4.0), libstdc++6 (>= 4.1.1), libuchardet0 (>= 0.0.1)",
+    "license": "/usr/share/doc/groff-base/copyright",
+    "sha256": "cb13bd856be0837d683377d618f2c0cc9b56b4abb2a821aafe33baf2b8ac215c",
+    "url": "https://deb.debian.org/debian/pool/main/g/groff/groff-base_1.23.0-9_amd64.deb",
+    "version": "1.23.0-9"
+  },
+  "gzip": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/gzip/copyright",
+    "sha256": "74cf12212beee4ab8d473bdc0107abf9e8cef737492198e2f4944a19f142b0ac",
+    "url": "https://deb.debian.org/debian/pool/main/g/gzip/gzip_1.13-1+deb13u1_amd64.deb",
+    "version": "1.13-1+deb13u1"
+  },
+  "hostname": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/hostname/copyright",
+    "sha256": "9c2a27e5d4d87137211fe46631b05b2ee8892ec76aae926304e4485ba02e1015",
+    "url": "https://deb.debian.org/debian/pool/main/h/hostname/hostname_3.25_amd64.deb",
+    "version": "3.25"
+  },
+  "init-system-helpers": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/init-system-helpers/copyright",
+    "sha256": "addf78073e1cbc5a5508937e11d2571055e29835e00ee8fab52a66775649378f",
+    "url": "https://deb.debian.org/debian/pool/main/i/init-system-helpers/init-system-helpers_1.69~deb13u1_all.deb",
+    "version": "1.69~deb13u1"
+  },
+  "isa-support": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/isa-support/copyright",
+    "sha256": "c366a128da066b8b002dc9147dbd68430185e75c6223df7fcc1136939676e7af",
+    "url": "https://deb.debian.org/debian/pool/main/i/isa-support/isa-support_27_amd64.deb",
+    "version": "27"
+  },
+  "libacl1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libacl1/copyright",
+    "sha256": "08074f01e384bc07c0c2d79a58cf4a6523f71cf75d1808101c79617656c9a39d",
+    "url": "https://deb.debian.org/debian/pool/main/a/acl/libacl1_2.3.2-2+b1_amd64.deb",
+    "version": "2.3.2-2+b1"
+  },
+  "libapt-pkg7.0": {
+    "arch": "amd64",
+    "depends": "libbz2-1.0, libc6 (>= 2.38), libgcc-s1 (>= 3.0), liblz4-1 (>= 0.0~r127), liblzma5 (>= 5.1.1alpha+20120614), libssl3t64 (>= 3.0.0), libstdc++6 (>= 14), libsystemd0 (>= 221), libudev1 (>= 183), libxxhash0 (>= 0.8), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.2.3)",
+    "license": "/usr/share/doc/libapt-pkg7.0/copyright",
+    "sha256": "577eb8f489de419290102364892dbd13ca256297b61f96d61b114fd4ac18be41",
+    "url": "https://deb.debian.org/debian/pool/main/a/apt/libapt-pkg7.0_3.0.4_amd64.deb",
+    "version": "3.0.4"
+  },
+  "libasan8": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.34), libgcc-s1 (>= 3.3)",
+    "license": "/usr/share/doc/libasan8/copyright",
+    "sha256": "771899ade7310fe31aa538a509354c33d62bbe4e408b4e5fc1e513988dc42645",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libasan8_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libasound2-data": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libasound2-data/copyright",
+    "sha256": "04688afdff3769c0f685541daed7b2f6f0cb946799ddf1d5847ddf11fe245559",
+    "url": "https://deb.debian.org/debian/pool/main/a/alsa-lib/libasound2-data_1.2.14-1+deb13u1_all.deb",
+    "version": "1.2.14-1+deb13u1"
+  },
+  "libasound2t64": {
+    "arch": "amd64",
+    "depends": "libasound2-data (>= 1.2.14-1+deb13u1), libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libasound2t64/copyright",
+    "sha256": "5495496142d57e5ad6d581ac5456ec3c87f872c109a2bfb815d154b673eebc67",
+    "url": "https://deb.debian.org/debian/pool/main/a/alsa-lib/libasound2t64_1.2.14-1+deb13u1_amd64.deb",
+    "version": "1.2.14-1+deb13u1"
+  },
+  "libatomic1": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libatomic1/copyright",
+    "sha256": "212b399aae2f7299203d261a57e49372e09565a9a5ea971905f94a3960366c05",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libatomic1_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libattr1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4)",
+    "license": "/usr/share/doc/libattr1/copyright",
+    "sha256": "606b5ee12ea2786be607a17f40c1fb5e65c76ceaff66665bdf8f8c6c1b71d1fb",
+    "url": "https://deb.debian.org/debian/pool/main/a/attr/libattr1_2.5.2-3_amd64.deb",
+    "version": "1:2.5.2-3"
+  },
+  "libaudit-common": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libaudit-common/copyright",
+    "sha256": "b9d32e5ff04fd747aacb7d6b3ebbbbf734ddefb2f1695f0b1b2a4b5e51b1052e",
+    "url": "https://deb.debian.org/debian/pool/main/a/audit/libaudit-common_4.0.2-2+deb13u1_all.deb",
+    "version": "1:4.0.2-2+deb13u1"
+  },
+  "libaudit1": {
+    "arch": "amd64",
+    "depends": "libaudit-common (>= 1:4.0.2-2+deb13u1), libc6 (>= 2.38), libcap-ng0 (>= 0.7.9)",
+    "license": "/usr/share/doc/libaudit1/copyright",
+    "sha256": "3d1dd3f031a56f01b747e2acc0e14575212580e6fa63d800c44cb0a31f1edfd7",
+    "url": "https://deb.debian.org/debian/pool/main/a/audit/libaudit1_4.0.2-2+deb13u1_amd64.deb",
+    "version": "1:4.0.2-2+deb13u1"
+  },
+  "libb2-1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.25), libgomp1 (>= 4.9)",
+    "license": "/usr/share/doc/libb2-1/copyright",
+    "sha256": "66bc1be2bffaa14efd2633d357ebb8672096aab63bcd38fc12e7b37183d956c9",
+    "url": "https://deb.debian.org/debian/pool/main/libb/libb2/libb2-1_0.98.1-1.1+b2_amd64.deb",
+    "version": "0.98.1-1.1+b2"
+  },
+  "libbinutils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libsframe1, libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.0), binutils-common (= 2.44-3)",
+    "license": "/usr/share/doc/libbinutils/copyright",
+    "sha256": "4f4664c8a8f0ad0c8631c39fab02e3d8d86ccc6f4436a1d59f059dbcb0492679",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/libbinutils_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "libblkid1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libblkid1/copyright",
+    "sha256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "libbrotli1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29)",
+    "license": "/usr/share/doc/libbrotli1/copyright",
+    "sha256": "db46824c60fee46aff3cc0be3e5f736bc606cae669b1fb17516a41e8073251a9",
+    "url": "https://deb.debian.org/debian/pool/main/b/brotli/libbrotli1_1.1.0-2+deb13u1_amd64.deb",
+    "version": "1.1.0-2+deb13u1"
+  },
+  "libbsd0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libmd0 (>= 1.0.3-2)",
+    "license": "/usr/share/doc/libbsd0/copyright",
+    "sha256": "e5a85986fa6bec3307ab1bc860736b478b331882bc45e17675a7bdf88eecb43a",
+    "url": "https://deb.debian.org/debian/pool/main/libb/libbsd/libbsd0_0.12.2-2_amd64.deb",
+    "version": "0.12.2-2"
+  },
+  "libburn4t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libburn4t64/copyright",
+    "sha256": "59edae2bc41ec2319d1569157b82c49f54b64e7459ce57c7ff443029fa8bb82f",
+    "url": "https://deb.debian.org/debian/pool/main/libb/libburn/libburn4t64_1.5.6-1.1+b1_amd64.deb",
+    "version": "1.5.6-1.1+b1"
+  },
+  "libbz2-1.0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4)",
+    "license": "/usr/share/doc/libbz2-1.0/copyright",
+    "sha256": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+    "url": "https://deb.debian.org/debian/pool/main/b/bzip2/libbz2-1.0_1.0.8-6_amd64.deb",
+    "version": "1.0.8-6"
+  },
+  "libbz2-dev": {
+    "arch": "amd64",
+    "depends": "libbz2-1.0 (= 1.0.8-6), libc6-dev | libc-dev",
+    "license": "/usr/share/doc/libbz2-dev/copyright",
+    "sha256": "b395471bf69087a18a6baa04d68a9d50497b20f8a2602d9729c7069f820bbe6b",
+    "url": "https://deb.debian.org/debian/pool/main/b/bzip2/libbz2-dev_1.0.8-6_amd64.deb",
+    "version": "1.0.8-6"
+  },
+  "libc-bin": {
+    "arch": "amd64",
+    "depends": "libc6 (>> 2.41), libc6 (<< 2.42)",
+    "license": "/usr/share/doc/libc-bin/copyright",
+    "sha256": "dd40c7d860e114b554160c0c2834b91dd2d8f01d0ed20c7c429621aee15dd3b0",
+    "url": "https://deb.debian.org/debian/pool/updates/main/g/glibc/libc-bin_2.41-12+deb13u6_amd64.deb",
+    "version": "2.41-12+deb13u6"
+  },
+  "libc-dev-bin": {
+    "arch": "amd64",
+    "depends": "libc6 (>> 2.41), libc6 (<< 2.42)",
+    "license": "/usr/share/doc/libc-dev-bin/copyright",
+    "sha256": "6078b0dd67c9a542fef737e8a1ddff540cddceb8d122a71191e1d7f402a1786e",
+    "url": "https://deb.debian.org/debian/pool/updates/main/g/glibc/libc-dev-bin_2.41-12+deb13u6_amd64.deb",
+    "version": "2.41-12+deb13u6"
+  },
+  "libc6": {
+    "arch": "amd64",
+    "depends": "libgcc-s1",
+    "license": "/usr/share/doc/libc6/copyright",
+    "sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+    "url": "https://deb.debian.org/debian/pool/updates/main/g/glibc/libc6_2.41-12+deb13u6_amd64.deb",
+    "version": "2.41-12+deb13u6"
+  },
+  "libc6-dev": {
+    "arch": "amd64",
+    "depends": "libc6 (= 2.41-12+deb13u6), libc-dev-bin (= 2.41-12+deb13u6), linux-libc-dev, libcrypt-dev, rpcsvc-proto",
+    "license": "/usr/share/doc/libc6-dev/copyright",
+    "sha256": "42cd121817d11f30cf61dde1c7697a7e011264f41f349aef184b221e73190dd1",
+    "url": "https://deb.debian.org/debian/pool/updates/main/g/glibc/libc6-dev_2.41-12+deb13u6_amd64.deb",
+    "version": "2.41-12+deb13u6"
+  },
+  "libcap-ng0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libcap-ng0/copyright",
+    "sha256": "20a9e4b0619a3eb2566338223bed135dde5a601eaa2f8fdd5f20b94506addcac",
+    "url": "https://deb.debian.org/debian/pool/main/libc/libcap-ng/libcap-ng0_0.8.5-4+b1_amd64.deb",
+    "version": "0.8.5-4+b1"
+  },
+  "libcap2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libcap2/copyright",
+    "sha256": "89fc4d34fc7a28ad6f0fcd0c561ab253b9dedf6f77f5a000b47c276c8295bf67",
+    "url": "https://deb.debian.org/debian/pool/main/libc/libcap2/libcap2_2.75-10+deb13u1+b3_amd64.deb",
+    "version": "1:2.75-10+deb13u1+b3"
+  },
+  "libcc1-0": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.14), libgcc-s1 (>= 3.0), libstdc++6 (>= 5.2)",
+    "license": "/usr/share/doc/libcc1-0/copyright",
+    "sha256": "2d587e3bfba4aec701946b7ba0c1640b97b6d8dd0a34ba1c70ae85261ecedefa",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libcc1-0_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libcom-err2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libcom-err2/copyright",
+    "sha256": "bd43e020b8fed399db3eebf098111f10fba4c436fff99ccad72cc7e27c9764ec",
+    "url": "https://deb.debian.org/debian/pool/main/e/e2fsprogs/libcom-err2_1.47.2-3+b12_amd64.deb",
+    "version": "1.47.2-3+b12"
+  },
+  "libcrypt-dev": {
+    "arch": "amd64",
+    "depends": "libcrypt1 (= 1:4.4.38-1)",
+    "license": "/usr/share/doc/libcrypt-dev/copyright",
+    "sha256": "98e2333aea8d64ca68f9b75c16256d3a05492fd8f9e6dba96adbc6f19e4f5a09",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcrypt/libcrypt-dev_4.4.38-1_amd64.deb",
+    "version": "1:4.4.38-1"
+  },
+  "libcrypt1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libcrypt1/copyright",
+    "sha256": "0ebc144d662e3197982d1bf3a7b8b35ca845e54c68811de0328b1f0d7c67585c",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcrypt/libcrypt1_4.4.38-1_amd64.deb",
+    "version": "1:4.4.38-1"
+  },
+  "libctf-nobfd0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libctf-nobfd0/copyright",
+    "sha256": "e280b2be3db6e584500e865c251605b95c346767d87ccb2524e44992048fc657",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/libctf-nobfd0_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "libctf0": {
+    "arch": "amd64",
+    "depends": "libbinutils (= 2.44-3), libc6 (>= 2.33), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libctf0/copyright",
+    "sha256": "120cafcd93132a276fa92a8fb4cf39b23d14e5a3e348f4f5580638d71ca95ac5",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/libctf0_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "libcurl3t64-gnutls": {
+    "arch": "amd64",
+    "depends": "libbrotli1 (>= 0.6.0), libc6 (>= 2.38), libgnutls30t64 (>= 3.8.6), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnettle8t64, libnghttp2-14 (>= 1.50.0), libnghttp3-9 (>= 0.15.0), libngtcp2-16 (>= 1.1.0), libngtcp2-crypto-gnutls8 (>= 1.1.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh2-1t64 (>= 1.11.1), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.3.4)",
+    "license": "/usr/share/doc/libcurl3t64-gnutls/copyright",
+    "sha256": "9475c591b338b81859ee6d06bf2a9fbb01b52f184c235afa7f6e7f1652136e55",
+    "url": "https://deb.debian.org/debian/pool/main/c/curl/libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb",
+    "version": "8.14.1-2+deb13u7"
+  },
+  "libcurl4t64": {
+    "arch": "amd64",
+    "depends": "libbrotli1 (>= 0.6.0), libc6 (>= 2.38), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnghttp2-14 (>= 1.50.0), libnghttp3-9 (>= 0.15.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh2-1t64 (>= 1.11.1), libssl3t64 (>= 3.3.0), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.3.4)",
+    "license": "/usr/share/doc/libcurl4t64/copyright",
+    "sha256": "4f89bd3e7a33bbd8f7422817a8a8e2233c9e194fda9c331e33bf98705f525bfc",
+    "url": "https://deb.debian.org/debian/pool/main/c/curl/libcurl4t64_8.14.1-2+deb13u7_amd64.deb",
+    "version": "8.14.1-2+deb13u7"
+  },
+  "libdb5.3t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libdb5.3t64/copyright",
+    "sha256": "18d02510ee78b67e4504ba050176797a200ff24214a7cd318082ab60ad7bf3fc",
+    "url": "https://deb.debian.org/debian/pool/main/d/db5.3/libdb5.3t64_5.3.28+dfsg2-9_amd64.deb",
+    "version": "5.3.28+dfsg2-9"
+  },
+  "libdbus-1-3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libsystemd0",
+    "license": "/usr/share/doc/libdbus-1-3/copyright",
+    "sha256": "d31c57efd9f75dbc86732f016ef7fb244edd9d0908186aaeddc7b6fb9109ff99",
+    "url": "https://deb.debian.org/debian/pool/updates/main/d/dbus/libdbus-1-3_1.16.6-0+deb13u1_amd64.deb",
+    "version": "1.16.6-0+deb13u1"
+  },
+  "libdebconfclient0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libdebconfclient0/copyright",
+    "sha256": "25acadc8b394bc86d05df16e70975e523f8f839a7d8d6d5e22c1cafdcef741aa",
+    "url": "https://deb.debian.org/debian/pool/main/c/cdebconf/libdebconfclient0_0.280_amd64.deb",
+    "version": "0.280"
+  },
+  "libdecor-0-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libwayland-client0 (>= 1.20.0)",
+    "license": "/usr/share/doc/libdecor-0-0/copyright",
+    "sha256": "e4f228a9d4a38af23fab00f8e20219790b567e2e1f7804b3a215a26294350f82",
+    "url": "https://deb.debian.org/debian/pool/main/libd/libdecor-0/libdecor-0-0_0.2.2-2_amd64.deb",
+    "version": "0.2.2-2"
+  },
+  "libdeflate0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libdeflate0/copyright",
+    "sha256": "5fe37fb79d53f5c91da6ba3ac4c1a8453e1f2b1ff0e0ea45189c5338bbfdbf82",
+    "url": "https://deb.debian.org/debian/pool/main/libd/libdeflate/libdeflate0_1.23-2_amd64.deb",
+    "version": "1.23-2"
+  },
+  "libdouble-conversion3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libgcc-s1 (>= 3.0), libstdc++6 (>= 4.1.1)",
+    "license": "/usr/share/doc/libdouble-conversion3/copyright",
+    "sha256": "bd43b8c185a78d108548b30da6a695aabb6644ce0dd266892da2d10cfe471067",
+    "url": "https://deb.debian.org/debian/pool/main/d/double-conversion/libdouble-conversion3_3.3.1-1_amd64.deb",
+    "version": "3.3.1-1"
+  },
+  "libdpkg-perl": {
+    "arch": "all",
+    "depends": "perl:any, dpkg (>= 1.18.11)",
+    "license": "/usr/share/doc/libdpkg-perl/copyright",
+    "sha256": "b41eaeb4879091023f8c1a058510844a244d3d0bd0f437e0e05d58213e36fd9f",
+    "url": "https://deb.debian.org/debian/pool/main/d/dpkg/libdpkg-perl_1.22.22_all.deb",
+    "version": "1.22.22"
+  },
+  "libdrm-amdgpu1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm2 (>= 2.4.108)",
+    "license": "/usr/share/doc/libdrm-amdgpu1/copyright",
+    "sha256": "c1d97a5e32e2bc68e833b8abeae026b6306198e87ee4396a7ffecd4779caefbf",
+    "url": "https://deb.debian.org/debian/pool/main/libd/libdrm/libdrm-amdgpu1_2.4.124-2_amd64.deb",
+    "version": "2.4.124-2"
+  },
+  "libdrm-common": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libdrm-common/copyright",
+    "sha256": "9a8a6c65c165e9964f106fb4ac710959b5d33e0790227e3ab6b27c4742d1254a",
+    "url": "https://deb.debian.org/debian/pool/main/libd/libdrm/libdrm-common_2.4.124-2_all.deb",
+    "version": "2.4.124-2"
+  },
+  "libdrm-intel1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libdrm2 (>= 2.4.108), libpciaccess0",
+    "license": "/usr/share/doc/libdrm-intel1/copyright",
+    "sha256": "188ab1fd74c838b3c8055d62107351e16a4bb7a25d39c30bbb9aac30ddd37238",
+    "url": "https://deb.debian.org/debian/pool/main/libd/libdrm/libdrm-intel1_2.4.124-2_amd64.deb",
+    "version": "2.4.124-2"
+  },
+  "libdrm2": {
+    "arch": "amd64",
+    "depends": "libdrm-common (>= 2.4.124-2), libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libdrm2/copyright",
+    "sha256": "fe2276901c7cd7b8079de63072d37fe1cbeb4eb001a3bc1f1d662ad89aa0890e",
+    "url": "https://deb.debian.org/debian/pool/main/libd/libdrm/libdrm2_2.4.124-2_amd64.deb",
+    "version": "2.4.124-2"
+  },
+  "libduktape207": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libduktape207/copyright",
+    "sha256": "2d92606f49cf79e23fb4ea67ab7702d52e016a671d32edc51482c4f1e3bade7c",
+    "url": "https://deb.debian.org/debian/pool/main/d/duktape/libduktape207_2.7.0-2+b2_amd64.deb",
+    "version": "2.7.0-2+b2"
+  },
+  "libedit2": {
+    "arch": "amd64",
+    "depends": "libbsd0 (>= 0.1.3), libc6 (>= 2.38), libtinfo6 (>= 6)",
+    "license": "/usr/share/doc/libedit2/copyright",
+    "sha256": "b002ea172b9c1e34a67bc497c523c67bb74c3f0a4e98113cb083990a1f1d3bfe",
+    "url": "https://deb.debian.org/debian/pool/main/libe/libedit/libedit2_3.1-20250104-1_amd64.deb",
+    "version": "3.1-20250104-1"
+  },
+  "libegl-mesa0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm2 (>= 2.4.121), libexpat1 (>= 2.0.1), libgbm1 (= 25.0.7-2+deb13u1), libgcc-s1 (>= 3.4), libwayland-client0 (>= 1.23.0), libwayland-server0 (>= 1.15.0), libx11-xcb1, libxcb-dri3-0 (>= 1.13), libxcb-present0, libxcb-randr0 (>= 1.3), libxcb-shm0, libxcb-xfixes0, libxcb1 (>= 1.6), mesa-libgallium (= 25.0.7-2+deb13u1)",
+    "license": "/usr/share/doc/libegl-mesa0/copyright",
+    "sha256": "0ddebd7e91b048aac812611d6bd008343386cb140b51e5e66df74c6b6263be65",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa/libegl-mesa0_25.0.7-2+deb13u1_amd64.deb",
+    "version": "25.0.7-2+deb13u1"
+  },
+  "libegl1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libglvnd0 (= 1.7.0-1+b2), libegl-mesa0",
+    "license": "/usr/share/doc/libegl1/copyright",
+    "sha256": "62e7bc8ccd47a60e55aad17f83d8d474310d782eb8589bbce2ab714c31712406",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libglvnd/libegl1_1.7.0-1+b2_amd64.deb",
+    "version": "1.7.0-1+b2"
+  },
+  "libelf1t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libelf1t64/copyright",
+    "sha256": "94497b7e17b6f574a0605b380d454e20d3f01a9c63b70c2a2263f679d30053e1",
+    "url": "https://deb.debian.org/debian/pool/main/e/elfutils/libelf1t64_0.192-4_amd64.deb",
+    "version": "0.192-4"
+  },
+  "libevdev2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33)",
+    "license": "/usr/share/doc/libevdev2/copyright",
+    "sha256": "02e85fb9461b85b23f775d5fcf5a31c55d37bec40b63fd98ca5d3a2763714ae7",
+    "url": "https://deb.debian.org/debian/pool/main/libe/libevdev/libevdev2_1.13.4+dfsg-1_amd64.deb",
+    "version": "1.13.4+dfsg-1"
+  },
+  "libevent-2.1-7t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libevent-2.1-7t64/copyright",
+    "sha256": "9a2a9a6c4ceaafe280f8f39ffa217bb50719c5e79feb75f412755c4036a76ca0",
+    "url": "https://deb.debian.org/debian/pool/main/libe/libevent/libevent-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb",
+    "version": "2.1.13-stable-1~deb13u1"
+  },
+  "libexpat1": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/libexpat1/copyright",
+    "sha256": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+    "url": "https://deb.debian.org/debian/pool/main/e/expat/libexpat1_2.9.0-1~deb13u1_amd64.deb",
+    "version": "2.9.0-1~deb13u1"
+  },
+  "libffi-dev": {
+    "arch": "amd64",
+    "depends": "libffi8 (= 3.4.8-2)",
+    "license": "/usr/share/doc/libffi-dev/copyright",
+    "sha256": "76b2b80193a656733e1408ebec5371334be5fd48eb5f50ab99d6baf6081d0f1b",
+    "url": "https://deb.debian.org/debian/pool/main/libf/libffi/libffi-dev_3.4.8-2_amd64.deb",
+    "version": "3.4.8-2"
+  },
+  "libffi8": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libffi8/copyright",
+    "sha256": "0ebdc340de33333639c3c63874cd4b15ac2e83dfa1ef3053b7eefaf4919f4f68",
+    "url": "https://deb.debian.org/debian/pool/main/libf/libffi/libffi8_3.4.8-2_amd64.deb",
+    "version": "3.4.8-2"
+  },
+  "libfontconfig1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libexpat1 (>= 2.0.1), libfreetype6 (>= 2.9.1), fontconfig-config (>= 2.15.0-2.3)",
+    "license": "/usr/share/doc/libfontconfig1/copyright",
+    "sha256": "7ae91ec59857cc8e375eb2bdd371a4a69daea38f7787d06d474a847867d852b1",
+    "url": "https://deb.debian.org/debian/pool/main/f/fontconfig/libfontconfig1_2.15.0-2.3_amd64.deb",
+    "version": "2.15.0-2.3"
+  },
+  "libfontenc1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libfontenc1/copyright",
+    "sha256": "49f7330e1bbe3f48946fee5c07870df660374f9f77b378840d6edf1a3b3444cd",
+    "url": "https://deb.debian.org/debian/pool/main/libf/libfontenc/libfontenc1_1.1.8-1+b2_amd64.deb",
+    "version": "1:1.1.8-1+b2"
+  },
+  "libfreetype6": {
+    "arch": "amd64",
+    "depends": "libbrotli1 (>= 0.6.0), libbz2-1.0, libc6 (>= 2.33), libpng16-16t64 (>= 1.6.46), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libfreetype6/copyright",
+    "sha256": "b57a449c874f2cc126a48149daa27b8d1a8935fbf1609ccfe28ca1610d00ee29",
+    "url": "https://deb.debian.org/debian/pool/main/f/freetype/libfreetype6_2.13.3+dfsg-1+deb13u2_amd64.deb",
+    "version": "2.13.3+dfsg-1+deb13u2"
+  },
+  "libgbm1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm2 (>= 2.4.121), libexpat1 (>= 2.0.1), libwayland-server0 (>= 1.15.0), mesa-libgallium (= 25.0.7-2+deb13u1)",
+    "license": "/usr/share/doc/libgbm1/copyright",
+    "sha256": "31fb6d76b9ceaf13848fa617df53f85f62626b4fe7464a93811c720af6d5f2dd",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa/libgbm1_25.0.7-2+deb13u1_amd64.deb",
+    "version": "25.0.7-2+deb13u1"
+  },
+  "libgcc-14-dev": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libgcc-s1 (>= 14.2.0-19), libgomp1 (>= 14.2.0-19), libitm1 (>= 14.2.0-19), libatomic1 (>= 14.2.0-19), libasan8 (>= 14.2.0-19), liblsan0 (>= 14.2.0-19), libtsan2 (>= 14.2.0-19), libubsan1 (>= 14.2.0-19), libhwasan0 (>= 14.2.0-19), libquadmath0 (>= 14.2.0-19)",
+    "license": "/usr/share/doc/libgcc-14-dev/copyright",
+    "sha256": "ca6f2d36d96b19b3eb71405b0b80134d8c89380b02204a2512e5c58ceb090628",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libgcc-14-dev_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libgcc-s1": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.35)",
+    "license": "/usr/share/doc/libgcc-s1/copyright",
+    "sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libgdbm-compat4t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33), libgdbm6t64 (>= 1.16)",
+    "license": "/usr/share/doc/libgdbm-compat4t64/copyright",
+    "sha256": "2cbd43cf2dfbf57ff48188b5d79d29cf7ea8f0dedaa61ab0bcc02eceff50ea01",
+    "url": "https://deb.debian.org/debian/pool/main/g/gdbm/libgdbm-compat4t64_1.24-2_amd64.deb",
+    "version": "1.24-2"
+  },
+  "libgdbm6t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libgdbm6t64/copyright",
+    "sha256": "e7b42c68c391e278733adb3c1efdacd24d660862bd7bac0efbc10a91e5696dfc",
+    "url": "https://deb.debian.org/debian/pool/main/g/gdbm/libgdbm6t64_1.24-2_amd64.deb",
+    "version": "1.24-2"
+  },
+  "libgl1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libglvnd0 (= 1.7.0-1+b2), libglx0 (= 1.7.0-1+b2)",
+    "license": "/usr/share/doc/libgl1/copyright",
+    "sha256": "87fa2f6e5abaed4ed385fac879c8dd735af719ee2300222d901793c66e041678",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libglvnd/libgl1_1.7.0-1+b2_amd64.deb",
+    "version": "1.7.0-1+b2"
+  },
+  "libgl1-mesa-dri": {
+    "arch": "amd64",
+    "depends": "libgbm1 (= 25.0.7-2+deb13u1), libvulkan1, libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libgl1-mesa-dri/copyright",
+    "sha256": "722fad9944bdfd29eb6421576331a2697f83bc4b3551d693edb7aefdde6bb198",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa/libgl1-mesa-dri_25.0.7-2+deb13u1_amd64.deb",
+    "version": "25.0.7-2+deb13u1"
+  },
+  "libgles2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libglvnd0 (= 1.7.0-1+b2)",
+    "license": "/usr/share/doc/libgles2/copyright",
+    "sha256": "e12c18aa77939d122ee1dea520ba0440b97dc19200b7396e03dff03a3ece74c1",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libglvnd/libgles2_1.7.0-1+b2_amd64.deb",
+    "version": "1.7.0-1+b2"
+  },
+  "libglib2.0-0t64": {
+    "arch": "amd64",
+    "depends": "libatomic1 (>= 4.8), libc6 (>= 2.38), libffi8 (>= 3.4), libmount1 (>= 2.40~rc2), libpcre2-8-0 (>= 10.22), libselinux1 (>= 3.1~), zlib1g (>= 1:1.2.2)",
+    "license": "/usr/share/doc/libglib2.0-0t64/copyright",
+    "sha256": "e2baf92c57d1db1753e5781a61450d9a01e7833c7bd2dfe87776a6811c11ecc2",
+    "url": "https://deb.debian.org/debian/pool/main/g/glib2.0/libglib2.0-0t64_2.84.4-3~deb13u5_amd64.deb",
+    "version": "2.84.4-3~deb13u5"
+  },
+  "libglvnd0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libglvnd0/copyright",
+    "sha256": "887f74008166549ce9e100c906aa937e95d6e5ce1c8d86efe8c95fd953359b9c",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libglvnd/libglvnd0_1.7.0-1+b2_amd64.deb",
+    "version": "1.7.0-1+b2"
+  },
+  "libglx-mesa0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm2 (>= 2.4.121), libexpat1 (>= 2.0.1), libx11-6 (>= 2:1.4.99.1), libx11-xcb1, libxcb-dri3-0, libxcb-glx0 (>= 1.8), libxcb-present0, libxcb-shm0, libxcb-xfixes0, libxcb1, libxext6, libxxf86vm1, mesa-libgallium (= 25.0.7-2+deb13u1), libgl1-mesa-dri",
+    "license": "/usr/share/doc/libglx-mesa0/copyright",
+    "sha256": "2e6ab57de9931e890621d3ade04213b06e7142a4ae8a72a1756c44d0271aaeb7",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa/libglx-mesa0_25.0.7-2+deb13u1_amd64.deb",
+    "version": "25.0.7-2+deb13u1"
+  },
+  "libglx0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libglvnd0 (= 1.7.0-1+b2), libx11-6 (>= 2:1.4.99.1), libglx-mesa0",
+    "license": "/usr/share/doc/libglx0/copyright",
+    "sha256": "2721fdca0fe3bd963cb39482eabc253af52b88f4a7f6dbb69e475549daf5af3b",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libglvnd/libglx0_1.7.0-1+b2_amd64.deb",
+    "version": "1.7.0-1+b2"
+  },
+  "libgmp10": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libgmp10/copyright",
+    "sha256": "d0d0265eb01770f17afd0f7c8c0622f80479dcfbbe13653a0debeec61464e622",
+    "url": "https://deb.debian.org/debian/pool/main/g/gmp/libgmp10_6.3.0+dfsg-3_amd64.deb",
+    "version": "2:6.3.0+dfsg-3"
+  },
+  "libgnutls30t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libhogweed6t64 (>= 3.10), libidn2-0 (>= 2.0.0), libnettle8t64 (>= 3.10), libp11-kit0 (>= 0.25.1), libtasn1-6 (>= 4.14), libunistring5 (>= 1.1)",
+    "license": "/usr/share/doc/libgnutls30t64/copyright",
+    "sha256": "18a8bdfd91c7e3bcb01719d55a2b56849c7160b34f1f52b1c4fdfdd41bf1352b",
+    "url": "https://deb.debian.org/debian/pool/main/g/gnutls28/libgnutls30t64_3.8.9-3+deb13u4_amd64.deb",
+    "version": "3.8.9-3+deb13u4"
+  },
+  "libgomp1": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libgomp1/copyright",
+    "sha256": "72b7a1a33c48f3195efeb044111b34ae684b1e640bb6495c832443b798601cd5",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libgomp1_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libgprofng0": {
+    "arch": "amd64",
+    "depends": "libbinutils (= 2.44-3), libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 14), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libgprofng0/copyright",
+    "sha256": "0d36d0bde85c467ac6735dded08e19dd30ae1369e3908b9eb48ccc0d6ff66648",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/libgprofng0_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "libgraphite2-3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libgraphite2-3/copyright",
+    "sha256": "1769ba3ed3c1fc75b7fbe02678e32aa24391205813eceef4e1e3500015d12ee3",
+    "url": "https://deb.debian.org/debian/pool/main/g/graphite2/libgraphite2-3_1.3.14-2+deb13u1_amd64.deb",
+    "version": "1.3.14-2+deb13u1"
+  },
+  "libgssapi-krb5-2": {
+    "arch": "amd64",
+    "depends": "libkrb5-3 (= 1.21.3-5+deb13u2), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkrb5support0 (= 1.21.3-5+deb13u2)",
+    "license": "/usr/share/doc/libgssapi-krb5-2/copyright",
+    "sha256": "92e4d11b61d702ae5bcb4293c9af69625ea1cd62aac0d87db9b0344217d749be",
+    "url": "https://deb.debian.org/debian/pool/updates/main/k/krb5/libgssapi-krb5-2_1.21.3-5+deb13u2_amd64.deb",
+    "version": "1.21.3-5+deb13u2"
+  },
+  "libgudev-1.0-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33), libglib2.0-0t64 (>= 2.80.0), libudev1 (>= 251)",
+    "license": "/usr/share/doc/libgudev-1.0-0/copyright",
+    "sha256": "890a55ea26f52062f377389e6326abeadb72a14741c95ab6a1c5a19c77c3c3d0",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libgudev/libgudev-1.0-0_238-6_amd64.deb",
+    "version": "238-6"
+  },
+  "libharfbuzz-subset0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libharfbuzz0b (>= 2.2.0)",
+    "license": "/usr/share/doc/libharfbuzz-subset0/copyright",
+    "sha256": "2d0de8588408af221927b372c3c8d439d638a0a8abb549660ed5813ab529e6bc",
+    "url": "https://deb.debian.org/debian/pool/main/h/harfbuzz/libharfbuzz-subset0_10.2.0-1+deb13u1_amd64.deb",
+    "version": "10.2.0-1+deb13u1"
+  },
+  "libharfbuzz0b": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libfreetype6 (>= 2.11.1), libglib2.0-0t64 (>= 2.32.0), libgraphite2-3 (>= 1.2.2)",
+    "license": "/usr/share/doc/libharfbuzz0b/copyright",
+    "sha256": "932165b933e5eb633293afe984a983ebe89cb27c923ce7208626f1da6c0c7941",
+    "url": "https://deb.debian.org/debian/pool/main/h/harfbuzz/libharfbuzz0b_10.2.0-1+deb13u1_amd64.deb",
+    "version": "10.2.0-1+deb13u1"
+  },
+  "libhogweed6t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libgmp10 (>= 2:6.3.0+dfsg), libnettle8t64",
+    "license": "/usr/share/doc/libhogweed6t64/copyright",
+    "sha256": "b059ed155115ac09da295322de48ee1ed58ef5fa45edcc9e12ff0e94636ef25f",
+    "url": "https://deb.debian.org/debian/pool/main/n/nettle/libhogweed6t64_3.10.1-1_amd64.deb",
+    "version": "3.10.1-1"
+  },
+  "libhwasan0": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.34), libgcc-s1 (>= 3.3)",
+    "license": "/usr/share/doc/libhwasan0/copyright",
+    "sha256": "2cdaf797cad8ac30a964ab081370682dd065ae1b0305a0be9d8e0e14cd0657d7",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libhwasan0_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libice6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), x11-common",
+    "license": "/usr/share/doc/libice6/copyright",
+    "sha256": "38185997162793b5dfb768644badc57852879784a2f9d83c6c4e47efa5e36698",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libice/libice6_1.1.1-1_amd64.deb",
+    "version": "2:1.1.1-1"
+  },
+  "libicu76": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libstdc++6 (>= 14)",
+    "license": "/usr/share/doc/libicu76/copyright",
+    "sha256": "c1bf762996de9ecba9b9d871e4928a8090f023a3e9e7fa3240b3d90f892a01dc",
+    "url": "https://deb.debian.org/debian/pool/main/i/icu/libicu76_76.1-4_amd64.deb",
+    "version": "76.1-4"
+  },
+  "libidn2-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libunistring5 (>= 1.1)",
+    "license": "/usr/share/doc/libidn2-0/copyright",
+    "sha256": "90b039bcdc4578f8e1c4935adf8dbb525e36a164deefdbbb8c45bac347d48278",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libidn2/libidn2-0_2.3.8-2_amd64.deb",
+    "version": "2.3.8-2"
+  },
+  "libinput-bin": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libevdev2 (>= 1.10.0), libudev1 (>= 183), libwacom9 (>= 2.0.0)",
+    "license": "/usr/share/doc/libinput-bin/copyright",
+    "sha256": "0ef9fc75d9fb4d8aa478baa3e2165c8f3b5e7310c13d9dddbb18029e6cad9143",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libinput/libinput-bin_1.28.1-1+deb13u1_amd64.deb",
+    "version": "1.28.1-1+deb13u1"
+  },
+  "libinput10": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libevdev2 (>= 1.10.0), libmtdev1t64 (>= 1.1.0), libudev1 (>= 183), libwacom9 (>= 2.13.0), libinput-bin (>= 1.28.1-1+deb13u1)",
+    "license": "/usr/share/doc/libinput10/copyright",
+    "sha256": "fa967b1a25d8e5c0314459f6abd9e0e7518de7d8e02a8d4e69f51642a88569d4",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libinput/libinput10_1.28.1-1+deb13u1_amd64.deb",
+    "version": "1.28.1-1+deb13u1"
+  },
+  "libisl23": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libgmp10 (>= 2:6.3.0+dfsg)",
+    "license": "/usr/share/doc/libisl23/copyright",
+    "sha256": "ac8518042e81c00de1effb72bba7e88ac4ecd488f7ea8b9e3ebc63159cb53b35",
+    "url": "https://deb.debian.org/debian/pool/main/i/isl/libisl23_0.27-1_amd64.deb",
+    "version": "0.27-1"
+  },
+  "libisoburn1t64": {
+    "arch": "amd64",
+    "depends": "libburn4t64 (>= 1.5.6), libc6 (>= 2.34), libisofs6t64 (>= 1.5.6), libjte2, libreadline8t64 (>= 6.0)",
+    "license": "/usr/share/doc/libisoburn1t64/copyright",
+    "sha256": "b80bb60269492aaf4a7dd316b238db0e1fc34647f59bc0d86aeb9d298089931d",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libisoburn/libisoburn1t64_1.5.6-1.2+b1_amd64.deb",
+    "version": "1.5.6-1.2+b1"
+  },
+  "libisofs6t64": {
+    "arch": "amd64",
+    "depends": "libacl1 (>= 2.2.23), libc6 (>= 2.38), libjte2, zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libisofs6t64/copyright",
+    "sha256": "52e9b19b888ff9af70299068ccd2bad790583da54ef8b6b6d8cb16b55d16aa88",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libisofs/libisofs6t64_1.5.6.pl01-1.1+b1_amd64.deb",
+    "version": "1.5.6.pl01-1.1+b1"
+  },
+  "libitm1": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libitm1/copyright",
+    "sha256": "febdb3c528cde1a3abe952e17a1d3cfa7ccaca5b6f506d983d34385dad199490",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libitm1_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libjansson4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libjansson4/copyright",
+    "sha256": "60707a62fe6c1228c3389b12a13ca4efd76defc5532473e547a29e99cf7d2a6e",
+    "url": "https://deb.debian.org/debian/pool/main/j/jansson/libjansson4_2.14-2+b3_amd64.deb",
+    "version": "2.14-2+b3"
+  },
+  "libjbig0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4)",
+    "license": "/usr/share/doc/libjbig0/copyright",
+    "sha256": "95cbc44561651e1b3385454df08e8f2efe84498f6963a85259be2cc2fe798709",
+    "url": "https://deb.debian.org/debian/pool/main/j/jbigkit/libjbig0_2.1-6.1+b2_amd64.deb",
+    "version": "2.1-6.1+b2"
+  },
+  "libjpeg62-turbo": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libjpeg62-turbo/copyright",
+    "sha256": "5504299ad0e3c0a9ca9f962a68a650a040db52f9f416a109e74df48d55601d3f",
+    "url": "https://deb.debian.org/debian/pool/main/libj/libjpeg-turbo/libjpeg62-turbo_2.1.5-4_amd64.deb",
+    "version": "1:2.1.5-4"
+  },
+  "libjte2": {
+    "arch": "amd64",
+    "depends": "libbz2-1.0, libc6 (>= 2.34), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libjte2/copyright",
+    "sha256": "2e7799a28deac613ffaa75bb131046e8f9311fc211b747a10cf6760f15f0c4ae",
+    "url": "https://deb.debian.org/debian/pool/main/j/jigit/libjte2_1.22-4+b2_amd64.deb",
+    "version": "1.22-4+b2"
+  },
+  "libk5crypto3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libkrb5support0 (= 1.21.3-5+deb13u2)",
+    "license": "/usr/share/doc/libk5crypto3/copyright",
+    "sha256": "782e113c8186a413b422ff2bf989874f9a5496002fd6f0ca05bd136eaca4b8b3",
+    "url": "https://deb.debian.org/debian/pool/updates/main/k/krb5/libk5crypto3_1.21.3-5+deb13u2_amd64.deb",
+    "version": "1.21.3-5+deb13u2"
+  },
+  "libkeyutils1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libkeyutils1/copyright",
+    "sha256": "0b11ad17be0300b63ad4eeb4c6450fed24d34b7b740f23e5363dcb29ee6d5eba",
+    "url": "https://deb.debian.org/debian/pool/main/k/keyutils/libkeyutils1_1.6.3-6_amd64.deb",
+    "version": "1.6.3-6"
+  },
+  "libkrb5-3": {
+    "arch": "amd64",
+    "depends": "libkrb5support0 (= 1.21.3-5+deb13u2), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)",
+    "license": "/usr/share/doc/libkrb5-3/copyright",
+    "sha256": "cf58784dc2160fbab7968edbfa8a789c7149b5c81ae2e8300286f98763c4d92d",
+    "url": "https://deb.debian.org/debian/pool/updates/main/k/krb5/libkrb5-3_1.21.3-5+deb13u2_amd64.deb",
+    "version": "1.21.3-5+deb13u2"
+  },
+  "libkrb5support0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libkrb5support0/copyright",
+    "sha256": "b4e2515f3d5ebda994498cee895d7ba3942ac9182570087acbd1638df2b8acf4",
+    "url": "https://deb.debian.org/debian/pool/updates/main/k/krb5/libkrb5support0_1.21.3-5+deb13u2_amd64.deb",
+    "version": "1.21.3-5+deb13u2"
+  },
+  "liblastlog2-2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libsqlite3-0 (>= 3.5.9)",
+    "license": "/usr/share/doc/liblastlog2-2/copyright",
+    "sha256": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "liblcms2-2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29)",
+    "license": "/usr/share/doc/liblcms2-2/copyright",
+    "sha256": "32e53c2002ccea8c60c02779bea0ba49ac132fef702988a30d64af79b6617806",
+    "url": "https://deb.debian.org/debian/pool/main/l/lcms2/liblcms2-2_2.16-2+deb13u2_amd64.deb",
+    "version": "2.16-2+deb13u2"
+  },
+  "libldap2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libsasl2-2 (>= 2.1.28+dfsg1), libssl3t64 (>= 3.0.0)",
+    "license": "/usr/share/doc/libldap2/copyright",
+    "sha256": "60069e4a550ca890113fa89d3001417781b18e146ec5d637d31e368dec9909bd",
+    "url": "https://deb.debian.org/debian/pool/main/o/openldap/libldap2_2.6.10+dfsg-1_amd64.deb",
+    "version": "2.6.10+dfsg-1"
+  },
+  "liblerc4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 11)",
+    "license": "/usr/share/doc/liblerc4/copyright",
+    "sha256": "2e0c13c0ddbde12968c2c713c2e0474a5b78e90d5216031256a725e8c76aa31c",
+    "url": "https://deb.debian.org/debian/pool/main/l/lerc/liblerc4_4.0.0+ds-5_amd64.deb",
+    "version": "4.0.0+ds-5"
+  },
+  "libllvm19": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libedit2 (>= 2.11-20080614-0), libffi8 (>= 3.4), libgcc-s1 (>= 4.3), libstdc++6 (>= 12), libxml2 (>= 2.7.4), libz3-4 (>= 4.13.3), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libllvm19/copyright",
+    "sha256": "db0d614d61345ca710fb73e75105f1ec6e38898fa7b3aa99fa7eb7d8b0a11d57",
+    "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/libllvm19_19.1.7-3+b1_amd64.deb",
+    "version": "1:19.1.7-3+b1"
+  },
+  "liblsan0": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.34), libgcc-s1 (>= 3.3)",
+    "license": "/usr/share/doc/liblsan0/copyright",
+    "sha256": "a0df07da76287a45e665d584363dc2a6a1c4e240aee41b8bbc0f67cdff97cd68",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/liblsan0_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "liblz4-1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxxhash0 (>= 0.6.5)",
+    "license": "/usr/share/doc/liblz4-1/copyright",
+    "sha256": "c31ec4c7c82755a38b2f3fe066fc0c5518cc91a601a268fbcd19bdacb1f22e1e",
+    "url": "https://deb.debian.org/debian/pool/main/l/lz4/liblz4-1_1.10.0-4_amd64.deb",
+    "version": "1.10.0-4"
+  },
+  "liblzma-dev": {
+    "arch": "amd64",
+    "depends": "liblzma5 (= 5.8.1-1+deb13u2)",
+    "license": "/usr/share/doc/liblzma-dev/copyright",
+    "sha256": "7b5104b0418b2e958447f74c135841aefda555293ac7f7494cfc7a16b7180816",
+    "url": "https://deb.debian.org/debian/pool/main/x/xz-utils/liblzma-dev_5.8.1-1+deb13u2_amd64.deb",
+    "version": "5.8.1-1+deb13u2"
+  },
+  "liblzma5": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/liblzma5/copyright",
+    "sha256": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+    "url": "https://deb.debian.org/debian/pool/main/x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb",
+    "version": "5.8.1-1+deb13u2"
+  },
+  "libmd0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33)",
+    "license": "/usr/share/doc/libmd0/copyright",
+    "sha256": "7244ec3839b61fac0c1884fe08aaa040f26e8f1f35f1f5d3482eacefd30d1b44",
+    "url": "https://deb.debian.org/debian/pool/main/libm/libmd/libmd0_1.1.0-2+b1_amd64.deb",
+    "version": "1.1.0-2+b1"
+  },
+  "libmd4c0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libmd4c0/copyright",
+    "sha256": "0bd88d7ce2bda0626836267c02beb1ddf89e99eae26bd5c717ce5601faa075a9",
+    "url": "https://deb.debian.org/debian/pool/main/m/md4c/libmd4c0_0.5.2-2+b1_amd64.deb",
+    "version": "0.5.2-2+b1"
+  },
+  "libminizip1t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libminizip1t64/copyright",
+    "sha256": "141c00221b2e65e289729649b3d7fbab5231ac0339b8e3ad7aaca67e92d62f67",
+    "url": "https://deb.debian.org/debian/pool/main/z/zlib/libminizip1t64_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+    "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+  },
+  "libmount1": {
+    "arch": "amd64",
+    "depends": "libblkid1 (= 2.41.5-0+deb13u1), libc6 (>= 2.38), libselinux1 (>= 3.1~)",
+    "license": "/usr/share/doc/libmount1/copyright",
+    "sha256": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libmount1_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "libmpc3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libgmp10 (>= 2:6.3.0+dfsg), libmpfr6 (>= 4.0.0)",
+    "license": "/usr/share/doc/libmpc3/copyright",
+    "sha256": "2af0a5c128e03694a41c0b011bd8a958b7297436cdb3a15ddad7866dae8c300b",
+    "url": "https://deb.debian.org/debian/pool/main/m/mpclib3/libmpc3_1.3.1-1+b3_amd64.deb",
+    "version": "1.3.1-1+b3"
+  },
+  "libmpfr6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libgmp10 (>= 2:6.3.0+dfsg)",
+    "license": "/usr/share/doc/libmpfr6/copyright",
+    "sha256": "75dddce11dabc7fc543712c33dc27b7f2ee66a111763eb5eac654d010b42cd92",
+    "url": "https://deb.debian.org/debian/pool/main/m/mpfr4/libmpfr6_4.2.2-1_amd64.deb",
+    "version": "4.2.2-1"
+  },
+  "libmtdev1t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4)",
+    "license": "/usr/share/doc/libmtdev1t64/copyright",
+    "sha256": "736089af4684b6fe2fc824cb118c82a9722d6a31ad45f845998debe37714cbe5",
+    "url": "https://deb.debian.org/debian/pool/main/m/mtdev/libmtdev1t64_1.1.7-1_amd64.deb",
+    "version": "1.1.7-1"
+  },
+  "libncursesw6": {
+    "arch": "amd64",
+    "depends": "libtinfo6 (= 6.5+20250216-2), libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libncursesw6/copyright",
+    "sha256": "47baa2e11579583654583a066b69bd5a5d2f22423081f707ed6c0c3ba6d538b7",
+    "url": "https://deb.debian.org/debian/pool/main/n/ncurses/libncursesw6_6.5+20250216-2_amd64.deb",
+    "version": "6.5+20250216-2"
+  },
+  "libnettle8t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.17)",
+    "license": "/usr/share/doc/libnettle8t64/copyright",
+    "sha256": "1b03d4a9cd9c8143ba50fe6396f36937e901a317d492d179f4596862c1731cfe",
+    "url": "https://deb.debian.org/debian/pool/main/n/nettle/libnettle8t64_3.10.1-1_amd64.deb",
+    "version": "3.10.1-1"
+  },
+  "libnghttp2-14": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.17)",
+    "license": "/usr/share/doc/libnghttp2-14/copyright",
+    "sha256": "a5c10b427f9dc625754a9f323b07f2a76932a10161888e6e040c8f9448c13f05",
+    "url": "https://deb.debian.org/debian/pool/main/n/nghttp2/libnghttp2-14_1.64.0-1.1+deb13u2_amd64.deb",
+    "version": "1.64.0-1.1+deb13u2"
+  },
+  "libnghttp3-9": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libnghttp3-9/copyright",
+    "sha256": "388e4c33b72829cbf0d098afdc8539fa5ba7458eddb077f5538fdb4d5538716b",
+    "url": "https://deb.debian.org/debian/pool/main/n/nghttp3/libnghttp3-9_1.8.0-1_amd64.deb",
+    "version": "1.8.0-1"
+  },
+  "libngtcp2-16": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.25)",
+    "license": "/usr/share/doc/libngtcp2-16/copyright",
+    "sha256": "627eec81ebbd48c4e6091f5cd9dc5070b792b7075000eed60ab08c7daa961caf",
+    "url": "https://deb.debian.org/debian/pool/main/n/ngtcp2/libngtcp2-16_1.11.0-1+deb13u1_amd64.deb",
+    "version": "1.11.0-1+deb13u1"
+  },
+  "libngtcp2-crypto-gnutls8": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libgnutls30t64 (>= 3.8.2), libngtcp2-16 (>= 1.1.0)",
+    "license": "/usr/share/doc/libngtcp2-crypto-gnutls8/copyright",
+    "sha256": "2a7f109c0c4db6a800e4661c5e5e34e1f1f83c8162482276183d1ada9da7c96c",
+    "url": "https://deb.debian.org/debian/pool/main/n/ngtcp2/libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb",
+    "version": "1.11.0-1+deb13u1"
+  },
+  "libnspr4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libnspr4/copyright",
+    "sha256": "87fc2039ee89cff2b8010fa9535706b1def40031acfc52bf12197dcb3cb7b064",
+    "url": "https://deb.debian.org/debian/pool/main/n/nspr/libnspr4_4.36-1_amd64.deb",
+    "version": "2:4.36-1"
+  },
+  "libnss3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libnspr4 (>= 2:4.34), libsqlite3-0 (>= 3.5.9)",
+    "license": "/usr/share/doc/libnss3/copyright",
+    "sha256": "7059839165c39e734ff59c712fde83ef5ea01328872819dfbabd1c08e75f3116",
+    "url": "https://deb.debian.org/debian/pool/main/n/nss/libnss3_3.110-1+deb13u5_amd64.deb",
+    "version": "2:3.110-1+deb13u5"
+  },
+  "libopengl0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libglvnd0 (= 1.7.0-1+b2)",
+    "license": "/usr/share/doc/libopengl0/copyright",
+    "sha256": "50ea65a1141cbf6b02e41492963656ad0ba71d257cc4066ee9756bca7a6c1ac3",
+    "url": "https://deb.debian.org/debian/pool/main/libg/libglvnd/libopengl0_1.7.0-1+b2_amd64.deb",
+    "version": "1.7.0-1+b2"
+  },
+  "libopenjp2-7": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libopenjp2-7/copyright",
+    "sha256": "7ddf6360e8845853ba3c9cfaefc2ad6b92b2627eb8564a257f5f2a4c857f8748",
+    "url": "https://deb.debian.org/debian/pool/main/o/openjpeg2/libopenjp2-7_2.5.3-2.1~deb13u2_amd64.deb",
+    "version": "2.5.3-2.1~deb13u2"
+  },
+  "libopus0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29)",
+    "license": "/usr/share/doc/libopus0/copyright",
+    "sha256": "794056db33d71b2ac4bd8b5a4eb23b627bcb8a49d123c33b6e841a996253a067",
+    "url": "https://deb.debian.org/debian/pool/main/o/opus/libopus0_1.5.2-2_amd64.deb",
+    "version": "1.5.2-2"
+  },
+  "libp11-kit0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libffi8 (>= 3.4)",
+    "license": "/usr/share/doc/libp11-kit0/copyright",
+    "sha256": "784bf2063e166c8bc851a32623b74ebd85c499043a9d57c5bbd64fa63447f45a",
+    "url": "https://deb.debian.org/debian/pool/main/p/p11-kit/libp11-kit0_0.25.5-3_amd64.deb",
+    "version": "0.25.5-3"
+  },
+  "libpam-modules": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/libpam-modules/copyright",
+    "sha256": "9679ade117f8775ac0471f48a92652ab8e8dcda4e2ff06de75158cded9cfd83c",
+    "url": "https://deb.debian.org/debian/pool/main/p/pam/libpam-modules_1.7.0-5_amd64.deb",
+    "version": "1.7.0-5"
+  },
+  "libpam-modules-bin": {
+    "arch": "amd64",
+    "depends": "libaudit1 (>= 1:2.2.1), libc6 (>= 2.38), libcrypt1 (>= 1:4.3.0), libpam0g (>= 0.99.7.1), libselinux1 (>= 3.1~), libsystemd0 (>= 254)",
+    "license": "/usr/share/doc/libpam-modules-bin/copyright",
+    "sha256": "cc72066d008444317738e8e931d6131b301466b4e2dd5ef5baa75fb1a45d61a7",
+    "url": "https://deb.debian.org/debian/pool/main/p/pam/libpam-modules-bin_1.7.0-5_amd64.deb",
+    "version": "1.7.0-5"
+  },
+  "libpam-runtime": {
+    "arch": "all",
+    "depends": "debconf (>= 0.5) | debconf-2.0, debconf (>= 1.5.19) | cdebconf, libpam-modules (>= 1.0.1-6)",
+    "license": "/usr/share/doc/libpam-runtime/copyright",
+    "sha256": "b02792c9ed6174db695a653b95ef3629fdac3a73ba1eff1754ab161b5711bfbf",
+    "url": "https://deb.debian.org/debian/pool/main/p/pam/libpam-runtime_1.7.0-5_all.deb",
+    "version": "1.7.0-5"
+  },
+  "libpam0g": {
+    "arch": "amd64",
+    "depends": "libaudit1 (>= 1:2.2.1), libc6 (>= 2.34), debconf (>= 0.5) | debconf-2.0",
+    "license": "/usr/share/doc/libpam0g/copyright",
+    "sha256": "4f5bde27d8df2de6ea8990319b42d9974f56a3ba9907ce7296fd0f8964fc9fb1",
+    "url": "https://deb.debian.org/debian/pool/main/p/pam/libpam0g_1.7.0-5_amd64.deb",
+    "version": "1.7.0-5"
+  },
+  "libpciaccess0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libpciaccess0/copyright",
+    "sha256": "d9a0091071635a84e837051e4813005ac445071731becea28fba4d9806df5252",
+    "url": "https://deb.debian.org/debian/pool/main/libp/libpciaccess/libpciaccess0_0.17-3+b3_amd64.deb",
+    "version": "0.17-3+b3"
+  },
+  "libpcre2-16-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libpcre2-16-0/copyright",
+    "sha256": "e25b12fcd1f62185962a81499388fb9c25a7614b9513b6017489275bc7011a51",
+    "url": "https://deb.debian.org/debian/pool/main/p/pcre2/libpcre2-16-0_10.46-1~deb13u3_amd64.deb",
+    "version": "10.46-1~deb13u3"
+  },
+  "libpcre2-8-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libpcre2-8-0/copyright",
+    "sha256": "e226f661d918f04daf38cdbc4806b7ed7d6ef95c7eb0ade692fc350e31970040",
+    "url": "https://deb.debian.org/debian/pool/main/p/pcre2/libpcre2-8-0_10.46-1~deb13u3_amd64.deb",
+    "version": "10.46-1~deb13u3"
+  },
+  "libperl5.40": {
+    "arch": "amd64",
+    "depends": "libbz2-1.0, libc6 (>= 2.38), libcrypt1 (>= 1:4.1.0), libdb5.3t64, libgdbm-compat4t64 (>= 1.18-3), libgdbm6t64 (>= 1.21), zlib1g (>= 1:1.2.3.4), perl-modules-5.40 (>= 5.40.1-6+deb13u1)",
+    "license": "/usr/share/doc/libperl5.40/copyright",
+    "sha256": "e44777ff47ad248d1debd57e1f96ab5e89061a341008ae39880ba3b5fc15f273",
+    "url": "https://deb.debian.org/debian/pool/main/p/perl/libperl5.40_5.40.1-6+deb13u1_amd64.deb",
+    "version": "5.40.1-6+deb13u1"
+  },
+  "libpipeline1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libpipeline1/copyright",
+    "sha256": "edf2aadc18f204a3ebbda0ca2797bf0d1fe8f6534ac1b2c23195561eec87a796",
+    "url": "https://deb.debian.org/debian/pool/main/libp/libpipeline/libpipeline1_1.5.8-1_amd64.deb",
+    "version": "1.5.8-1"
+  },
+  "libpixman-1-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29)",
+    "license": "/usr/share/doc/libpixman-1-0/copyright",
+    "sha256": "3862c87596f6b4b60fc916395fd69aa10af28a875a8e5c081a8cf30ddd120bd6",
+    "url": "https://deb.debian.org/debian/pool/main/p/pixman/libpixman-1-0_0.44.0-3_amd64.deb",
+    "version": "0.44.0-3"
+  },
+  "libpkgconf3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libpkgconf3/copyright",
+    "sha256": "85087cd04e57fd4ab7d6e816d348c335047823ab60c78878336b74f07b352ca1",
+    "url": "https://deb.debian.org/debian/pool/main/p/pkgconf/libpkgconf3_1.8.1-4_amd64.deb",
+    "version": "1.8.1-4"
+  },
+  "libpng16-16t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29), zlib1g (>= 1:1.2.3.4)",
+    "license": "/usr/share/doc/libpng16-16t64/copyright",
+    "sha256": "0f8034d1c2547760430c81e8d87e5d6acd533a3493c80cf76dbecd0343b6773c",
+    "url": "https://deb.debian.org/debian/pool/main/libp/libpng1.6/libpng16-16t64_1.6.48-1+deb13u6_amd64.deb",
+    "version": "1.6.48-1+deb13u6"
+  },
+  "libproc2-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libsystemd0",
+    "license": "/usr/share/doc/libproc2-0/copyright",
+    "sha256": "c9d61caab1b2ddfc3f17edb95be31b9809fcb2daf27d853dff615bc4ebd08b4b",
+    "url": "https://deb.debian.org/debian/pool/main/p/procps/libproc2-0_4.0.4-9_amd64.deb",
+    "version": "2:4.0.4-9"
+  },
+  "libproxy1v5": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libcurl3t64-gnutls (>= 7.16.2), libduktape207 (>= 2.0.3), libglib2.0-0t64 (>= 2.80.0)",
+    "license": "/usr/share/doc/libproxy1v5/copyright",
+    "sha256": "794a8526989464cb17f1dec9dab921f0e5afb82bcc665e938fac925be47698eb",
+    "url": "https://deb.debian.org/debian/pool/main/libp/libproxy/libproxy1v5_0.5.9-1_amd64.deb",
+    "version": "0.5.9-1"
+  },
+  "libpsl5t64": {
+    "arch": "amd64",
+    "depends": "libidn2-0 (>= 0.16), libc6 (>= 2.33), libunistring5 (>= 1.1)",
+    "license": "/usr/share/doc/libpsl5t64/copyright",
+    "sha256": "59d42bb1f9ebc0d1776fe616efb08a7a8568b05982e00f70b03c63863db768ab",
+    "url": "https://deb.debian.org/debian/pool/main/libp/libpsl/libpsl5t64_0.21.2-1.1+b1_amd64.deb",
+    "version": "0.21.2-1.1+b1"
+  },
+  "libpython3-stdlib": {
+    "arch": "amd64",
+    "depends": "libpython3.13-stdlib (>= 3.13.5-1~)",
+    "license": "/usr/share/doc/libpython3-stdlib/copyright",
+    "sha256": "7e142ed64a81ccdd39714f213467bd365736ef341adb2be11be981f638b9175f",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3-defaults/libpython3-stdlib_3.13.5-1_amd64.deb",
+    "version": "3.13.5-1"
+  },
+  "libpython3.13": {
+    "arch": "amd64",
+    "depends": "libpython3.13-stdlib (= 3.13.5-2+deb13u5), libc6 (>= 2.38), libexpat1 (>= 2.6.0), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libpython3.13/copyright",
+    "sha256": "aa4cdb7e15f5f445ab268160d428518a4daf2a086ee3e6ea30f6082785236dea",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13_3.13.5-2+deb13u5_amd64.deb",
+    "version": "3.13.5-2+deb13u5"
+  },
+  "libpython3.13-minimal": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libssl3t64 (>= 3.4.0)",
+    "license": "/usr/share/doc/libpython3.13-minimal/copyright",
+    "sha256": "a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+    "version": "3.13.5-2+deb13u5"
+  },
+  "libpython3.13-stdlib": {
+    "arch": "amd64",
+    "depends": "libpython3.13-minimal (= 3.13.5-2+deb13u5), media-types | mime-support, netbase, tzdata, libbz2-1.0, libc6 (>= 2.38), libdb5.3t64, libffi8 (>= 3.4), liblzma5 (>= 5.1.1alpha+20120614), libncursesw6 (>= 6.1), libreadline8t64 (>= 7.0~beta), libsqlite3-0 (>= 3.36.0), libtinfo6 (>= 6), libuuid1 (>= 2.20.1)",
+    "license": "/usr/share/doc/libpython3.13-stdlib/copyright",
+    "sha256": "db161322a3481d2c0c3b9a3b9a03c3ab0e2b1718f54b88755fb4a3f939165b84",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb",
+    "version": "3.13.5-2+deb13u5"
+  },
+  "libqt6core6t64": {
+    "arch": "amd64",
+    "depends": "shared-mime-info, libb2-1 (>= 0.98.1), libc6 (>= 2.35), libdouble-conversion3 (>= 2.0.0), libgcc-s1 (>= 3.3.1), libglib2.0-0t64 (>= 2.26.0), libicu76 (>= 76.1-1~), libpcre2-16-0 (>= 10.22), libstdc++6 (>= 14), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libqt6core6t64/copyright",
+    "sha256": "c7691937813e6cdf712aa98013bcac9d414f6fdeaea041ff53de5f8ae9b58e10",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6core6t64_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6dbus6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libdbus-1-3 (>= 1.10), libqt6core6t64 (>= 6.8.2), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6dbus6/copyright",
+    "sha256": "ea2b6563e4e3f6c8c2838453cb2e0e70933e5e08fde6b8dc5ca7cefad9c80764",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6dbus6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6gui6": {
+    "arch": "amd64",
+    "depends": "fontconfig, libc6 (>= 2.38), libdrm2 (>= 2.4.62), libegl1, libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.11.1), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.26.0), libglx0, libharfbuzz0b (>= 2.1.1), libice6 (>= 1:1.0.0), libinput10 (>= 1.19.1), libjpeg62-turbo (>= 1.3.1), libmd4c0 (>= 0.2.7), libmtdev1t64 (>= 1.0.8), libopengl0, libpng16-16t64 (>= 1.6.46), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libsm6 (>= 2:1.2.6), libstdc++6 (>= 12), libts0t64 (>= 1.15), libudev1 (>= 183), libx11-6, libx11-xcb1, libxcb-cursor0 (>= 0.0.99), libxcb-glx0, libxcb-icccm4 (>= 0.4.2), libxcb-image0 (>= 0.2.1), libxcb-keysyms1 (>= 0.4.1), libxcb-randr0 (>= 1.12), libxcb-render-util0, libxcb-render0, libxcb-shape0, libxcb-shm0 (>= 1.10), libxcb-sync1, libxcb-xfixes0, libxcb-xinput0 (>= 1.17.0), libxcb-xkb1, libxcb1 (>= 1.8), libxkbcommon-x11-0 (>= 0.5.0), libxkbcommon0 (>= 0.5.0), qt6-base-private-abi (= 6.8.2), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libqt6gui6/copyright",
+    "sha256": "a39717b874f7b71c69f27199299dc09d5f47b809af3064cf067e5e443b5d011b",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6gui6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6network6": {
+    "arch": "amd64",
+    "depends": "libssl3t64, libbrotli1 (>= 0.6.0), libc6 (>= 2.38), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.46.0), libgssapi-krb5-2 (>= 1.17), libproxy1v5 (>= 0.5.3), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libstdc++6 (>= 12), libzstd1 (>= 1.5.5), qt6-base-private-abi (= 6.8.2), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libqt6network6/copyright",
+    "sha256": "394b3645254a9c2a4a24957d5cf32e3e6aab66c15a6f2cc9aa2298622bbd2f61",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6network6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6opengl6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm2 (>= 2.4.62), libegl1, libgbm1 (>= 17.1.0~rc2), libinput10 (>= 1.19.1), libmtdev1t64 (>= 1.0.8), libopengl0, libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.3.1), libstdc++6 (>= 12), libts0t64 (>= 1.15), libudev1 (>= 183), libx11-6, libx11-xcb1, libxcb1, libxkbcommon0 (>= 0.5.0), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6opengl6/copyright",
+    "sha256": "0b1fb1147dd6f0af541d541cc2fcc1168214b0973fd63941bf3338f208f9214d",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6opengl6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6positioning6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29), libgcc-s1 (>= 3.3.1), libqt6core6t64 (>= 6.8.2+dfsg~), libstdc++6 (>= 13.1), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6positioning6/copyright",
+    "sha256": "e26d9ccf08b907a2c71fb1c149998e155d4b733efbb8848a92aaf7844c23aa8a",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-positioning/libqt6positioning6_6.8.2-3_amd64.deb",
+    "version": "6.8.2-3"
+  },
+  "libqt6qml6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libstdc++6 (>= 13.1), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qml6/copyright",
+    "sha256": "eb6b7563d9718b8e51187dfa89d2ce291aa77fb209762e43488b8415a832e54f",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qml6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6qmlmeta6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.6.0), libqt6qmlmodels6 (>= 6.6.0), libqt6qmlworkerscript6 (>= 6.6.2), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qmlmeta6/copyright",
+    "sha256": "913e34e3fdbde1b1774c68c858be62fc3065ff4914fb3e1c3eb144be8f199e3f",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qmlmeta6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6qmlmodels6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.7.2), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qmlmodels6/copyright",
+    "sha256": "1531ec2f4459760b73a6b137fc6e64e933f1160a2976ccc9d6bd84bb598370d0",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qmlmodels6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6qmlworkerscript6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.6.0), libstdc++6 (>= 5), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qmlworkerscript6/copyright",
+    "sha256": "f9a83618fbb64ddeb996d91500cd025e03cc1345893d3134ff8d2b96eb244b36",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qmlworkerscript6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6quick6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6gui6 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libqt6opengl6 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.7.2), libqt6qmlmeta6 (>= 6.8.2), libqt6qmlmodels6 (>= 6.6.0), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6quick6/copyright",
+    "sha256": "a8be231bf934418bfd608ca26843e352d3f989cf4c169efd9fb0a27b0a6026e2",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6quick6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6webchannel6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.8.2+dfsg~), libstdc++6 (>= 11), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6webchannel6/copyright",
+    "sha256": "e7b84b24cb1f210c3d58fb65b5ed804746538578d0291e5d378f574f60b55527",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webchannel/libqt6webchannel6_6.8.2-2_amd64.deb",
+    "version": "6.8.2-2"
+  },
+  "libqt6webengine6-data": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libqt6webengine6-data/copyright",
+    "sha256": "55f3f8c87e28439a61c561a31884d5ed92c393e1a3af3b703485c6b344541c42",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webengine/libqt6webengine6-data_6.8.2+dfsg-4_all.deb",
+    "version": "6.8.2+dfsg-4"
+  },
+  "libqt6webenginecore6": {
+    "arch": "amd64",
+    "depends": "libqt6webengine6-data (= 6.8.2+dfsg-4), sse3-support, libasound2t64 (>= 1.0.17), libc6 (>= 2.38), libdbus-1-3 (>= 1.10), libdrm2 (>= 2.4.38), libevent-2.1-7t64 (>= 2.1.8-stable), libexpat1 (>= 2.1~beta3), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.11.1), libgbm1 (>= 17.1.0~rc2), libgcc-s1 (>= 4.0), libharfbuzz-subset0 (>= 6.0.0), libharfbuzz0b (>= 2.6.0), libjpeg62-turbo (>= 1:1.5.0), liblcms2-2 (>= 2.2+git20110628), libminizip1t64, libnspr4 (>= 2:4.9-2~), libnss3 (>= 2:3.30), libopenjp2-7 (>= 2.2.0), libopus0 (>= 1.3.1), libpng16-16t64 (>= 1.6.46), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6gui6 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libqt6positioning6 (>= 6.8.2~), libqt6qml6 (>= 6.8.2+dfsg~), libqt6quick6 (>= 6.8.2+dfsg~), libqt6webchannel6 (>= 6.8.2~), libsnappy1v5 (>= 1.2.2), libstdc++6 (>= 13), libtiff6 (>= 4.0.3), libwebp7 (>= 1.5.0), libwebpdemux2 (>= 1.5.0), libwebpmux3 (>= 1.5.0), libx11-6 (>= 2:1.4.99.1), libxcb1 (>= 1.9.2), libxcomposite1 (>= 1:0.4.6), libxdamage1 (>= 1:1.1), libxext6, libxfixes3, libxkbcommon0 (>= 0.5.0), libxkbfile1 (>= 1:1.1.0), libxrandr2, libxtst6 (>= 2:1.2.5), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2), zlib1g (>= 1:1.2.2)",
+    "license": "/usr/share/doc/libqt6webenginecore6/copyright",
+    "sha256": "482a750e57552d217ba51acbe8857af0233b1a035cc180dc596f379de4efd771",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webengine/libqt6webenginecore6_6.8.2+dfsg-4_amd64.deb",
+    "version": "6.8.2+dfsg-4"
+  },
+  "libquadmath0": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libquadmath0/copyright",
+    "sha256": "f5b51cf0ece3ec3bb7494d0cdbff3ce715ae00cfb2b6ed787f7db91319d64a7b",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libquadmath0_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libreadline8t64": {
+    "arch": "amd64",
+    "depends": "readline-common, libc6 (>= 2.38), libtinfo6 (>= 6)",
+    "license": "/usr/share/doc/libreadline8t64/copyright",
+    "sha256": "eeadf2b5e755c9f183883feea2d9b5b28560284275d5f54d3e55d0923b1d0967",
+    "url": "https://deb.debian.org/debian/pool/main/r/readline/libreadline8t64_8.2-6_amd64.deb",
+    "version": "8.2-6"
+  },
+  "librtmp1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libgmp10 (>= 2:6.3.0+dfsg), libgnutls30t64 (>= 3.8.1), libhogweed6t64, libnettle8t64, zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/librtmp1/copyright",
+    "sha256": "93baa2004cbe6c8721b9e81beed078612540aef120970b4751305c51c6697368",
+    "url": "https://deb.debian.org/debian/pool/main/r/rtmpdump/librtmp1_2.4+20151223.gitfa8646d.1-2+b5_amd64.deb",
+    "version": "2.4+20151223.gitfa8646d.1-2+b5"
+  },
+  "libsasl2-2": {
+    "arch": "amd64",
+    "depends": "libsasl2-modules-db (>= 2.1.28+dfsg1-9), libc6 (>= 2.38), libssl3t64 (>= 3.0.0)",
+    "license": "/usr/share/doc/libsasl2-2/copyright",
+    "sha256": "66e49d7ae026811b49a0050f18b0325960a2625ffd1ff60d91b7844a815fa9d2",
+    "url": "https://deb.debian.org/debian/pool/main/c/cyrus-sasl2/libsasl2-2_2.1.28+dfsg1-9_amd64.deb",
+    "version": "2.1.28+dfsg1-9"
+  },
+  "libsasl2-modules-db": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libdb5.3t64",
+    "license": "/usr/share/doc/libsasl2-modules-db/copyright",
+    "sha256": "a5c38659fbd62c33c6d9bfa2be43e75a572d1818531aad32dd74d0a58cc4bd19",
+    "url": "https://deb.debian.org/debian/pool/main/c/cyrus-sasl2/libsasl2-modules-db_2.1.28+dfsg1-9_amd64.deb",
+    "version": "2.1.28+dfsg1-9"
+  },
+  "libseccomp2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libseccomp2/copyright",
+    "sha256": "89d5138e05fb6a86b9afd8b54dc0fb4b14f4c27c05e6c5f767c2132bdf808531",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libseccomp/libseccomp2_2.6.0-2_amd64.deb",
+    "version": "2.6.0-2"
+  },
+  "libselinux1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libpcre2-8-0 (>= 10.22)",
+    "license": "/usr/share/doc/libselinux1/copyright",
+    "sha256": "68bb8d32bd8d6d7d2f5952a169db03d1484b46ae1e52abccdec42a19dccea5d5",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libselinux/libselinux1_3.8.1-1_amd64.deb",
+    "version": "3.8.1-1"
+  },
+  "libsemanage-common": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libsemanage-common/copyright",
+    "sha256": "65375d886749c236bd1da4d9990b7c2469d2fe66019a28e5614f6814376d3dcb",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libsemanage/libsemanage-common_3.8.1-1_all.deb",
+    "version": "3.8.1-1"
+  },
+  "libsemanage2": {
+    "arch": "amd64",
+    "depends": "libsemanage-common (>= 3.8.1-1), libaudit1 (>= 1:2.2.1), libbz2-1.0, libc6 (>= 2.38), libselinux1 (>= 3.8.1), libsepol2 (>= 3.8.1)",
+    "license": "/usr/share/doc/libsemanage2/copyright",
+    "sha256": "f97da7505d17ad3bdd8fc56302256df7e158e5e0d8b02cb766654199cbc406a9",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libsemanage/libsemanage2_3.8.1-1_amd64.deb",
+    "version": "3.8.1-1"
+  },
+  "libsensors-config": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libsensors-config/copyright",
+    "sha256": "3056da80c7d963af795dab480ab6f6f4b154ad4ac39f522dc52d17c834fea253",
+    "url": "https://deb.debian.org/debian/pool/main/l/lm-sensors/libsensors-config_3.6.2-2_all.deb",
+    "version": "1:3.6.2-2"
+  },
+  "libsensors5": {
+    "arch": "amd64",
+    "depends": "libsensors-config, libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libsensors5/copyright",
+    "sha256": "f0a994a6d7cfa695dea5343d0d1ba7eed796c0ad920c7282998b95f60049c4f6",
+    "url": "https://deb.debian.org/debian/pool/main/l/lm-sensors/libsensors5_3.6.2-2_amd64.deb",
+    "version": "1:3.6.2-2"
+  },
+  "libsepol2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libsepol2/copyright",
+    "sha256": "3595d2d3a6d24695e7953f4f00cdfe6974c9242d9a8dfee8998e77fbf7b2ba09",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libsepol/libsepol2_3.8.1-1_amd64.deb",
+    "version": "3.8.1-1"
+  },
+  "libsframe1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libsframe1/copyright",
+    "sha256": "38f625dfdc582717029ac3a3e97c51d994ec2e7a0e9b230c6b44e40d1276311f",
+    "url": "https://deb.debian.org/debian/pool/main/b/binutils/libsframe1_2.44-3_amd64.deb",
+    "version": "2.44-3"
+  },
+  "libsharpyuv0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29)",
+    "license": "/usr/share/doc/libsharpyuv0/copyright",
+    "sha256": "51934833d909588f7761fd84362114e90d8d2d38af57edf5df5c4a705e037547",
+    "url": "https://deb.debian.org/debian/pool/main/libw/libwebp/libsharpyuv0_1.5.0-0.1_amd64.deb",
+    "version": "1.5.0-0.1"
+  },
+  "libsm6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libice6 (>= 1:1.0.0), libuuid1 (>= 2.16)",
+    "license": "/usr/share/doc/libsm6/copyright",
+    "sha256": "03038b3002e6f44322554e335d60d8ff87acfcf2e21c904b6866610a9913ee00",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libsm/libsm6_1.2.6-1_amd64.deb",
+    "version": "2:1.2.6-1"
+  },
+  "libsmartcols1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libsmartcols1/copyright",
+    "sha256": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "libsnappy1v5": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libstdc++6 (>= 5.2)",
+    "license": "/usr/share/doc/libsnappy1v5/copyright",
+    "sha256": "53ec5f1050d64375a63cd1c30ee4a6d21ef0cfd485f9999aa0b70dd424ca3465",
+    "url": "https://deb.debian.org/debian/pool/main/s/snappy/libsnappy1v5_1.2.2-1_amd64.deb",
+    "version": "1.2.2-1"
+  },
+  "libsqlite3-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libsqlite3-0/copyright",
+    "sha256": "0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468",
+    "url": "https://deb.debian.org/debian/pool/main/s/sqlite3/libsqlite3-0_3.46.1-7+deb13u2_amd64.deb",
+    "version": "3.46.1-7+deb13u2"
+  },
+  "libsqlite3-dev": {
+    "arch": "amd64",
+    "depends": "libsqlite3-0 (= 3.46.1-7+deb13u2), libc-dev",
+    "license": "/usr/share/doc/libsqlite3-dev/copyright",
+    "sha256": "56e1945d52292b506c1f0bcb77543fea289ccee857c478dcddded40226e1594d",
+    "url": "https://deb.debian.org/debian/pool/main/s/sqlite3/libsqlite3-dev_3.46.1-7+deb13u2_amd64.deb",
+    "version": "3.46.1-7+deb13u2"
+  },
+  "libssh2-1t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.25), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libssh2-1t64/copyright",
+    "sha256": "dbb1024c192d4d292b7cfa902b96076cfe81b56a5eed4fb28da36e8bf543e49a",
+    "url": "https://deb.debian.org/debian/pool/main/libs/libssh2/libssh2-1t64_1.11.1-1+deb13u2_amd64.deb",
+    "version": "1.11.1-1+deb13u2"
+  },
+  "libssl-dev": {
+    "arch": "amd64",
+    "depends": "libssl3t64 (= 3.5.10-1~deb13u1)",
+    "license": "/usr/share/doc/libssl-dev/copyright",
+    "sha256": "52ffcd5422192b8b351012cda12825e64eac316041cae498a3f7ece5687ef557",
+    "url": "https://deb.debian.org/debian/pool/updates/main/o/openssl/libssl-dev_3.5.10-1~deb13u1_amd64.deb",
+    "version": "3.5.10-1~deb13u1"
+  },
+  "libssl3t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4), openssl-provider-legacy",
+    "license": "/usr/share/doc/libssl3t64/copyright",
+    "sha256": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+    "url": "https://deb.debian.org/debian/pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_amd64.deb",
+    "version": "3.5.10-1~deb13u1"
+  },
+  "libstdc++-14-dev": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libgcc-14-dev (= 14.2.0-19), libstdc++6 (>= 14.2.0-19), libc6-dev (>= 2.23-1~)",
+    "license": "/usr/share/doc/libstdc++-14-dev/copyright",
+    "sha256": "4b962fac5f1af0bd8b1b3f97e0f47b9d8e9a79e88802143f00ebfbd78ad87a7b",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libstdc++-14-dev_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libstdc++6": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38), libgcc-s1 (>= 4.3)",
+    "license": "/usr/share/doc/libstdc++6/copyright",
+    "sha256": "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libstdc++6_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libsystemd0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.39), libcap2 (>= 1:2.10)",
+    "license": "/usr/share/doc/libsystemd0/copyright",
+    "sha256": "ab0d4127b5e46e6f8c015a1db15a62ba9ae274cdefa150083adf90ada0600ea1",
+    "url": "https://deb.debian.org/debian/pool/main/s/systemd/libsystemd0_257.13-1~deb13u1_amd64.deb",
+    "version": "257.13-1~deb13u1"
+  },
+  "libtasn1-6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libtasn1-6/copyright",
+    "sha256": "23fec6e06583ce2bad9b2c04c9b485e90440e259b1abf8677cd80d3ce60831ad",
+    "url": "https://deb.debian.org/debian/pool/main/libt/libtasn1-6/libtasn1-6_4.20.0-2+deb13u1_amd64.deb",
+    "version": "4.20.0-2+deb13u1"
+  },
+  "libtiff6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33), libdeflate0 (>= 1.0), libjbig0 (>= 2.0), libjpeg62-turbo (>= 1.3.1), liblerc4 (>= 3.0), liblzma5 (>= 5.1.1alpha+20120614), libwebp7 (>= 1.5.0), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libtiff6/copyright",
+    "sha256": "6bb2038f36817ae1ee6d33df03917b21835dcc2e0f3e3e80a71390e83c171173",
+    "url": "https://deb.debian.org/debian/pool/main/t/tiff/libtiff6_4.7.0-3+deb13u3_amd64.deb",
+    "version": "4.7.0-3+deb13u3"
+  },
+  "libtinfo6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libtinfo6/copyright",
+    "sha256": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10",
+    "url": "https://deb.debian.org/debian/pool/main/n/ncurses/libtinfo6_6.5+20250216-2_amd64.deb",
+    "version": "6.5+20250216-2"
+  },
+  "libts0t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libts0t64/copyright",
+    "sha256": "38660b112e09465a0932df975a414b5b8d6e9401657e433829e8334e7f215d6e",
+    "url": "https://deb.debian.org/debian/pool/main/t/tslib/libts0t64_1.22-1.1+b1_amd64.deb",
+    "version": "1.22-1.1+b1"
+  },
+  "libtsan2": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.34), libgcc-s1 (>= 3.4)",
+    "license": "/usr/share/doc/libtsan2/copyright",
+    "sha256": "529d7f68227d16975076c5f842e8b687faea1b5df8e0dcf62e436d5402844ca5",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libtsan2_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libubsan1": {
+    "arch": "amd64",
+    "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.34), libgcc-s1 (>= 3.3), libstdc++6 (>= 4.1.1)",
+    "license": "/usr/share/doc/libubsan1/copyright",
+    "sha256": "9205a1bef7d6a52ffc06548e0cde169ff303e688c12d9be3a98f734449077e22",
+    "url": "https://deb.debian.org/debian/pool/main/g/gcc-14/libubsan1_14.2.0-19_amd64.deb",
+    "version": "14.2.0-19"
+  },
+  "libuchardet0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libgcc-s1 (>= 3.0), libstdc++6 (>= 4.1.1)",
+    "license": "/usr/share/doc/libuchardet0/copyright",
+    "sha256": "eb772a1649d900ac46ffeab61a8b911e81d571f88ef5dcd0eed9aad5b45b003e",
+    "url": "https://deb.debian.org/debian/pool/main/u/uchardet/libuchardet0_0.0.8-1+b2_amd64.deb",
+    "version": "0.0.8-1+b2"
+  },
+  "libudev1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libcap2 (>= 1:2.10)",
+    "license": "/usr/share/doc/libudev1/copyright",
+    "sha256": "5d41c284f5a93b05bc7d648b61a02dd2bb9ff05b2261ad1a8b7d96044a0cfa88",
+    "url": "https://deb.debian.org/debian/pool/main/s/systemd/libudev1_257.13-1~deb13u1_amd64.deb",
+    "version": "257.13-1~deb13u1"
+  },
+  "libunistring5": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libunistring5/copyright",
+    "sha256": "6dd3490bef06ea1096f32d10766b7e016cf579bfae8451d1b7df15ce05b8aa46",
+    "url": "https://deb.debian.org/debian/pool/main/libu/libunistring/libunistring5_1.3-2_amd64.deb",
+    "version": "1.3-2"
+  },
+  "libunwind8": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), liblzma5 (>= 5.1.1alpha+20110809)",
+    "license": "/usr/share/doc/libunwind8/copyright",
+    "sha256": "db21a86dd05c93413f0ef36282a9c64d32410d240f332273a53be1408bec1f62",
+    "url": "https://deb.debian.org/debian/pool/main/libu/libunwind/libunwind8_1.8.1-0.1_amd64.deb",
+    "version": "1.8.1-0.1"
+  },
+  "libuuid1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libuuid1/copyright",
+    "sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "libvulkan1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libvulkan1/copyright",
+    "sha256": "f47da79cd140264fe21cceb08bc87a71bc7fec05819e4a421f3f518d21101a37",
+    "url": "https://deb.debian.org/debian/pool/main/v/vulkan-loader/libvulkan1_1.4.309.0-1_amd64.deb",
+    "version": "1.4.309.0-1"
+  },
+  "libwacom-common": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libwacom-common/copyright",
+    "sha256": "214956bd9b26600c4d5ac0d60c1685be6ef650644e36b712620c56fccd4d4f58",
+    "url": "https://deb.debian.org/debian/pool/main/libw/libwacom/libwacom-common_2.14.0-1_all.deb",
+    "version": "2.14.0-1"
+  },
+  "libwacom9": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libevdev2 (>= 1.6.901), libglib2.0-0t64 (>= 2.68.0), libgudev-1.0-0 (>= 146), libwacom-common",
+    "license": "/usr/share/doc/libwacom9/copyright",
+    "sha256": "884cb03fe12ffb871f9a199c13d1a455c5abb30b4619c58babb3940755b7b3c8",
+    "url": "https://deb.debian.org/debian/pool/main/libw/libwacom/libwacom9_2.14.0-1_amd64.deb",
+    "version": "2.14.0-1"
+  },
+  "libwayland-client0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libffi8 (>= 3.4)",
+    "license": "/usr/share/doc/libwayland-client0/copyright",
+    "sha256": "d1607e1db1a7c5378a2e5c6ae7b20f64dc6acf134f953d84a7f5204b74339f33",
+    "url": "https://deb.debian.org/debian/pool/main/w/wayland/libwayland-client0_1.23.1-3_amd64.deb",
+    "version": "1.23.1-3"
+  },
+  "libwayland-egl1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.2.5)",
+    "license": "/usr/share/doc/libwayland-egl1/copyright",
+    "sha256": "7c5c3429028b39b9432792db08cb218c43891df439ebc648b83ebee676a80ec5",
+    "url": "https://deb.debian.org/debian/pool/main/w/wayland/libwayland-egl1_1.23.1-3_amd64.deb",
+    "version": "1.23.1-3"
+  },
+  "libwayland-server0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libffi8 (>= 3.4)",
+    "license": "/usr/share/doc/libwayland-server0/copyright",
+    "sha256": "2967212bd582e0dffca443fdc44f4c660e7368d41f7ee3a7f6314e0c3abfe9ea",
+    "url": "https://deb.debian.org/debian/pool/main/w/wayland/libwayland-server0_1.23.1-3_amd64.deb",
+    "version": "1.23.1-3"
+  },
+  "libwebp7": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libsharpyuv0 (>= 1.5.0)",
+    "license": "/usr/share/doc/libwebp7/copyright",
+    "sha256": "c749744b04abdd1426b0c7718e516362c03a557c5151662092d6d4f2cef6e7c1",
+    "url": "https://deb.debian.org/debian/pool/main/libw/libwebp/libwebp7_1.5.0-0.1_amd64.deb",
+    "version": "1.5.0-0.1"
+  },
+  "libwebpdemux2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libwebp7 (>= 1.5.0)",
+    "license": "/usr/share/doc/libwebpdemux2/copyright",
+    "sha256": "b6e4aba184b2c3f7ce88b3e49557fe0c38c909df54528ebe5e167ad651f0f593",
+    "url": "https://deb.debian.org/debian/pool/main/libw/libwebp/libwebpdemux2_1.5.0-0.1_amd64.deb",
+    "version": "1.5.0-0.1"
+  },
+  "libwebpmux3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29), libwebp7 (>= 1.5.0)",
+    "license": "/usr/share/doc/libwebpmux3/copyright",
+    "sha256": "8bc86d509406ad496b6414c7068b3dadc0f8c502027973cbf1765c7bb54fabdf",
+    "url": "https://deb.debian.org/debian/pool/main/libw/libwebp/libwebpmux3_1.5.0-0.1_amd64.deb",
+    "version": "1.5.0-0.1"
+  },
+  "libx11-6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libxcb1 (>= 1.11.1), libx11-data",
+    "license": "/usr/share/doc/libx11-6/copyright",
+    "sha256": "b5a3fd3bf8c8fd0364bfb9bea00dcba7fc301229bd02dded084632d31f5b0fb3",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libx11/libx11-6_1.8.12-1_amd64.deb",
+    "version": "2:1.8.12-1"
+  },
+  "libx11-data": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libx11-data/copyright",
+    "sha256": "c54f87069888f80ba4da586da6147d74c7598ccdd8b90906dbc4271fa414c738",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libx11/libx11-data_1.8.12-1_all.deb",
+    "version": "2:1.8.12-1"
+  },
+  "libx11-dev": {
+    "arch": "amd64",
+    "depends": "libx11-6 (= 2:1.8.12-1), libxau-dev, libxdmcp-dev, x11proto-dev (>= 2019.2-1), xtrans-dev, libxcb1-dev",
+    "license": "/usr/share/doc/libx11-dev/copyright",
+    "sha256": "530de60c9c6dadd997ae7d74eca2a41b25e849373a5ad5dcdb619aa05713d6e0",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libx11/libx11-dev_1.8.12-1_amd64.deb",
+    "version": "2:1.8.12-1"
+  },
+  "libx11-xcb1": {
+    "arch": "amd64",
+    "depends": "libx11-6 (= 2:1.8.12-1)",
+    "license": "/usr/share/doc/libx11-xcb1/copyright",
+    "sha256": "e05f94d21a932fba5b09b9b13d99df776b155d3bc792c0e294451df9ffe1ba25",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libx11/libx11-xcb1_1.8.12-1_amd64.deb",
+    "version": "2:1.8.12-1"
+  },
+  "libxau-dev": {
+    "arch": "amd64",
+    "depends": "libxau6 (= 1:1.0.11-1), x11proto-dev",
+    "license": "/usr/share/doc/libxau-dev/copyright",
+    "sha256": "1e29410af794a3d3790aab9fa0c1b0ec9324697502e982fce4dcdd4610ce3e8a",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxau/libxau-dev_1.0.11-1_amd64.deb",
+    "version": "1:1.0.11-1"
+  },
+  "libxau6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33)",
+    "license": "/usr/share/doc/libxau6/copyright",
+    "sha256": "689a9f0e0ba3e2c65431f864871e303ee904de69dd28abfc462663fae030227f",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxau/libxau6_1.0.11-1_amd64.deb",
+    "version": "1:1.0.11-1"
+  },
+  "libxaw7": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libx11-6, libxext6, libxmu6 (>= 2:1.1.3), libxpm4, libxt6t64",
+    "license": "/usr/share/doc/libxaw7/copyright",
+    "sha256": "e79f3ab51ecbbfd3414a0568a8947ac59a29c30d631e6c7b6e07ea46e688c047",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxaw/libxaw7_1.0.16-1_amd64.deb",
+    "version": "2:1.0.16-1"
+  },
+  "libxcb-cursor0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libxcb-image0 (>= 0.2.1), libxcb-render-util0, libxcb-render0, libxcb1",
+    "license": "/usr/share/doc/libxcb-cursor0/copyright",
+    "sha256": "e0c77e6e96843581ff2668dc9a10f676be0e78209ef198e98646184858efe164",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-cursor/libxcb-cursor0_0.1.5-1_amd64.deb",
+    "version": "0.1.5-1"
+  },
+  "libxcb-damage0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1",
+    "license": "/usr/share/doc/libxcb-damage0/copyright",
+    "sha256": "24ca1425c163bc8e5314304b62296a669a2f66ebf7e4a68c2d6671d0d9146e4e",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-damage0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-dri3-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1 (>= 1.12)",
+    "license": "/usr/share/doc/libxcb-dri3-0/copyright",
+    "sha256": "f446d42fb5fcebbb3e347368ba83616769fdb271d85b2f49048e337f3163d267",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-dri3-0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-glx0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1",
+    "license": "/usr/share/doc/libxcb-glx0/copyright",
+    "sha256": "cc59a3fa1c4ce376c3a32798179950810bd7b9be9a35bc76de1f5b5e7cc3925e",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-glx0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-icccm4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.2.5), libxcb1",
+    "license": "/usr/share/doc/libxcb-icccm4/copyright",
+    "sha256": "28f04c7fa76939bbc03fbaa1191dc58200c0c894d48ac6105a7039ba4d223b4a",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-wm/libxcb-icccm4_0.4.2-1_amd64.deb",
+    "version": "0.4.2-1"
+  },
+  "libxcb-image0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb-shm0, libxcb-util1 (>= 0.4.0), libxcb1",
+    "license": "/usr/share/doc/libxcb-image0/copyright",
+    "sha256": "81e2654e1b1da5cff9ea2bf46970a46eb5c81f1e35b1356691705e8cd6ab3ed6",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-image/libxcb-image0_0.4.0-2+b2_amd64.deb",
+    "version": "0.4.0-2+b2"
+  },
+  "libxcb-keysyms1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.2.5), libxcb1",
+    "license": "/usr/share/doc/libxcb-keysyms1/copyright",
+    "sha256": "6989138382e5b9966aa731db68f851858c1d40cf8c98d7e5d7952c9e5a09d710",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-keysyms/libxcb-keysyms1_0.4.1-1_amd64.deb",
+    "version": "0.4.1-1"
+  },
+  "libxcb-present0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1",
+    "license": "/usr/share/doc/libxcb-present0/copyright",
+    "sha256": "db95ea4630c55bd7f3281cb60ccf75b1627ef2f4399e1939f8f6161e584a92fb",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-present0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-randr0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1 (>= 1.9.2)",
+    "license": "/usr/share/doc/libxcb-randr0/copyright",
+    "sha256": "f5d9fe5fdf797918f81f0abf6cfd4270bd54659540cddb4da709ab7154523214",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-randr0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-render-util0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb-render0, libxcb1",
+    "license": "/usr/share/doc/libxcb-render-util0/copyright",
+    "sha256": "9bdd6247e45cea5047e4da883dabf168366474fb1b00a37bb194359ca1f975ab",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-renderutil/libxcb-render-util0_0.3.10-1_amd64.deb",
+    "version": "0.3.10-1"
+  },
+  "libxcb-render0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb1 (>= 1.8)",
+    "license": "/usr/share/doc/libxcb-render0/copyright",
+    "sha256": "7f6e36978e0f70a590fbad4042a692c70b50ca7cbcdc53fa7e9d9ab87933acc6",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-render0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-shape0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1",
+    "license": "/usr/share/doc/libxcb-shape0/copyright",
+    "sha256": "eb94a643d66714929053e78ff8f38a90ce8af4ed854e3cbca0b14f8bbccc7bfc",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-shape0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-shm0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1 (>= 1.12)",
+    "license": "/usr/share/doc/libxcb-shm0/copyright",
+    "sha256": "d1777a813f484e89f3dcaadd1d5f2b1a13e9313b6bf70eded16d8ce743208fef",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-shm0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-sync1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb1",
+    "license": "/usr/share/doc/libxcb-sync1/copyright",
+    "sha256": "0ce4770ed1505be9ddc6473045e4662d062aff2f3077ee684265f01cfb543559",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-sync1_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-util1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.8), libxcb1",
+    "license": "/usr/share/doc/libxcb-util1/copyright",
+    "sha256": "c242371fdfc806aa5599290150c6008a723c9b0fdb34ac6688f1a4083682172a",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util/libxcb-util1_0.4.1-1_amd64.deb",
+    "version": "0.4.1-1"
+  },
+  "libxcb-xfixes0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb1",
+    "license": "/usr/share/doc/libxcb-xfixes0/copyright",
+    "sha256": "f9c1aafc18bf9e4662e34bbaf3bb00f1f4e8c2fc1dd786fdfb6cb9cb6c64fae7",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-xfixes0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-xinput0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb1 (>= 1.8)",
+    "license": "/usr/share/doc/libxcb-xinput0/copyright",
+    "sha256": "10f588b006a5a1a527c9971f4e9712d9aac12b98acd5d65c3f7b53a10ac36198",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-xinput0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb-xkb1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb1",
+    "license": "/usr/share/doc/libxcb-xkb1/copyright",
+    "sha256": "a46b8d860fbff32c8021dac6036d83859c24ad8700cd1b977cda116d37a2dd35",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-xkb1_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libxau6 (>= 1:1.0.9), libxdmcp6",
+    "license": "/usr/share/doc/libxcb1/copyright",
+    "sha256": "5c222a72d11b866447da31693254f738430726e3e065a384e82687b2fd2f978b",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb1_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcb1-dev": {
+    "arch": "amd64",
+    "depends": "libxcb1 (= 1.17.0-2+b1), libxau-dev, libxdmcp-dev",
+    "license": "/usr/share/doc/libxcb1-dev/copyright",
+    "sha256": "669949f8d5dff76616630d839b9047b76af553c62c376458094bd759f8fdb903",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb1-dev_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "libxcomposite1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libx11-6 (>= 2:1.4.99.1)",
+    "license": "/usr/share/doc/libxcomposite1/copyright",
+    "sha256": "20e3c1d9b2135f0c8c4246a9fd26a51a57d5850c3b36ecc173c45d6be7328af3",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcomposite/libxcomposite1_0.4.6-1_amd64.deb",
+    "version": "1:0.4.6-1"
+  },
+  "libxcursor1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libx11-6 (>= 2:1.4.99.1), libxfixes3, libxrender1",
+    "license": "/usr/share/doc/libxcursor1/copyright",
+    "sha256": "bb0dbf58b804faaa74ed9efdae61c4b14bb0b4855680798f63e5ca6a4954976b",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcursor/libxcursor1_1.2.3-1_amd64.deb",
+    "version": "1:1.2.3-1"
+  },
+  "libxdamage1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libx11-6 (>= 2:1.4.99.1)",
+    "license": "/usr/share/doc/libxdamage1/copyright",
+    "sha256": "e51e43f23f3befbc1f9408271f4df6773d37caece9ce7e1f38abade382f7fbf7",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxdamage/libxdamage1_1.1.6-1+b2_amd64.deb",
+    "version": "1:1.1.6-1+b2"
+  },
+  "libxdmcp-dev": {
+    "arch": "amd64",
+    "depends": "libxdmcp6 (= 1:1.1.5-1), x11proto-dev",
+    "license": "/usr/share/doc/libxdmcp-dev/copyright",
+    "sha256": "bc845297d20cf63388c6b248d9ee169a3890347cb1c29bcd9f771684bf17b528",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxdmcp/libxdmcp-dev_1.1.5-1_amd64.deb",
+    "version": "1:1.1.5-1"
+  },
+  "libxdmcp6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.36)",
+    "license": "/usr/share/doc/libxdmcp6/copyright",
+    "sha256": "0740dc760916b2008b45417a42a8fd7dd5de370fb57d31373f15034cda8acf0b",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxdmcp/libxdmcp6_1.1.5-1_amd64.deb",
+    "version": "1:1.1.5-1"
+  },
+  "libxext-dev": {
+    "arch": "amd64",
+    "depends": "libxext6 (= 2:1.3.4-1+b3), x11proto-dev, libx11-dev",
+    "license": "/usr/share/doc/libxext-dev/copyright",
+    "sha256": "e6bd898976d762a6955ec465870e7f12a3b149f4c5b231b0687e293ed5726532",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxext/libxext-dev_1.3.4-1+b3_amd64.deb",
+    "version": "2:1.3.4-1+b3"
+  },
+  "libxext6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6 (>= 2:1.6.0)",
+    "license": "/usr/share/doc/libxext6/copyright",
+    "sha256": "fc618ec40465e5ce48622606299cb47833efc3fb235ba15543b81f850722f443",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxext/libxext6_1.3.4-1+b3_amd64.deb",
+    "version": "2:1.3.4-1+b3"
+  },
+  "libxfixes-dev": {
+    "arch": "amd64",
+    "depends": "libxfixes3 (= 1:6.0.0-2+b4), libx11-dev, x11proto-dev",
+    "license": "/usr/share/doc/libxfixes-dev/copyright",
+    "sha256": "1070e0721765992c5355a9585f6eae9e0d11437a7d2b4a2c28123e6e5b0c0b2f",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxfixes/libxfixes-dev_6.0.0-2+b4_amd64.deb",
+    "version": "1:6.0.0-2+b4"
+  },
+  "libxfixes3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6 (>= 2:1.6.0)",
+    "license": "/usr/share/doc/libxfixes3/copyright",
+    "sha256": "3fdd95d86d8e9d63e11f52070935c8f9f912c36aa3b17338d969f7685f3ed4fb",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxfixes/libxfixes3_6.0.0-2+b4_amd64.deb",
+    "version": "1:6.0.0-2+b4"
+  },
+  "libxfont2": {
+    "arch": "amd64",
+    "depends": "libbz2-1.0, libc6 (>= 2.38), libfontenc1 (>= 1:1.1.8), libfreetype6 (>= 2.2.1), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libxfont2/copyright",
+    "sha256": "79a7f56e4a0c7b1defa706c7b1f3076f7d80aaeea9de253b2a87406253319681",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxfont/libxfont2_2.0.6-1+deb13u1_amd64.deb",
+    "version": "1:2.0.6-1+deb13u1"
+  },
+  "libxft2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.3.5), libx11-6, libxrender1",
+    "license": "/usr/share/doc/libxft2/copyright",
+    "sha256": "0226da7b9186ab7a9f78efcbbefa7ce3b3b398745e1909e124a3d58471fa0edc",
+    "url": "https://deb.debian.org/debian/pool/main/x/xft/libxft2_2.3.6-1+b4_amd64.deb",
+    "version": "2.3.6-1+b4"
+  },
+  "libxi6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6 (>= 2:1.6.0), libxext6",
+    "license": "/usr/share/doc/libxi6/copyright",
+    "sha256": "093d0903f35bb7a9f6815180ee040e6951fecf9b66c128cd72f064710210606e",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxi/libxi6_1.8.2-1_amd64.deb",
+    "version": "2:1.8.2-1"
+  },
+  "libxinerama1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libx11-6 (>= 2:1.6.0), libxext6",
+    "license": "/usr/share/doc/libxinerama1/copyright",
+    "sha256": "49d4e1628960407b8be2880a42428e7629801715a8a5697d42c0b0ca0a479911",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxinerama/libxinerama1_1.1.4-3+b4_amd64.deb",
+    "version": "2:1.1.4-3+b4"
+  },
+  "libxkbcommon-x11-0": {
+    "arch": "amd64",
+    "depends": "libxkbcommon0 (= 1.7.0-2), libc6 (>= 2.17), libxcb-xkb1, libxcb1 (>= 1.6)",
+    "license": "/usr/share/doc/libxkbcommon-x11-0/copyright",
+    "sha256": "b5cff6287d0d90b66224edfb7208709c5d35511215d87d2836919e4f7d367653",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxkbcommon/libxkbcommon-x11-0_1.7.0-2_amd64.deb",
+    "version": "1.7.0-2"
+  },
+  "libxkbcommon0": {
+    "arch": "amd64",
+    "depends": "xkb-data, libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libxkbcommon0/copyright",
+    "sha256": "f75ee544f55acc6a271debfab3ea4ae0458afc89d81cfe1a71137e07d4895b86",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxkbcommon/libxkbcommon0_1.7.0-2_amd64.deb",
+    "version": "1.7.0-2"
+  },
+  "libxkbfile1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6",
+    "license": "/usr/share/doc/libxkbfile1/copyright",
+    "sha256": "989b61e0eb7f1f99d0e969a5957e9a857a95941d5c0e86d5e2b502008b4ac28e",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxkbfile/libxkbfile1_1.1.0-1+b4_amd64.deb",
+    "version": "1:1.1.0-1+b4"
+  },
+  "libxml2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), liblzma5 (>= 5.1.1alpha+20120614), zlib1g (>= 1:1.2.3.4)",
+    "license": "/usr/share/doc/libxml2/copyright",
+    "sha256": "e0c6b63ce4602a036a526f60fe5e6c1586710688058d98fc1001b9b3147b7efd",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxml2/libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_amd64.deb",
+    "version": "2.12.7+dfsg+really2.9.14-2.1+deb13u3"
+  },
+  "libxmu6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6, libxext6, libxt6t64",
+    "license": "/usr/share/doc/libxmu6/copyright",
+    "sha256": "cfdf1dee8f9abd87f503222fc8b04a30ce820fb1255247b7c3a28ff9c244431a",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxmu/libxmu6_1.1.3-3+b4_amd64.deb",
+    "version": "2:1.1.3-3+b4"
+  },
+  "libxmuu1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libx11-6",
+    "license": "/usr/share/doc/libxmuu1/copyright",
+    "sha256": "6b5f537905421599e962a8cec68c84f06d506e143fc70b0b570380b3c4901678",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxmu/libxmuu1_1.1.3-3+b4_amd64.deb",
+    "version": "2:1.1.3-3+b4"
+  },
+  "libxpm4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libx11-6",
+    "license": "/usr/share/doc/libxpm4/copyright",
+    "sha256": "d2f8933b552e7a282bbc32bc7545628195c4a3692a20ad0e232cc5fee9130790",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxpm/libxpm4_3.5.17-1+deb13u1_amd64.deb",
+    "version": "1:3.5.17-1+deb13u1"
+  },
+  "libxrandr-dev": {
+    "arch": "amd64",
+    "depends": "libxrandr2 (= 2:1.5.4-1+b3), libx11-dev, libxext-dev, x11proto-dev, libxrender-dev",
+    "license": "/usr/share/doc/libxrandr-dev/copyright",
+    "sha256": "e408e4f8c77135725e9055d445635587225839a929d348c04b85adfa84bdefb1",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxrandr/libxrandr-dev_1.5.4-1+b3_amd64.deb",
+    "version": "2:1.5.4-1+b3"
+  },
+  "libxrandr2": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6 (>= 2:1.6.0), libxext6, libxrender1",
+    "license": "/usr/share/doc/libxrandr2/copyright",
+    "sha256": "11e3490de93a8bbee3daba719cb8e1325a26fb3c125525c34bdcb7deb05eb9b2",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxrandr/libxrandr2_1.5.4-1+b3_amd64.deb",
+    "version": "2:1.5.4-1+b3"
+  },
+  "libxrender-dev": {
+    "arch": "amd64",
+    "depends": "libxrender1 (= 1:0.9.12-1), libx11-dev, x11proto-dev",
+    "license": "/usr/share/doc/libxrender-dev/copyright",
+    "sha256": "55121741c44e03cbeb03dabb5721ded1341c987f055d7cae991de7431c9edfa6",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxrender/libxrender-dev_0.9.12-1_amd64.deb",
+    "version": "1:0.9.12-1"
+  },
+  "libxrender1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6 (>= 2:1.6.0)",
+    "license": "/usr/share/doc/libxrender1/copyright",
+    "sha256": "9d042dfd5e613be1e02e6ddd0c5c4adef19c5eb08f6db838c2eba672c496dca4",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxrender/libxrender1_0.9.12-1_amd64.deb",
+    "version": "1:0.9.12-1"
+  },
+  "libxshmfence1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/libxshmfence1/copyright",
+    "sha256": "7b339e9e5b2349723d35af4df89bcc7aa456bbdf8ba1754358f9b44c3fe1f964",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxshmfence/libxshmfence1_1.3.3-1_amd64.deb",
+    "version": "1.3.3-1"
+  },
+  "libxt6t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.33), libice6 (>= 1:1.0.0), libsm6, libx11-6",
+    "license": "/usr/share/doc/libxt6t64/copyright",
+    "sha256": "a1f4557c03113681ee24863495adc244cecec95fe3ab7256ce76e87320157300",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxt/libxt6t64_1.2.1-1.2+b2_amd64.deb",
+    "version": "1:1.2.1-1.2+b2"
+  },
+  "libxtst6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libx11-6 (>= 2:1.6.0), libxext6, x11-common",
+    "license": "/usr/share/doc/libxtst6/copyright",
+    "sha256": "4f254f80b8984203474745d6428e8c2de2148f19b37aa01a601dbe9ac03196eb",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxtst/libxtst6_1.2.5-1_amd64.deb",
+    "version": "2:1.2.5-1"
+  },
+  "libxv1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libx11-6 (>= 2:1.6.0), libxext6",
+    "license": "/usr/share/doc/libxv1/copyright",
+    "sha256": "e19f6bdcd20c1c28fefea29f0a95c33232dd5f0d26e0079675ac8ba4af4eda07",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxv/libxv1_1.0.11-1.1+b3_amd64.deb",
+    "version": "2:1.0.11-1.1+b3"
+  },
+  "libxxf86dga1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libx11-6 (>= 2:1.6.0), libxext6",
+    "license": "/usr/share/doc/libxxf86dga1/copyright",
+    "sha256": "5585791fed815875b6d9cfbcd48a4df454472696c5b1b6d4240b6c53d80d75b2",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxxf86dga/libxxf86dga1_1.1.5-1+b3_amd64.deb",
+    "version": "2:1.1.5-1+b3"
+  },
+  "libxxf86vm1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libx11-6 (>= 2:1.6.0), libxext6",
+    "license": "/usr/share/doc/libxxf86vm1/copyright",
+    "sha256": "f9f8487e536293e7ecf91fe7feb14e97e02a3aa652e207c661442dce775d3b14",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxxf86vm/libxxf86vm1_1.1.4-1+b4_amd64.deb",
+    "version": "1:1.1.4-1+b4"
+  },
+  "libxxhash0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libxxhash0/copyright",
+    "sha256": "81da7064d56fc044f5db4bb3c1e80ff50a4986dcbbf80d958eeca565b44c157f",
+    "url": "https://deb.debian.org/debian/pool/main/x/xxhash/libxxhash0_0.8.3-2_amd64.deb",
+    "version": "0.8.3-2"
+  },
+  "libz3-4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.4), libstdc++6 (>= 14)",
+    "license": "/usr/share/doc/libz3-4/copyright",
+    "sha256": "71383373523ef62d47eccf660cf6535c3febcbb3f88e54cb7a43124014b57359",
+    "url": "https://deb.debian.org/debian/pool/main/z/z3/libz3-4_4.13.3-1_amd64.deb",
+    "version": "4.13.3-1"
+  },
+  "libzstd1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libzstd1/copyright",
+    "sha256": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+    "url": "https://deb.debian.org/debian/pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+    "version": "1.5.7+dfsg-1+deb13u1"
+  },
+  "linux-libc-dev": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/linux-libc-dev/copyright",
+    "sha256": "28d7001731d5b2401fa88ec2010691db8a86b3194f13e6905e7b7afd82bf19b3",
+    "url": "https://deb.debian.org/debian/pool/updates/main/l/linux/linux-libc-dev_6.12.122-1_all.deb",
+    "version": "6.12.122-1"
+  },
+  "login": {
+    "arch": "amd64",
+    "depends": "libpam-modules, libpam-runtime, libaudit1 (>= 1:2.2.1), libc6 (>= 2.38), libcrypt1 (>= 1:4.1.0), libpam0g (>= 0.99.7.1)",
+    "license": "/usr/share/doc/login/copyright",
+    "sha256": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2+really2.41.5-0+deb13u1_amd64.deb",
+    "version": "1:4.16.0-2+really2.41.5-0+deb13u1"
+  },
+  "login.defs": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/login.defs/copyright",
+    "sha256": "3fb067d6e9491eb88024ed12f2356394c1ae60e6da50291830ec9bccb28bd798",
+    "url": "https://deb.debian.org/debian/pool/updates/main/s/shadow/login.defs_4.17.5-0+deb13u1_all.deb",
+    "version": "1:4.17.5-0+deb13u1"
+  },
+  "make": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/make/copyright",
+    "sha256": "70a9709e665383b06068ccd423d62ea191b65355f318a25565dbf324b254cec6",
+    "url": "https://deb.debian.org/debian/pool/main/m/make-dfsg/make_4.4.1-2_amd64.deb",
+    "version": "4.4.1-2"
+  },
+  "man-db": {
+    "arch": "amd64",
+    "depends": "bsdextrautils | bsdmainutils (<< 12.1.1~), groff-base, debconf (>= 0.5) | debconf-2.0, libc6 (>= 2.38), libgdbm6t64 (>= 1.16), libpipeline1 (>= 1.5.0), libseccomp2 (>= 2.1.0), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/man-db/copyright",
+    "sha256": "d5a407221a0d59845484b5343a37ec6374102e949353e4b158eaa2cbaf27aa5a",
+    "url": "https://deb.debian.org/debian/pool/main/m/man-db/man-db_2.13.1-1_amd64.deb",
+    "version": "2.13.1-1"
+  },
+  "mawk": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/mawk/copyright",
+    "sha256": "ade14470c4dff8921bca6ca8b1ea20eadc0f2178b48caff3c74534b17a633292",
+    "url": "https://deb.debian.org/debian/pool/main/m/mawk/mawk_1.3.4.20250131-1_amd64.deb",
+    "version": "1.3.4.20250131-1"
+  },
+  "media-types": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/media-types/copyright",
+    "sha256": "0788e4b0b72db1bcf74a19cb24c3511e7770ad0b341f0f30e361701c3072f53e",
+    "url": "https://deb.debian.org/debian/pool/main/m/media-types/media-types_13.0.0_all.deb",
+    "version": "13.0.0"
+  },
+  "mesa-libgallium": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm-amdgpu1 (>= 2.4.121), libdrm-intel1 (>= 2.4.121), libdrm2 (>= 2.4.121), libelf1t64 (>= 0.142), libexpat1 (>= 2.0.1), libgcc-s1 (>= 3.4), libllvm19 (>= 1:19.1.0), libsensors5 (>= 1:3.5.0), libstdc++6 (>= 11), libx11-xcb1, libxcb-dri3-0 (>= 1.13), libxcb-present0, libxcb-randr0, libxcb-sync1, libxcb-xfixes0, libxcb1 (>= 1.9.2), libxshmfence1, libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/mesa-libgallium/copyright",
+    "sha256": "3e610f29321cdcc61337c86e6b4031ff60f0c9915fe19e6a862ac06480620ff4",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa/mesa-libgallium_25.0.7-2+deb13u1_amd64.deb",
+    "version": "25.0.7-2+deb13u1"
+  },
+  "mesa-utils": {
+    "arch": "amd64",
+    "depends": "mesa-utils-bin",
+    "license": "/usr/share/doc/mesa-utils/copyright",
+    "sha256": "c2566e84a65e630745a4341518ba40e03d903157a0a54bfcaf563954df1c125d",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa-demos/mesa-utils_9.0.0-2+b2_amd64.deb",
+    "version": "9.0.0-2+b2"
+  },
+  "mesa-utils-bin": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdecor-0-0 (>= 0.1.0), libegl1, libgl1, libgles2, libvulkan1 (>= 1.2.131.2), libwayland-client0 (>= 1.20.0), libwayland-egl1 (>= 1.15.0), libx11-6, libxcb1, libxkbcommon-x11-0 (>= 0.5.0), libxkbcommon0 (>= 0.5.0)",
+    "license": "/usr/share/doc/mesa-utils-bin/copyright",
+    "sha256": "26ab6bf7ff781cb903a6b1b3518a1926a799024289853cc3693ee0dd922e1e13",
+    "url": "https://deb.debian.org/debian/pool/main/m/mesa-demos/mesa-utils-bin_9.0.0-2+b2_amd64.deb",
+    "version": "9.0.0-2+b2"
+  },
+  "mount": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/mount/copyright",
+    "sha256": "eb70a615114ac40123768beb20e302554d5cb7edb33290be7e418ebe1075c878",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/mount_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "mtools": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/mtools/copyright",
+    "sha256": "e7069109ce49f5a450caeca681e454f24dc412f9fdb289cde54e115162203760",
+    "url": "https://deb.debian.org/debian/pool/main/m/mtools/mtools_4.0.48-1_amd64.deb",
+    "version": "4.0.48-1"
+  },
+  "ncurses-base": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/ncurses-base/copyright",
+    "sha256": "190e775260a38973c415a36ae99f33ad1b37ea6ca99929d7c5d53843fc23e914",
+    "url": "https://deb.debian.org/debian/pool/main/n/ncurses/ncurses-base_6.5+20250216-2_all.deb",
+    "version": "6.5+20250216-2"
+  },
+  "ncurses-bin": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/ncurses-bin/copyright",
+    "sha256": "40a525f4761e9ed4b8adcd1783cb9a6467ff8008215ae99b3597825bdefc61e4",
+    "url": "https://deb.debian.org/debian/pool/main/n/ncurses/ncurses-bin_6.5+20250216-2_amd64.deb",
+    "version": "6.5+20250216-2"
+  },
+  "netbase": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/netbase/copyright",
+    "sha256": "76bafa92947ebd37b0a6f9ec6570412041f56edebc1c66d323731216d318471e",
+    "url": "https://deb.debian.org/debian/pool/main/n/netbase/netbase_6.5_all.deb",
+    "version": "6.5"
+  },
+  "openssl": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libssl3t64 (>= 3.5.0)",
+    "license": "/usr/share/doc/openssl/copyright",
+    "sha256": "e525d011b6f9911b831260b9204e421c0fc1c3bf007b0070d4928ee7f7f4b890",
+    "url": "https://deb.debian.org/debian/pool/updates/main/o/openssl/openssl_3.5.10-1~deb13u1_amd64.deb",
+    "version": "3.5.10-1~deb13u1"
+  },
+  "openssl-provider-legacy": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libssl3t64 (>= 3.0.3)",
+    "license": "/usr/share/doc/openssl-provider-legacy/copyright",
+    "sha256": "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda",
+    "url": "https://deb.debian.org/debian/pool/updates/main/o/openssl/openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb",
+    "version": "3.5.10-1~deb13u1"
+  },
+  "passwd": {
+    "arch": "amd64",
+    "depends": "base-passwd (>= 3.6.4), libpam-modules, login.defs, libacl1 (>= 2.2.23), libattr1 (>= 1:2.4.44), libaudit1 (>= 1:2.2.1), libbsd0 (>= 0.11.0), libc6 (>= 2.38), libcrypt1 (>= 1:4.1.0), libpam0g (>= 0.99.7.1), libselinux1 (>= 3.1~), libsemanage2 (>= 2.0.32)",
+    "license": "/usr/share/doc/passwd/copyright",
+    "sha256": "35deae8ce611c865bc9fc88120d9e4eaa93e001324a1db8403adfec280ce693b",
+    "url": "https://deb.debian.org/debian/pool/updates/main/s/shadow/passwd_4.17.5-0+deb13u1_amd64.deb",
+    "version": "1:4.17.5-0+deb13u1"
+  },
+  "patch": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/patch/copyright",
+    "sha256": "1161166bbb69f0a95ceae88bd98dac4844091aef3b0b59ba33a956c526c460c5",
+    "url": "https://deb.debian.org/debian/pool/main/p/patch/patch_2.8-2+deb13u1_amd64.deb",
+    "version": "2.8-2+deb13u1"
+  },
+  "perl": {
+    "arch": "amd64",
+    "depends": "perl-base (= 5.40.1-6+deb13u1), perl-modules-5.40 (>= 5.40.1-6+deb13u1), libperl5.40 (= 5.40.1-6+deb13u1)",
+    "license": "/usr/share/doc/perl/copyright",
+    "sha256": "ef145c247787d6f40dcdefd5b417502484827cde0d555998c17fd5b27ec1e1dd",
+    "url": "https://deb.debian.org/debian/pool/main/p/perl/perl_5.40.1-6+deb13u1_amd64.deb",
+    "version": "5.40.1-6+deb13u1"
+  },
+  "perl-base": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/perl-base/copyright",
+    "sha256": "b795464137a0f4d443fc9284f4b93e883fb83883cb533adf300ac660807a352a",
+    "url": "https://deb.debian.org/debian/pool/main/p/perl/perl-base_5.40.1-6+deb13u1_amd64.deb",
+    "version": "5.40.1-6+deb13u1"
+  },
+  "perl-modules-5.40": {
+    "arch": "all",
+    "depends": "perl-base (>= 5.40.1-1)",
+    "license": "/usr/share/doc/perl-modules-5.40/copyright",
+    "sha256": "4c46cdd8f3135aa1c95f07e817f8e5d9be590687441ac1c27e3a8c49400f35ce",
+    "url": "https://deb.debian.org/debian/pool/main/p/perl/perl-modules-5.40_5.40.1-6+deb13u1_all.deb",
+    "version": "5.40.1-6+deb13u1"
+  },
+  "pkg-config": {
+    "arch": "amd64",
+    "depends": "pkgconf (>= 1.8.1-4)",
+    "license": "/usr/share/doc/pkg-config/copyright",
+    "sha256": "385209ba52e5c97808bbdc2fc4da22aea9020f96fbab6fbfb144921c4a31d400",
+    "url": "https://deb.debian.org/debian/pool/main/p/pkgconf/pkg-config_1.8.1-4_amd64.deb",
+    "version": "1.8.1-4"
+  },
+  "pkgconf": {
+    "arch": "amd64",
+    "depends": "pkgconf-bin (>= 1.8.1-4)",
+    "license": "/usr/share/doc/pkgconf/copyright",
+    "sha256": "f1fcad470ca3ac80b4a0f4af6f03cd215089473996b07e508b3ee342bbb11af7",
+    "url": "https://deb.debian.org/debian/pool/main/p/pkgconf/pkgconf_1.8.1-4_amd64.deb",
+    "version": "1.8.1-4"
+  },
+  "pkgconf-bin": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libpkgconf3 (>= 1.8.0)",
+    "license": "/usr/share/doc/pkgconf-bin/copyright",
+    "sha256": "54efef2aef4db5fcb5e0f5b7746465000c6a779b06f3686d0ec3d2a901b20aeb",
+    "url": "https://deb.debian.org/debian/pool/main/p/pkgconf/pkgconf-bin_1.8.1-4_amd64.deb",
+    "version": "1.8.1-4"
+  },
+  "procps": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libncursesw6 (>= 6), libproc2-0 (>= 2:4.0.4), libsystemd0 (>= 254), libtinfo6 (>= 6), init-system-helpers (>= 1.29~)",
+    "license": "/usr/share/doc/procps/copyright",
+    "sha256": "4db90bb6776772fc52585d6b1fbfc52ec2a85480e1b4363b743fbb2ffa2a5375",
+    "url": "https://deb.debian.org/debian/pool/main/p/procps/procps_4.0.4-9_amd64.deb",
+    "version": "2:4.0.4-9"
+  },
+  "python3": {
+    "arch": "amd64",
+    "depends": "python3.13 (>= 3.13.5-1~), libpython3-stdlib (= 3.13.5-1)",
+    "license": "/usr/share/doc/python3/copyright",
+    "sha256": "c1388174dc7140e6c19a6dd39f8a0dcb38a835cd66c65644e0dded43d5223cb0",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3-defaults/python3_3.13.5-1_amd64.deb",
+    "version": "3.13.5-1"
+  },
+  "python3-minimal": {
+    "arch": "amd64",
+    "depends": "dpkg (>= 1.13.20)",
+    "license": "/usr/share/doc/python3-minimal/copyright",
+    "sha256": "a5d2371bebf3689f676e3f3bae800371bcc4392a8a51269e23d528249b399615",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3-defaults/python3-minimal_3.13.5-1_amd64.deb",
+    "version": "3.13.5-1"
+  },
+  "python3.13": {
+    "arch": "amd64",
+    "depends": "python3.13-minimal (= 3.13.5-2+deb13u5), libpython3.13-stdlib (= 3.13.5-2+deb13u5), media-types | mime-support, tzdata",
+    "license": "/usr/share/doc/python3.13/copyright",
+    "sha256": "460c1fd72845516ac3ce9d1686916f3ab2e4c86f8a9746e14d26243a47e2b98d",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3.13/python3.13_3.13.5-2+deb13u5_amd64.deb",
+    "version": "3.13.5-2+deb13u5"
+  },
+  "python3.13-minimal": {
+    "arch": "amd64",
+    "depends": "libpython3.13-minimal (= 3.13.5-2+deb13u5), libexpat1 (>= 2.6.0), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/python3.13-minimal/copyright",
+    "sha256": "c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073",
+    "url": "https://deb.debian.org/debian/pool/main/p/python3.13/python3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+    "version": "3.13.5-2+deb13u5"
+  },
+  "qt6-qpa-plugins": {
+    "arch": "amd64",
+    "depends": "fontconfig, libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.3.1), libqt6network6 (>= 6.1.2), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/qt6-qpa-plugins/copyright",
+    "sha256": "889a9ad2ab513fe26b317ac22959b1c372e090e79d165858fba4b036b6278f5e",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/qt6-qpa-plugins_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "readline-common": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/readline-common/copyright",
+    "sha256": "f77e8aa0bf0de618f11cb0b21658a4ed60f177d63b3cf26d7fc3706b6d0eaaa9",
+    "url": "https://deb.debian.org/debian/pool/main/r/readline/readline-common_8.2-6_all.deb",
+    "version": "8.2-6"
+  },
+  "rpcsvc-proto": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/rpcsvc-proto/copyright",
+    "sha256": "32ac0692694f8a34cc90c895f4fc739680fb2ef0e2d4870a68833682bf1c81a3",
+    "url": "https://deb.debian.org/debian/pool/main/r/rpcsvc-proto/rpcsvc-proto_1.4.3-1_amd64.deb",
+    "version": "1.4.3-1"
+  },
+  "sed": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/sed/copyright",
+    "sha256": "7071270ed4f6adda55bc4f926347fb847bacaffbdee3dff917bc6006ed7e3775",
+    "url": "https://deb.debian.org/debian/pool/main/s/sed/sed_4.9-2+deb13u1_amd64.deb",
+    "version": "4.9-2+deb13u1"
+  },
+  "shared-mime-info": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.76.0), libstdc++6 (>= 12), libxml2 (>= 2.7.4)",
+    "license": "/usr/share/doc/shared-mime-info/copyright",
+    "sha256": "d7d061df29326b0ca6b273ac9332168659ff1562659f0a33609657a143dd7881",
+    "url": "https://deb.debian.org/debian/pool/main/s/shared-mime-info/shared-mime-info_2.4-5+b2_amd64.deb",
+    "version": "2.4-5+b2"
+  },
+  "sqv": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 4.2), libgmp10 (>= 2:6.3.0+dfsg), libhogweed6t64, libnettle8t64 (>= 3.9~)",
+    "license": "/usr/share/doc/sqv/copyright",
+    "sha256": "97760aa17acceee0cace13d9edbed781d891b43e0dec0d6ddc4bd5e4c3ac65aa",
+    "url": "https://deb.debian.org/debian/pool/main/r/rust-sequoia-sqv/sqv_1.3.0-3+b2_amd64.deb",
+    "version": "1.3.0-3+b2"
+  },
+  "sse3-support": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/sse3-support/copyright",
+    "sha256": "67ba1cac5ebdfdbc15a8fad5be5e963cb6acfc39b1a556b92247d8fdac5f696c",
+    "url": "https://deb.debian.org/debian/pool/main/i/isa-support/sse3-support_27_amd64.deb",
+    "version": "27"
+  },
+  "sysvinit-utils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38)",
+    "license": "/usr/share/doc/sysvinit-utils/copyright",
+    "sha256": "c7e957360dff89675b491e501b00047cf750695178cabab167c92fc260d358ec",
+    "url": "https://deb.debian.org/debian/pool/main/s/sysvinit/sysvinit-utils_3.14-4_amd64.deb",
+    "version": "3.14-4"
+  },
+  "tar": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/tar/copyright",
+    "sha256": "214c02e1aa291076a3147b8a4c4cae02fadf4c67df629186e3e313726faef1de",
+    "url": "https://deb.debian.org/debian/pool/main/t/tar/tar_1.35+dfsg-3.1_amd64.deb",
+    "version": "1.35+dfsg-3.1"
+  },
+  "tzdata": {
+    "arch": "all",
+    "depends": "debconf (>= 0.5) | debconf-2.0",
+    "license": "/usr/share/doc/tzdata/copyright",
+    "sha256": "2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11",
+    "url": "https://deb.debian.org/debian/pool/main/t/tzdata/tzdata_2026f-0+deb13u1_all.deb",
+    "version": "2026f-0+deb13u1"
+  },
+  "util-linux": {
+    "arch": "amd64",
+    "depends": "",
+    "license": "/usr/share/doc/util-linux/copyright",
+    "sha256": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430",
+    "url": "https://deb.debian.org/debian/pool/main/u/util-linux/util-linux_2.41.5-0+deb13u1_amd64.deb",
+    "version": "2.41.5-0+deb13u1"
+  },
+  "x11-apps": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.35), libpng16-16t64 (>= 1.6.2), libsm6, libx11-6, libx11-xcb1 (>= 2:1.8.7), libxaw7 (>= 2:1.0.14), libxcb-damage0, libxcb-present0, libxcb-xfixes0, libxcb1, libxcursor1 (>> 1.1.2), libxext6, libxft2 (>> 2.1.1), libxi6 (>= 2:1.2.99.4), libxkbfile1 (>= 1:1.1.0), libxmu6 (>= 2:1.1.3), libxmuu1 (>= 2:1.1.3), libxrender1, libxt6t64 (>= 1:1.1.0), man-db",
+    "license": "/usr/share/doc/x11-apps/copyright",
+    "sha256": "bf52fdedc08811020506bacf4bef45b997cd9eba06e4e1e1a4c15c5d23a0cc1a",
+    "url": "https://deb.debian.org/debian/pool/main/x/x11-apps/x11-apps_7.7+11+b1_amd64.deb",
+    "version": "7.7+11+b1"
+  },
+  "x11-common": {
+    "arch": "all",
+    "depends": "lsb-base",
+    "license": "/usr/share/doc/x11-common/copyright",
+    "sha256": "57a981938506b26dc552f19cafeaa8c04e9b59dc7508509151f8507a9d4e5f24",
+    "url": "https://deb.debian.org/debian/pool/main/x/xorg/x11-common_7.7+24+deb13u1_all.deb",
+    "version": "1:7.7+24+deb13u1"
+  },
+  "x11-utils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libfontconfig1 (>= 2.12.6), libgl1, libx11-6, libx11-xcb1 (>= 2:1.8.7), libxaw7 (>= 2:1.0.14), libxcb-shape0, libxcb1 (>= 1.6), libxcomposite1 (>= 1:0.4.5), libxext6, libxft2 (>> 2.1.1), libxi6, libxinerama1 (>= 2:1.1.4), libxkbfile1 (>= 1:1.1.0), libxmu6 (>= 2:1.1.3), libxmuu1 (>= 2:1.1.3), libxrandr2 (>= 2:1.2.0), libxrender1, libxt6t64 (>= 1:1.1.0), libxtst6, libxv1, libxxf86dga1 (>= 2:1.1.5), libxxf86vm1",
+    "license": "/usr/share/doc/x11-utils/copyright",
+    "sha256": "239d8a87b464cbe370d63029820218a52c5bfa1f0dfeb74f7cfe7d0df017046b",
+    "url": "https://deb.debian.org/debian/pool/main/x/x11-utils/x11-utils_7.7+7_amd64.deb",
+    "version": "7.7+7"
+  },
+  "x11-xkb-utils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libx11-6, libxaw7 (>= 2:1.0.14), libxkbfile1 (>= 1:1.1.0), libxrandr2 (>= 2:1.2.99.2), libxt6t64",
+    "license": "/usr/share/doc/x11-xkb-utils/copyright",
+    "sha256": "745e29c79bb435d057cdbf8bb59a35fa33e818e566cb754674f44d381ccd4317",
+    "url": "https://deb.debian.org/debian/pool/main/x/x11-xkb-utils/x11-xkb-utils_7.7+9_amd64.deb",
+    "version": "7.7+9"
+  },
+  "x11-xserver-utils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libice6 (>= 1:1.0.0), libx11-6, libxaw7 (>= 2:1.0.16), libxcursor1 (>> 1.1.2), libxext6, libxi6, libxmu6 (>= 2:1.1.3), libxmuu1 (>= 2:1.1.3), libxrandr2 (>= 2:1.5.0), libxt6t64, libxxf86vm1, cpp",
+    "license": "/usr/share/doc/x11-xserver-utils/copyright",
+    "sha256": "71819f316a8f141e2e9b69d871720b854c07b86d79923200c7eafa306bffbd36",
+    "url": "https://deb.debian.org/debian/pool/main/x/x11-xserver-utils/x11-xserver-utils_7.7+11_amd64.deb",
+    "version": "7.7+11"
+  },
+  "x11proto-dev": {
+    "arch": "all",
+    "depends": "xorg-sgml-doctools (>= 1:1.5)",
+    "license": "/usr/share/doc/x11proto-dev/copyright",
+    "sha256": "6a6764500eb8171d3cd6d793c09902974f8ea87bd20c68d9eac5f1eeaf3fc407",
+    "url": "https://deb.debian.org/debian/pool/main/x/xorgproto/x11proto-dev_2024.1-1_all.deb",
+    "version": "2024.1-1"
+  },
+  "xfonts-base": {
+    "arch": "all",
+    "depends": "xfonts-utils",
+    "license": "/usr/share/doc/xfonts-base/copyright",
+    "sha256": "24446137c63de94283dc808eef438918e243f518629844289a5af50a8e0aec23",
+    "url": "https://deb.debian.org/debian/pool/main/x/xfonts-base/xfonts-base_1.0.5+nmu1_all.deb",
+    "version": "1:1.0.5+nmu1"
+  },
+  "xfonts-encodings": {
+    "arch": "all",
+    "depends": "x11-common",
+    "license": "/usr/share/doc/xfonts-encodings/copyright",
+    "sha256": "56143f317d241b6dee0275aa1066df936a776810d3bb83fe58563965d9bbe3d3",
+    "url": "https://deb.debian.org/debian/pool/main/x/xfonts-encodings/xfonts-encodings_1.0.4-2.2_all.deb",
+    "version": "1:1.0.4-2.2"
+  },
+  "xfonts-utils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libfontenc1 (>= 1:1.1.8), libfreetype6 (>= 2.6), zlib1g (>= 1:1.1.4), x11-common, xfonts-encodings",
+    "license": "/usr/share/doc/xfonts-utils/copyright",
+    "sha256": "36e77ba3fd25a42d4b807808de93eba87c0bd53981ee94d27da4cee502387f35",
+    "url": "https://deb.debian.org/debian/pool/main/x/xfonts-utils/xfonts-utils_7.7+7_amd64.deb",
+    "version": "1:7.7+7"
+  },
+  "xkb-data": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/xkb-data/copyright",
+    "sha256": "196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada",
+    "url": "https://deb.debian.org/debian/pool/main/x/xkeyboard-config/xkb-data_2.42-1_all.deb",
+    "version": "2.42-1"
+  },
+  "xorg-sgml-doctools": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/xorg-sgml-doctools/copyright",
+    "sha256": "168345058319094e475a87ace66f5fb6ae802109650ea8434d672117982b5d0a",
+    "url": "https://deb.debian.org/debian/pool/main/x/xorg-sgml-doctools/xorg-sgml-doctools_1.11-1.1_all.deb",
+    "version": "1:1.11-1.1"
+  },
+  "xorriso": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), libisoburn1t64 (= 1.5.6-1.2+b1)",
+    "license": "/usr/share/doc/xorriso/copyright",
+    "sha256": "9ee40b0f45479283c1c69e5d914f69c44051c61b6efb3f86994238a62ceddd1a",
+    "url": "https://deb.debian.org/debian/pool/main/libi/libisoburn/xorriso_1.5.6-1.2+b1_amd64.deb",
+    "version": "1.5.6-1.2+b1"
+  },
+  "xserver-common": {
+    "arch": "all",
+    "depends": "x11-common, xkb-data, x11-xkb-utils",
+    "license": "/usr/share/doc/xserver-common/copyright",
+    "sha256": "94bc0dcceeefabd4f706af19b3424de7f827758d0ebad5c18c52e73365d7f3ab",
+    "url": "https://deb.debian.org/debian/pool/main/x/xorg-server/xserver-common_21.1.16-1.3+deb13u4_all.deb",
+    "version": "2:21.1.16-1.3+deb13u4"
+  },
+  "xtrans-dev": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/xtrans-dev/copyright",
+    "sha256": "9ce1af9464faee0c679348dd11cdf63934c12e734a64e0903692b0cb5af38e06",
+    "url": "https://deb.debian.org/debian/pool/main/x/xtrans/xtrans-dev_1.4.0-1_all.deb",
+    "version": "1.4.0-1"
+  },
+  "xvfb": {
+    "arch": "amd64",
+    "depends": "xserver-common (>= 2:21.1.16-1.3+deb13u4), libaudit1 (>= 1:2.2.1), libc6 (>= 2.38), libgl1, libnettle8t64, libpixman-1-0 (>= 0.30.0), libselinux1 (>= 3.1~), libsystemd0, libunwind8, libxau6 (>= 1:1.0.11), libxdmcp6, libxfont2 (>= 1:2.0.1)",
+    "license": "/usr/share/doc/xvfb/copyright",
+    "sha256": "893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6",
+    "url": "https://deb.debian.org/debian/pool/main/x/xorg-server/xvfb_21.1.16-1.3+deb13u4_amd64.deb",
+    "version": "2:21.1.16-1.3+deb13u4"
+  },
+  "xz-utils": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34), liblzma5 (>= 5.6.2)",
+    "license": "/usr/share/doc/xz-utils/copyright",
+    "sha256": "66b060ef2f09722c947ba019da5e9a63f6bac9d7bf90b32339a72c0390acc53f",
+    "url": "https://deb.debian.org/debian/pool/main/x/xz-utils/xz-utils_5.8.1-1+deb13u2_amd64.deb",
+    "version": "5.8.1-1+deb13u2"
+  },
+  "zlib1g": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/zlib1g/copyright",
+    "sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+    "url": "https://deb.debian.org/debian/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+    "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+  },
+  "zlib1g-dev": {
+    "arch": "amd64",
+    "depends": "zlib1g (= 1:1.3.dfsg+really1.3.1-1+deb13u1), libc6-dev | libc-dev",
+    "license": "/usr/share/doc/zlib1g-dev/copyright",
+    "sha256": "88ebb839a7a54c97dceb647e2a2bfa2451d6f440801ceef3d56f654022637eb9",
+    "url": "https://deb.debian.org/debian/pool/main/z/zlib/zlib1g-dev_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+    "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+  }
+}

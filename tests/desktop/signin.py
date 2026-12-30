@@ -1,0 +1,33 @@
+import sys, pathlib, time, os
+
+sys.path.insert(0, "tests/desktop")
+from guest import DesktopGuest, wait
+
+with DesktopGuest("iso", label="auth") as g:
+    g.cmd("pyadmin pyusers")
+    wait(g, "a and a.app=='pyusers'")
+    time.sleep(0.7)
+    g.shot("auth-users")
+    g.click(330, 585)
+    pw = os.urandom(8).hex()
+    g.type(pw)
+    g.click(763, 585)
+    time.sleep(2)
+    g.shot("auth-attempt")
+    print(g.cmd("ls /etc"))
+    g.cmd("sh -c 'cat /etc/shadow'", "Permission denied")
+    g.close()
+    time.sleep(0.4)
+    g.restart()
+    wait(g, "a and a.app=='pygreeter' and d.locked")
+    time.sleep(0.4)
+    g.type("bad\n")
+    time.sleep(2.4)
+    g.shot("auth-denied")
+    g.check("d.locked")
+    g.type(pw + "\n")
+    time.sleep(1)
+    wait(g, "not d.locked", 6)
+    print("PASS credentials")
+    g.healthy()
+    g.power("shutdown")

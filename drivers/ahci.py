@@ -1,4 +1,4 @@
-"""Q35 AHCI. Polled slot zero, one PRDT entry, LBA48."""
+"""Q35 and VMware AHCI. Polled slot zero, one PRDT entry, LBA48."""
 
 from kernel.binary import u, put
 from kernel.workers import protocol
@@ -28,10 +28,22 @@ class Port:
         self.reg(24, self.reg(24) & ~16)
         wait(lambda: not self.reg(24) & 0x4000, "AHCI FR")
 
-    def start(self):
+    def start(self, optical=False):
         self.stop()
         r = self.reg
-        b = self.b = Buffer(self.hba.registry, self.hba.d.name, 4096 + 65536)
+        d = self.hba.d
+        # QEMU Q35 supports larger ATAPI DMA transfers. Keep the 64 KiB
+        # limit for ATA disks and other controllers, including physical ICH9.
+        self.batch = 1
+        if optical and (d.vendor, d.product, d.subsystem) == (0x8086, 0x2922, 0x11001AF4):
+            self.batch = 4
+        try:
+            b = self.b = Buffer(self.hba.registry, d.name, 4096 + 65536 * self.batch)
+        except MemoryError:
+            if self.batch == 1:
+                raise
+            self.batch = 1
+            b = self.b = Buffer(self.hba.registry, d.name, 4096 + 65536)
         for off, value in (
             (0, b.base),
             (4, 0),
@@ -45,11 +57,46 @@ class Port:
         r(24, r(24) | 16)
         r(24, r(24) | 1)
         self.active = True
+        if optical:
+            return
         ident = self.request(2, 0, 1, None)
         capacity, self.sector, physical, removable = protocol("identify", ident)
         disk = Disk(self, capacity, self.sector)
         disk.removable, disk.physical = removable, physical
         return disk
+
+    def read_cd(self, lba, count):
+        # ATAPI PACKET / READ(10). Slot zero and a single bounded DMA entry.
+        if not self.active or not 1 <= count <= 32 * self.batch or not 0 <= lba < 2**32 - count:
+            raise OSError("invalid optical request")
+        size = count * 2048
+        r, b = self.reg, self.b
+        header = bytearray(32)
+        put(header, 0, 5 | 32 | 65536)
+        put(header, 8, b.base + 2048, 8)
+        table = bytearray(144)
+        table[:4] = b"\x27\x80\xa0\x01"
+        table[5:7] = b"\xfe\xff"
+        table[64] = 0x28
+        table[66:70] = lba.to_bytes(4, "big")
+        table[71:73] = count.to_bytes(2, "big")
+        put(table, 128, b.base + 4096, 8)
+        put(table, 140, size - 1)
+        wait(lambda: not (r(32) & 0x88 or r(56) or r(52)), "ATAPI busy")
+        b.write(0, header)
+        b.write(2048, table)
+        r(16, 0xFFFFFFFF)
+        hw = self.hba.hw
+        hw.fence()
+        r(56, 1)
+        wait(lambda: not r(56) & 1 or r(16) & 0x7D800000, "ATAPI CI", 3000)
+        hw.fence()
+        status, tfd, actual = r(16), r(32), u(b.read(4, 4), 0)
+        r(16, 0xFFFFFFFF)
+        hw.reg(self.hba.base + 8, 4, 1 << self.index)
+        if status & 0x7D800000 or tfd & 1 or actual != size:
+            raise OSError("ATAPI %x TFD %x read %d/%d" % (status, tfd, actual, size))
+        return b.read(4096, size)
 
     def request(self, op, lba, n, data):
         if not self.active:
@@ -109,13 +156,17 @@ class AHCI:
         self.hw, self.registry, self.d = pyhal, r, d
         self.disks, self.ports = [], []
         self.msi = None
+        self.optical = None
 
     def start(self):
         kind, addr = self.d.bars[5]
-        if kind != "mmio" or addr % 1024:
+        # VMware's virtual SATA HBA exposes up to 30 ports, with a 4 KiB
+        # BAR. Keep the original bounded mapping on other controllers.
+        span = 4096 if (self.d.vendor, self.d.product) == (0x15AD, 0x07E0) else 1024
+        if kind != "mmio" or addr % span:
             raise ValueError("ABAR")
-        self.registry.resources.claim(self.d.name, "mmio", addr, 0x400)
-        self.base = self.hw.iomap(addr, 0x400)
+        self.registry.resources.claim(self.d.name, "mmio", addr, span)
+        self.base = self.hw.iomap(addr, span)
         self.d.config(4, 2, self.d.command | 0x406)
 
         def reg(off, *v):
@@ -127,13 +178,28 @@ class AHCI:
             wait(lambda: not reg(40) & 17, "BIOS ownership", 3000)
         reg(4, (reg(4) | 0x80000000) & ~2)
         self.pi = reg(12)
-        if self.pi >> 6:
-            raise ValueError("AHCI needs larger ABAR than Q35")
-        for i in range(6):
+        ports = (span - 256) // 128
+        if self.pi >> ports:
+            raise ValueError("AHCI port outside mapped register range")
+        for i in range(ports):
             if not self.pi & (1 << i):
                 continue
             port = Port(self, i)
-            if port.reg(40) & 15 != 3 or port.reg(36) != 0x101:
+            if port.reg(40) & 15 != 3:
+                continue
+            if port.reg(36) == 0xEB140101 and self.hw.app(7) and not self.optical:
+                from kernel.iso9660 import mount
+
+                self.ports.append(port)
+                try:
+                    port.start(optical=True)
+                    self.optical = mount(port.read_cd, self.hw)
+                    self.optical.batch = port.batch
+                except (OSError, ValueError) as err:
+                    port.stop()
+                    self.registry.log("WARNING", "ISO port %d: %s" % (i, err))
+                continue
+            if port.reg(36) != 0x101 or getattr(self.registry,"flags",0) & 128:
                 continue
             self.ports.append(port)
             try:
@@ -142,7 +208,7 @@ class AHCI:
                 port.stop()
                 self.d.error = "SATA %d %s" % (i, e)
                 self.registry.log("ERROR", self.d.error)
-        if self.ports and not self.disks:
+        if self.ports and not self.disks and not self.optical:
             raise OSError(self.d.error)
         if self.disks:
             self.msi = self.registry.interrupts.msi(self.d, self.registry.resources)
@@ -154,7 +220,7 @@ class AHCI:
                 reg(4, reg(4) | 2)
 
     def stop(self):
-        if any(d.busy() for d in self.disks):
+        if self.optical or any(d.busy() for d in self.disks):
             raise OSError("busy disk")
         self.quiesce()
 

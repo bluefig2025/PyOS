@@ -90,7 +90,7 @@ with DesktopGuest(label="workspaces") as g:
     test_shell(g)
     g.power("shutdown")
 if "--screenshots" in sys.argv:
-    dest = ROOT / "dist/screenshots"
+    dest = ROOT / "build/screenshots"
     dest.mkdir(exist_ok=True)
     for name in ("workspaces", "calendar"):
         src = ROOT / "build" / ("desktop-" + name + ".ppm")

@@ -2,14 +2,20 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PROCESS_LIMIT 32
+#define PROCESS_LIMIT 64
 #define CPU_LIMIT 8
-#define APP_SIZE (256UL << 20)
+#define APP_SIZE (512UL << 30)
 #define APP_CONTEXT 704
-int app_new(const char *name);
-long app_run(unsigned pid, void *context);
-long app_memory(unsigned pid, uint64_t address, void *data, size_t size, int op);
-long app_complete(unsigned pid, long status,const char *output,size_t n);
+uint64_t app_new_frame(void);
+void app_release_frame(uint64_t);
+long app_map_file(unsigned, uint64_t, size_t, uint64_t *, unsigned);
+int app_new(const char *name, int init);
+long app_shared(unsigned pid, unsigned slot, size_t bytes, unsigned prot);
+long app_space(unsigned pid, unsigned source);
+long app_run(unsigned pid, void *context, unsigned count);
+long app_memory(unsigned pid, uint64_t address, void *data, size_t size,
+                int op);
+long app_complete(unsigned pid, long status, const char *output, size_t n);
 #define OUTPUT_SIZE 8192
 enum { FREE, READY, SLEEPING, INPUT, REQUEST, EXITED, FAULTED, KILLED };
 struct process_info {

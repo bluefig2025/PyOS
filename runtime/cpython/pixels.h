@@ -64,26 +64,57 @@ static Obj mask(size_t n, const Obj *a) {
   return Py_None;
 }
 METHOD(mask, 11, 11)
+// One flag per 128 bytes in each row of a packed X damage rectangle.
+#define SPAN_PIXELS 32
+static unsigned char *damage_flags(Obj buffer, unsigned w, unsigned h) {
+  Span flags;
+  span(buffer, &flags, 1);
+  if (flags.len < (w + SPAN_PIXELS - 1) / SPAN_PIXELS * h)
+    invalid("short display damage map");
+  return flags.buf;
+}
 static Obj present(size_t n, const Obj *a) {
   unsigned x = dimension(a[1]), y = dimension(a[2]), w = dimension(a[3]),
            h = dimension(a[4]);
   bounds(x, y, w, h);
   uint32_t *src = region(a[0], boot->width, x, y, w, h, 0);
   uint32_t *fb = (uint32_t *)boot->framebuffer + y * boot->stride + x;
+  unsigned char *flags = n == 6 ? damage_flags(a[5], w, h) : NULL;
+  size_t written = 0;
   for (unsigned j = 0; j < h; j++) {
-    if (boot->pixel_format)
-      memcpy(fb, src, w * 4);
-    else
-      for (unsigned i = 0; i < w; i++) {
-        uint32_t c = src[i];
-        fb[i] = ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
+    for (unsigned start = 0; start < w;) {
+      unsigned end = w;
+      if (flags) {
+        while (start < w && !*flags) {
+          start += SPAN_PIXELS;
+          flags++;
+        }
+        if (start >= w)
+          break;
+        end = start;
+        while (end < w && *flags) {
+          end += SPAN_PIXELS;
+          flags++;
+        }
+        if (end > w)
+          end = w;
       }
+      written += (end - start) * 4;
+      if (boot->pixel_format)
+        memcpy(fb + start, src + start, (end - start) * 4);
+      else
+        for (unsigned i = start; i < end; i++) {
+          uint32_t c = src[i];
+          fb[i] = ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
+        }
+      start = end;
+    }
     fb += boot->stride;
     src += boot->width;
   }
-  return Py_None;
+  return flags ? integer(written) : Py_None;
 }
-METHOD(present, 5, 5)
+METHOD(present, 5, 6)
 static Obj input_byte(size_t nargs, Obj const *args) {
   return integer(input_read());
 }
@@ -91,7 +122,7 @@ METHOD(input_byte, 0, 0)
 static Obj input_info(size_t nargs, Obj const *args) {
 
   Obj v[] = {integer(input_depth()), unsigned_integer(keyboard_dropped()),
-             boolean(mouse_ready), boolean(boot->text_only)};
+             boolean(mouse_ready), integer(boot->text_only)};
   return tuple(4, v);
 }
 METHOD(input_info, 0, 0)

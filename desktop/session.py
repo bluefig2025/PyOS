@@ -15,7 +15,8 @@ class Desktop(Compositor):
 
         from kernel.elf import available
 
-        if available():
+        self.qt = available()
+        if self.qt:
             registry += (
                 (
                     "qt",
@@ -27,6 +28,12 @@ class Desktop(Compositor):
                     None,
                 ),
             )
+        from kernel.elf import files
+        if getattr(self, "x11", False) and "/bin/pybrowser" in files:
+            registry += (
+                ("pybrowser", "PyBrowser", "Browse the web and local HTML", "Internet",
+                 0x54C5FF, (min(920, self.w - 24), min(560, self.work - self.top - 8)), None),
+            )
         self.registry = registry
         self.context = context
         self.input = Input(self.w, self.h)
@@ -36,12 +43,15 @@ class Desktop(Compositor):
         self.hovered = self.error = self.capture = self.popup = self.menu_name = None
         self.running = True
         self.serial = ""
+        self.setting_limits = (4, 3, 2, 3, 3 if getattr(self, "x11", False) else 2, 3, 2)
         self.settings = [3, 0, 0, 0, 0, 0, 1]
         try:
             values = [int(v) for v in context.fs.read(PREF).split()]
+            if len(values) == 7 and values[4] == 2 and self.setting_limits[4] == 2:
+                values[4] = 0
             if (
                 len(values) == 7
-                and sum(1 for v, m in zip(values, (4, 3, 2, 3, 2, 3, 2)) if 0 <= v < m) == 7
+                and sum(1 for v, m in zip(values, self.setting_limits) if 0 <= v < m) == 7
             ):
                 self.settings = values
         except (OSError, ValueError):
@@ -51,7 +61,10 @@ class Desktop(Compositor):
             "INFO",
             "PyGraphics %dx%d stride %d format %d" % (self.w, self.h, self.stride, self.format),
         )
-        context.log.log("INFO", "PyInput IRQ1 / IRQ12 mouse=" + str(pyhal.input_info()[2]))
+        if pyhal.app(7) == 2:
+            context.log.log("INFO", "PyInput USB boot session")
+        else:
+            context.log.log("INFO", "PyInput IRQ1 / IRQ12 mouse=" + str(pyhal.input_info()[2]))
 
     def apply(self, save=True):
         self.theme = Theme(self.settings[2])
@@ -160,26 +173,33 @@ class Desktop(Compositor):
         a.maximized = not a.maximized
         a.invalidate()
 
-    def launch(self, name, path=None, proc=None):
+    def launch(self, name, path=None, proc=None, wid=1, xdisplay=None):
         a = None
         try:
             if len(self.tabs) >= 8:
                 raise ValueError("Eight windows are already open")
             spec = next(r for r in self.registry if r[0] == name)
-            if name == "qt" and not proc:
+            if self.qt and not proc:
                 from kernel import elf
 
-                proc = elf.create(["-m", "qtbridge"], self.context)
-            if proc:
+                argv = ["-m", "qtbridge"]
+                if name != "qt":
+                    argv += ["--builtin", name, path or ""]
+                proc = elf.create(argv, self.context, name=name)
+            if xdisplay:
+                from desktop.x11 import XWindow
+
+                a = XWindow(self, spec, xdisplay, wid)
+            elif proc:
                 from desktop.qt import QtWindow
 
-                a = QtWindow(self, spec, proc)
+                a = QtWindow(self, spec, proc, wid)
             else:
                 a = spec[-1](self, spec)
             w, h = spec[5]
             offset = (len(self.local()) % 5) * 28
             a.resize((self.w - w) // 2 + offset, (self.top + self.work - h) // 2 + offset, w, h)
-            if path:
+            if path and not proc:
                 a.open(path)
             prev = self.active()
             self.windows.append(a)
@@ -189,6 +209,10 @@ class Desktop(Compositor):
             return a
         except Exception as err:
             __import__("traceback").print_exception(err)
+            if not a and proc and wid == 1:
+                from kernel import processes
+
+                processes.discard(proc.pid)
             if a and a not in self.windows:
                 a.destroy()
             self.failure(name + " launch failed: " + str(err))
@@ -364,6 +388,10 @@ class Desktop(Compositor):
                 self.error = None
                 self.damage.add(self.back.bounds)
             return
+        if e.kind == "MOUSE_WHEEL":
+            if hit and not self.popup and not self.capture and y >= hit.rect[1] + 38:
+                self.route(hit, e)
+            return
         if e.button == 2 and e.kind == "MOUSE_DOWN" and not hit:
             self.menu("Desktop", x, y)
             return
@@ -450,6 +478,13 @@ class Desktop(Compositor):
                     if done:
                         for a in self.windows[:]:
                             if a.pid == pid:
+                                if hasattr(a, "proc") and len(a.proc.windows) == 1:
+                                    from kernel import processes
+
+                                    p = processes.status(pid)
+                                    if p[5]:
+                                        print("App exited", a.app, p[5], p[10][-600:])
+                                        self.failure(a.title + " exited (" + str(p[5]) + ")")
                                 self.remove(a)
             self.input.drain(self)
             self.poll_serial()

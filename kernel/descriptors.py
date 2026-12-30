@@ -88,7 +88,7 @@ class Descriptors:
         if r.device:
             data = r.device.read(r.offset, size)
         else:
-            data = self.fs.readbytes(r.path)[r.offset : r.offset + size]
+            data = self.fs.read_range(r.path, r.offset, size)
         r.offset += len(data)
         return data
 

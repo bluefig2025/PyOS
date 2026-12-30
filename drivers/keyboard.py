@@ -1,4 +1,4 @@
-"""PS/2 translated Set 1. USB is unsupported."""
+"""PS/2 translated Set 1. Also accepts translated USB boot keyboard events."""
 PLAIN = {1: "\x1b", 14: "\b", 15: "\t", 28: "\n", 57: " "}
 for _start, _row in ((2, "1234567890-="), (16, "qwertyuiop[]"), (30, "asdfghjkl;'`"), (44, "zxcvbnm,./")):
     for _offset, _char in enumerate(_row):

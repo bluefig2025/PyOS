@@ -133,7 +133,7 @@ class Disk:
     def partition(self, index, start, count):
         self.check(start, count)
         p = Disk(self.controller, count, self.sector, self.readonly)
-        p.parent, p.start, p.name = self, start, self.name + str(index)
+        p.parent, p.start, p.name = self, start, self.name + ("p" if self.name[-1:].isdigit() else "") + str(index)
         p.identifier = self.identifier + "/part%d" % index
         p.removable = self.removable
         p.physical = self.physical

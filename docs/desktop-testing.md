@@ -7,6 +7,12 @@ the checks without regenerating media. Keep Python assertions enabled.
 
 | Individual command | Evidence |
 |---|---|
+| `BROWSER_ROOT=1 python3 tests/desktop/webengine.py` | Root browser UI, unprivileged renderer, JavaScript, PNG, WebM and two tabs |
+| `python3 tests/desktop/app_accounts.py` | All 20 X clients with guest root and ordinary user credentials |
+| `python3 tests/desktop/reboot.py` | Root session across UEFI reset and power-off, plus ordinary user denial |
+| `python3 tests/desktop/xmain.py` | Primary X root, Qt and Xlib clients, workspace actions, PTY, display isolation and restart |
+| `python3 tests/desktop/xmain.py --modes` | Full X display on ISO, alternate GOP modes and TCG |
+| `python3 tests/desktop/permissions.py` | Accounts, group checks, IPC, metadata, file locks, terminal devices and signals |
 | `make test test-input test-graphics` | Kernel policies, native memory and bounds checks, mouse and keyboard packets, layout, text, damage, font metrics and decimal parser |
 | `python3 tests/boot/test_boot.py --all` | Text boot from GPT and ISO, QMP keyboard, shell and VFS, framebuffer, poweroff, TCG reset and five CPU faults |
 | `python3 tests/integration/test_debug.py` | GDB hardware breakpoint at kernel entry on localhost port 1234 |

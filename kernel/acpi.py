@@ -9,6 +9,79 @@ def checked(b):
     return b
 
 
+def literal_ids(data):
+    """Bounded inventory hints only. A byte pattern cannot establish _STA or resources."""
+    names = set()
+    pos = 36
+    for _ in range(256):
+        pos = data.find(b"\x08_HID", pos)
+        if pos < 0:
+            break
+        pos += 5
+        if data[pos : pos + 1] == b"\x0d":
+            end = data.find(b"\0", pos + 1, pos + 18)
+            if end > pos + 1:
+                value = data[pos + 1 : end]
+                if value.isalnum():
+                    names.add(value.decode())
+        elif data[pos : pos + 1] == b"\x0c" and pos + 5 <= len(data):
+            value = int.from_bytes(data[pos + 1 : pos + 5], "big")
+            vendor = "".join(chr(64 + ((value >> shift) & 31)) for shift in (26, 21, 16))
+            if vendor.isalpha():
+                names.add(vendor + "%04X" % (value & 65535))
+    return sorted(names)
+
+
+def _package(data, start):
+    """Decode an AML PkgLength including the bytes occupied by the length."""
+    lead = data[start]
+    extra = lead >> 6
+    length = lead & (15 if extra else 63)
+    for i in range(extra):
+        length |= data[start + 1 + i] << (4 + i * 8)
+    if length <= extra + 1 or start + length > len(data):
+        raise ValueError("bad AML package")
+    return data[start + extra + 1 : start + length]
+
+
+def i2c_resources(data):
+    """Only literal Device / Name(_HID) / Name(_CRS, Buffer) resources.
+
+    No AML execution or pairing an ID in one device with a different device.
+    """
+    result, cursor = [], 36
+    for _ in range(512):
+        pos = data.find(b"\x5b\x82", cursor)
+        if pos < 0 or len(result) >= 32:
+            break
+        cursor = pos + 2
+        try:
+            dev = _package(data, cursor)
+            if len(dev) > 16384 or b"\x5b\x82" in dev:
+                continue
+            hid = dev.index(b"\x08_HID\x0d") + 6
+            name = dev[hid : dev.index(0, hid, hid + 10)].decode("ascii")
+            if not name.isalnum() or not 7 <= len(name) <= 8:
+                continue
+            crs = dev.index(b"\x08_CRS\x11", hid) + 6
+            buf = _package(dev, crs)
+            width = {10: 1, 11: 2, 12: 4}[buf[0]]
+            r = buf[1 + width :]
+            if len(r) != u(buf, 1, width) or r[0] != 0x8E or r[5] != 1:
+                continue
+            end = u(r, 1, 2) + 3
+            if (end > len(r) or end < 20 or r[end-1] or r[6] & 1 or
+                    u(r, 7, 2) or u(r, 10, 2) != 6):
+                continue
+            bus = r[18:end-1].decode("ascii").split(".")[-1]
+            addr = u(r, 16, 2)
+            if bus.startswith("I2C") and len(bus) == 4 and 0x08 <= addr <= 0x77:
+                result.append((bus, name, addr, u(r, 12)))
+        except (KeyError, ValueError, IndexError):
+            continue
+    return result
+
+
 def parse(read, base):
     r = checked(read(base, 20))
     if r[:8] != b"RSD PTR ":
@@ -33,6 +106,8 @@ def parse(read, base):
         raise ValueError("ACPI root")
     info = dict(root=t[:4].decode(), tables=[], cpus=[], io=[], iso={}, ecam=[], errors=[])
     seen = set()
+    info["literal_hid_hints"] = []
+    info["i2c"] = []
     for i in range(36, len(t), width):
         addr = u(t, i, width)
         if addr in seen:
@@ -53,6 +128,8 @@ def parse(read, base):
                     e = b[j : j + size]
                     if typ == 0 and u(e, 4) & 1:
                         cpus.append(e[3])
+                    if typ == 9 and size >= 16 and u(e, 8) & 1:
+                        info.setdefault("x2apic_ids", []).append(u(e, 4))
                     if typ == 1:
                         io.append((u(e, 4), u(e, 8)))
                     if typ == 2 and e[2] < 16:
@@ -67,15 +144,33 @@ def parse(read, base):
                         info["ecam"].append((u(b, j, 8), b[j + 10], b[j + 11]))
             elif key == "FACP":
                 info["pm1a"] = u(b, 64)
+                if len(b) >= 116:
+                    info["power"] = dict(
+                        events=u(b, 56), control=u(b, 64), event_bytes=b[88],
+                        control_bytes=b[89], smi=u(b, 48), enable=b[52],
+                        flags=u(b, 112), secondary=bool(u(b, 60) or u(b, 68)),
+                    )
+                dsdt = (u(b, 140, 8) if len(b) >= 148 else 0) or u(b, 40)
+                if dsdt:
+                    body = table(dsdt)
+                    if body[:4] != b"DSDT":
+                        raise ValueError("FADT DSDT signature")
+                    info["tables"].append(("DSDT", dsdt, len(body)))
+                    info["literal_hid_hints"].extend(literal_ids(body))
+                    info["i2c"].extend(i2c_resources(body))
+            elif key == "SSDT":
+                info["literal_hid_hints"].extend(literal_ids(b))
+                info["i2c"].extend(i2c_resources(b))
             elif key == "HPET":
                 info["hpet"] = u(b, 44, 8)
         except (ValueError, IndexError) as err:
             info["errors"].append("%x %s" % (addr, err))
+    info["literal_hid_hints"] = sorted(set(info["literal_hid_hints"]))[:256]
     return info
 
 
 class Interrupts:
-    def __init__(self, info):
+    def __init__(self, info, timer="PIT"):
         import pyhal
 
         self.hw = pyhal
@@ -84,6 +179,13 @@ class Interrupts:
         self.pins = {}
         self.callbacks = {}
         self.last = {}
+        self.timer = timer
+        if timer != "PIT":
+            self.mode = timer
+        if timer == "x2APIC":
+            # MMIO access to the LAPIC is unavailable in x2APIC mode.
+            self.lines = {}
+            return
         if not info.get("io") or not pyhal.features()[1] & 512:
             return
         io, first = info["io"][0]
@@ -105,14 +207,17 @@ class Interrupts:
         for irq, pin in self.pins.items():
             flags = info["iso"].get(irq, (0, 0))[1]
             entry = (
-                self.lines[irq] | (8192 if flags & 3 == 3 else 0) | (32768 if flags & 12 == 12 else 0)
+                self.lines[irq]
+                | (8192 if flags & 3 == 3 else 0)
+                | (32768 if flags & 12 == 12 else 0)
             )
             self.write(16 + 2 * pin, entry | 65536)
             self.write(17 + 2 * pin, dest)
         pyhal.apic(lapic)
         self.mode = "IOAPIC"
         for irq in self.lines:
-            self.mask(irq, False)
+            if irq or timer == "PIT":
+                self.mask(irq, False)
 
     def write(self, n, x):
         self.hw.reg(self.io, 4, n)
@@ -181,7 +286,11 @@ class Interrupts:
                     fn(delta)
 
     def report(self):
-        return "".join(
+        clock = "" if self.timer == "PIT" else "%s timer vector=51 count=%d\n" % (
+            self.timer, self.hw.irqs(51)
+        )
+        return clock + "".join(
             "%d %s vector=%d count=%d\n" % (i, self.mode, v, self.hw.irqs(v))
             for i, v in self.lines.items()
+            if i or self.timer == "PIT"
         )

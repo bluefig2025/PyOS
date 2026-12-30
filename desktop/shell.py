@@ -29,6 +29,8 @@ class Shell:
         self.date = None
         self.dock_hot = None
         self.panel_hot = None
+        self.show_battery = False
+        self.drawn_status = None
         self.menu_hot = -1
         self.dock_dirty = True
         self.dock = None
@@ -54,8 +56,17 @@ class Shell:
             return "System"
         if x > self.w - 94:
             return "pysettings"
+        if self.show_battery and x > self.w - 186:
+            return "Battery"
         if x > self.w - 186:
             return "pytop"
+
+    def panel_status(self):
+        battery = self.context.hw.battery.read()
+        if battery.get("present"):
+            return True, battery.get("capacity"), battery.get("online"), battery.get("critical")
+        total, free, _, _ = pyhal.memory()
+        return False, (total - free) * 100 // max(1, total), False, False
 
     def taskbar(self):
         s = self.panel
@@ -91,11 +102,23 @@ class Shell:
                 bold,
                 "center",
             )
-        total, free, _, _ = pyhal.memory()
+        self.drawn_status = self.panel_status()
+        self.show_battery, pct, online, critical = self.drawn_status
         if self.panel_hot == "pytop":
             s.round(self.w - 182, 4, 79, 30, HOVER, 9)
-        symbol(s, "memory", self.w - 173, 10)
-        s.text(self.w - 147, 10, "%d%%" % ((total - free) * 100 // max(1, total)), WHITE)
+        if self.show_battery:
+            x = self.w - 180
+            color = 0x69EFCB if online else (
+                0xFF9696 if critical or (pct is not None and pct <= 15) else WHITE)
+            s.round(x, 12, 24, 14, color, 3)
+            s.rect(x+24, 16, 2, 6, color)
+            s.rect(x+2, 14, 20, 10, 0x101526)
+            if pct:
+                s.rect(x+3, 15, max(1, pct * 18 // 100), 8, color)
+            s.text(x+30, 10, "%d%%" % pct if pct is not None else "?", color)
+        else:
+            symbol(s, "memory", self.w - 173, 10)
+            s.text(self.w - 147, 10, "%d%%" % pct, WHITE)
         s.rect(self.w - 97, 10, 1, 18, 0x36405A)
         for i, (name, action) in enumerate((("gear", "pysettings"), ("power", "System"))):
             x = self.w - 79 + i * 40
@@ -117,6 +140,8 @@ class Shell:
         self.tip = None
         tabs = self.local()
         order = DOCK + ((6,) if any(a.spec[0] == "about" for a in tabs) else ())
+        if getattr(self, "x11", False):
+            order += (9,)
         if any(a.app == "qt" for a in tabs):
             order += (8,)
         w, h = 56 * len(order) + 34, 66
@@ -203,7 +228,8 @@ class Shell:
         if not name:
             return
         if name == "Apps":
-            w, h = 580, 356
+            self.columns = 5 if len(self.registry) > 9 else 4
+            w, h = self.columns * 135 + 40, 356
             x, y = (self.w - w) // 2, self.top + (self.work - self.top - h) // 2
             self.search = ""
         elif name == "Calendar":
@@ -226,6 +252,12 @@ class Shell:
                     ("Exit desktop", "logout"),
                 )
             )
+            if name=="System" and getattr(self,"x11",False):
+                self.choices=self.choices[:2]+(("System tools","tools"),)+self.choices[2:]
+            if name=="Tools":
+                from desktop.tools import TOOLS
+                self.choices=tuple((label,key) for key,label in TOOLS.items())
+                x,y=self.w-260,TOP+8
             w, h = 250, 60 + len(self.choices) * 39
             if name == "System":
                 x, y = self.w - w - 10, TOP + 8
@@ -263,12 +295,12 @@ class Shell:
                 if self.search.lower() not in " ".join(spec[:4]).lower():
                     continue
                 j = len(self.menu_hits)
-                if spec[0] == "qt" and j == 8:
+                if spec[0] == "qt" and j == 8 and self.columns == 4:
                     self.menu_hits.append(((24, 314, 184, 36), spec[0]))
                     s.round(24, 315, 182, 32, 0x275351 if j == self.menu_hot else 0x1C3844, 10)
                     s.text(115, 323, "Qt  /  Fingerprint", 0x70E3C6, bold, "center")
                     continue
-                x, y = 22 + j % 4 * 135, 82 + j // 4 * 111
+                x, y = 22 + j % self.columns * 135, 82 + j // self.columns * 111
                 self.menu_hits.append(((x, y, 130, 104), spec[0]))
                 if j == self.menu_hot:
                     s.layer(x, y, 130, 104, 0x29395B, 15, 255, 0, 0x4D6593)
@@ -319,7 +351,7 @@ class Shell:
             elif e.kind == "KEY_DOWN" and e.key == "BACKSPACE":
                 self.search = self.search[:-1]
             else:
-                return self.navigate(e, 4)
+                return self.navigate(e, self.columns)
             self.menu_hot = 0
             self.draw_menu()
         else:
@@ -338,7 +370,8 @@ class Shell:
     def choose(self, index):
         key = self.menu_hits[index][1] if index is not None else None
         self.menu()
-        if key == "logout":
+        if key=="tools":self.menu("Tools")
+        elif key == "logout":
             self.logout()
         elif key in ("reboot", "shutdown"):
             from userspace.pyshell import dispatch
@@ -358,6 +391,8 @@ class Shell:
                 self.switch(target)
             elif target in ("Apps", "Calendar", "System"):
                 self.menu(target)
+            elif target == "Battery":
+                self.launch("pysettings", "battery" if self.qt else None)
             elif target:
                 self.launch(target)
         else:

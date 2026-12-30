@@ -1,8 +1,11 @@
 # Upstream attribution registry
 
-First-party PyOS code is MIT licensed. Utility behavior is independently implemented;
-no Bash, GNU Coreutils, Linux, systemd, or BusyBox implementation is incorporated.
-Those names identify future compatibility goals, not linked dependencies.
+First-party PyOS code is MIT licensed. PyShell has its own command implementations.
+The full application image also bundles Debian dash and selected GNU Coreutils
+executables for child processes, the X11 client libraries and a ujson 5.10.0
+CPython wheel. See the package versions and copyright notices in
+`/licenses/APPS.txt`. The build fetches the native wheel by SHA-256.
+The guest kernel and local X11 server are first-party code.
 
 | Component | Upstream | Revision / package | License | Use |
 |---|---|---|---|---|
@@ -15,7 +18,7 @@ Those names identify future compatibility goals, not linked dependencies.
 | GCC libgcc | https://gcc.gnu.org/ | Debian GCC 14.2.0 | GPLv3 with GCC Runtime Library Exception 3.1 | Toolchain may link integer arithmetic support |
 
 The build copies CPython LICENSE, bundled component notices and musl COPYRIGHT
-to `dist/licenses`, the boot media and the Windows archive. GNU-EFI's Debian copyright registry and
+to `/licenses` on the ISO. GNU-EFI's Debian copyright registry and
 the GCC runtime exception are also copied there from the build environment.
 The EFI loader and kernel are separate binaries. QEMU, OVMF, xorriso, mtools,
 dosfstools and gdisk are host build/test dependencies, not PyOS runtime services;
@@ -29,9 +32,9 @@ The original eight desktop applications, wallpaper, icons and pointer drawings a
 
 ## Application and networking dependencies
 
-The kernel links lwIP 2.2.1 from Debian's upstream source archive with PyOS configuration and a first-party VirtIO adapter. See `dist/licenses/LWIP.txt`.
-The full image also bundles a separate CPython build, glibc and its loader, Qt 6, PySide6, Shiboken, the offscreen plugin, OpenSSL, Mozilla CA certificates, DejaVu fonts, pip, packaging and their shared dependencies. The build extracts Debian packages and combines their notices with installed package versions, Debian common licenses and wheel notices in `dist/licenses/APPS.txt`. See `runtime/apps/fetch.sh` and `runtime/apps/bundle.py`. The platform bridge and sample application are first-party code.
-These components retain their respective licenses, including LGPL terms. Before public distribution, prepare the corresponding source and any required relinking or installation materials for the exact packages in the image. The generated archive contains binaries and notices.
+The kernel links lwIP 2.2.1 from Debian's upstream source archive with PyOS configuration and a first-party VirtIO adapter. See `/licenses/LWIP.txt`.
+The full image also bundles regular and free-threaded CPython builds, X.Org Xvfb, X11 client libraries and utilities, XKB data and fonts, Mesa, LLVM and dependencies, dash, coreutils, grep, the Qt XCB plugin, Qt WebEngine and the Debian Chromium components, WebChannel, NSS, native wheels for ujson, msgpack, xxhash, MarkupSafe and regex, glibc and its loader, Qt 6, PySide6, Shiboken, the offscreen plugin, OpenSSL, Mozilla CA certificates, DejaVu fonts, pip, packaging and their shared dependencies. The build extracts Debian packages and combines their notices with installed package versions, Debian common licenses and wheel notices in `/licenses/APPS.txt`. See `runtime/apps/fetch.sh` and `runtime/apps/bundle.py`. The platform bridge and sample application are first-party code.
+These components retain their respective licenses, including LGPL terms. Before public distribution, prepare the corresponding source and any required relinking or installation materials for the exact packages in the image. The ISO contains binaries and notices.
 
 ## Storage and hardware references
 

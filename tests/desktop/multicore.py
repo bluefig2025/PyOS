@@ -3,7 +3,7 @@
 import ast
 import os
 import re
-from guest import DesktopGuest, time
+from guest import DesktopGuest, time, wait
 
 
 def run(cpus, accel):
@@ -90,8 +90,7 @@ def run(cpus, accel):
         script("f=open('/tmp/jobs/b','wb');print(f.write(b'x'*35000));f.close()", "35000")
         script("print(len(open('/tmp/jobs/b','rb').read()))", "35000")
         pid = spawn("import process;f=open('/tmp/jobs/b');process.sleep_ms(60000)")
-        time.sleep(0.18)
-        assert inspect("c.fs.refs.get('/tmp/jobs/b')") == 1
+        wait(g, "c.fs.refs.get('/tmp/jobs/b')==1", 5)
         g.cmd("rm /tmp/jobs/b", "busy")
         end(pid)
         assert not inspect("c.fs.refs.get('/tmp/jobs/b')")

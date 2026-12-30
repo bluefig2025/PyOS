@@ -2,7 +2,7 @@
 #include "boot.h"
 #define PMM_REGIONS 256
 typedef struct {
-  uint64_t start, end;
+  uint64_t start, end, first_free;
 } pmm_region;
 typedef struct {
   pmm_region regions[PMM_REGIONS];

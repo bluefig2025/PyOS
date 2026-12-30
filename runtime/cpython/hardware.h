@@ -158,6 +158,21 @@ static Obj hw_port(size_t n, const Obj *v) {
   return unsigned_integer(r);
 }
 METHOD(hw_port, 2, 3)
+// Transfer one bounded PIO data phase into a new, private bytes object.
+static Obj hw_ide_read(size_t nargs, const Obj *v) {
+  uint64_t port = positive(v[0]), size = positive(v[1]);
+  if ((port != 0x170 && port != 0x1f0) || !size || size > 65536 || (size & 1))
+    invalid_hw();
+  Obj data = bytestring(NULL, size);
+  char *dest = PyBytes_AS_STRING(data);
+  size_t words = size / 2;
+  __asm__ volatile("cld; rep insw"
+                   : "+D"(dest), "+c"(words)
+                   : "d"((uint16_t)port)
+                   : "memory", "cc");
+  return data;
+}
+METHOD(hw_ide_read, 2, 2)
 static Obj hw_dma_copy(size_t nargs, Obj const *args) {
   Obj addr = args[0];
   Obj data = args[1];

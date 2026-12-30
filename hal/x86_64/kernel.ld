@@ -1,6 +1,7 @@
 ENTRY(kernel_entry)
 SECTIONS {
  . = 0x4000000;
+ kernel_base = .;
  .text : ALIGN(4096) { *(.text .text.*) }
  .rodata : ALIGN(4096) { *(.rodata .rodata.*) }
  .user : ALIGN(4096) { KEEP(*(.user)) }
@@ -21,7 +22,13 @@ SECTIONS {
  .bss (NOLOAD) : ALIGN(4096) {
    bss_start = .; *(.bss .bss.* COMMON) bss_end = .;
  }
- .tdata : ALIGN(64) { tls_start = .; *(.tdata .tdata.*) tls_data_end = .; }
+ /* An empty .tdata section does not advance the location counter.
+    Align it explicitly so .tbss cannot precede the TLS image. */
+ . = ALIGN(64);
+ tls_start = .;
+ .tdata : { *(.tdata .tdata.*) }
+ tls_data_end = .;
  .tbss (NOLOAD) : { *(.tbss .tbss.*) tls_end = .; }
+ ASSERT(tls_end >= tls_data_end && tls_data_end >= tls_start, "invalid TLS bounds")
  /DISCARD/ : { *(.eh_frame*) *(.comment) *(.note*) }
 }

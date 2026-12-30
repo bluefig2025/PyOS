@@ -4,14 +4,13 @@ The operating system and the data volume are separate. Store files in `/home/use
 
 ## Native Windows
 
-Install QEMU for Windows with SDL and EDK2 in Program Files or on PATH. Keep `VERSION`, `Launch-PyOS.bat` and `dist` together. In this workspace use PowerShell.
+Install QEMU for Windows with SDL and EDK2 in Program Files or on PATH. Keep `VERSION`, `Launch-PyOS.bat` and the tools and dist directories together. In this workspace use PowerShell.
 
 ```powershell
-cd E:\Code\PyOS
 .\Launch-PyOS.bat --create-data
 ```
 
-This copies the release template to `data\home.img` using overwrite-disabled file creation and starts QEMU. It refuses an existing destination. After shutting down choose **one** launch per session.
+This creates a marked 80 MiB FAT32 volume at `data\home.img` using overwrite-disabled file creation and starts QEMU. It refuses an existing destination. After shutting down choose **one** launch per session.
 
 ```powershell
 .\Launch-PyOS.bat
@@ -23,12 +22,11 @@ This copies the release template to `data\home.img` using overwrite-disabled fil
 .\Launch-PyOS.bat --serial --tcg
 ```
 
-Paths are relative to the launcher or absolute local file paths. Avoid commas, links and release media names. The default uses TCG. Use `--whpx` only when available. `--text` keeps the QEMU display, `--serial` uses COM1 on the console. The launcher uses a private firmware variables file. QEMU and firmware must be installed separately. No WSL or host Python is needed to run the prebuilt release.
+Paths are relative to the launcher or absolute local file paths. Avoid commas, links and release media names. The launcher defaults to software emulation and a guest root desktop. Add `--user` for an ordinary session or `--whpx` for Windows acceleration. `--text` keeps the QEMU display, `--serial` uses COM1 on the console. The launcher uses a private firmware variables file. QEMU and firmware must be installed separately. No WSL or host Python is needed to run the prebuilt release.
 
 ## WSL Debian
 
 ```sh
-cd /home/wsl/PyOS
 python3 tools/data_disk.py data/home.img --layout gpt --disk-size 80
 python3 tools/run.py --virtio-disk data/home.img
 ```
@@ -43,7 +41,7 @@ ACCEL=tcg python3 tools/run.py --iso --data-disk data/home.img
 python3 tools/run.py --text
 ```
 
-WSL and Windows use separate local data paths. To open the Windows image in WSL after the Windows VM exits, specify `--data-disk /mnt/e/Code/PyOS/data/home.img`. An OS rebuild does not regenerate that disk. The Windows batch file reuses a local home automatically. The Python launcher only attaches explicitly named disks. Both use raw images without snapshots. Use VirtIO for device-level read-only enforcement.
+WSL and Windows use separate local data paths. To open the Windows image in WSL after the Windows VM exits, specify its WSL path, for example `--data-disk /mnt/c/PyOS/data/home.img`. An OS rebuild does not regenerate that disk. The Windows batch file reuses a local home automatically. The Python launcher only attaches explicitly named disks. Both use raw images without snapshots. Use VirtIO for device-level read-only enforcement.
 
 ## Discovery and preferences
 
@@ -66,7 +64,6 @@ Run `lsblk`, `fdisk -l`, `blkid`, `mount` and `df`. Device names depend on enume
 mkdir /mnt/check
 mount -r /dev/sda1 /mnt/check
 ls /mnt/check
-cd /
 umount /mnt/check
 ```
 
@@ -74,4 +71,4 @@ Omit `-r` only for a trusted writable data partition. Manual mounts do not enabl
 
 ## Shutdown and recovery
 
-Use `sync`, then `shutdown` or the power menu. QEMU exits on reboot too. Reopen the same image to continue. Forced window closure can lose writes. FAT32 has no journal. On trouble check `dmesg` and `/proc/diskstats`. Stop the VM, preserve the original, then inspect an offline copy. For the default template, `mtype -i data/home.img@@1048576 ::/PYOS.CFG` reads the marker. Filesystem checks must target the partition, as in [the test harness](storage-testing.md).
+Use `sync`, then `shutdown` or the power menu. A reboot loses any RAM-only files. Forced window closure can lose writes. FAT32 has no journal. On trouble check `dmesg` and `/proc/diskstats`. Stop the VM, preserve the original, then inspect an offline copy. For the default template, `mtype -i data/home.img@@1048576 ::/PYOS.CFG` reads the marker. Filesystem checks must target the partition, as in [the test harness](storage-testing.md).

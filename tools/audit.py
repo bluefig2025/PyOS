@@ -1,6 +1,7 @@
 """Physical source counts. Subsystems are subsets of runtime Python."""
 
 import argparse
+import os
 import collections
 import json
 from pathlib import Path
@@ -10,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def tracked(directory):
-    paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=directory)
-    return [directory / name.decode() for name in paths.split(b"\0") if name]
+    from build import sources
+    return list(sources(directory))
 
 
 def audit():
@@ -63,7 +64,12 @@ def audit():
             category = "Generated icon resources"
         elif (
             top in ("tests", "tools", "scripts")
-            or top == "runtime" and (suffix == ".sh" or suffix == ".py" and (rel.parts[1] != "apps" or path.name == "bundle.py"))
+            or top == "runtime"
+            and (
+                suffix == ".sh"
+                or suffix == ".py"
+                and (rel.parts[1] != "apps" or path.name == "bundle.py")
+            )
             or path.name == "Makefile"
             or suffix in (".mk", ".ld", ".bat")
         ):
@@ -78,7 +84,9 @@ def audit():
                 ".ld",
             ):
                 continue
-            category = "Tests (including native tests)" if top == "tests" else "Build and launch tools"
+            category = (
+                "Tests (including native tests)" if top == "tests" else "Build and launch tools"
+            )
         elif suffix == ".py":
             category = "First-party Python"
             group = groups.get(top)
@@ -99,7 +107,10 @@ def audit():
         for path in (ROOT / folder).rglob("*"):
             if path.is_file() and path.suffix in (".c", ".h") and "fmt" not in path.parts:
                 count(totals, "Generated C and headers", path)
-    return {"Source": dict(sorted(totals.items())), "Python subsets": dict(sorted(subsystems.items()))}
+    return {
+        "Source": dict(sorted(totals.items())),
+        "Python subsets": dict(sorted(subsystems.items())),
+    }
 
 
 if __name__ == "__main__":

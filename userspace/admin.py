@@ -9,7 +9,9 @@ def drivers(c):
         "%s builtin %s\n"
         % (
             name,
-            " ".join(d.name for d in c.hw.devices.values() if d.driver == name and d.state == "ACTIVE")
+            " ".join(
+                d.name for d in c.hw.devices.values() if d.driver == name and d.state == "ACTIVE"
+            )
             or "inactive",
         )
         for name in c.fs.listdir("/sys/drivers")
@@ -60,11 +62,23 @@ def operate(cmd, args, c):
             elif cmd == "fdisk":
                 out(
                     "%s start=%d count=%d type=%s %s\n"
-                    % (d.name, d.start, d.count, getattr(d, "kind", d.table), getattr(d, "label", ""))
+                    % (
+                        d.name,
+                        d.start,
+                        d.count,
+                        getattr(d, "kind", d.table),
+                        getattr(d, "label", ""),
+                    )
                 )
             elif d.fstype:
                 out(
-                    "/dev/" + d.name + " TYPE=" + d.fstype + " PARTUUID=" + getattr(d, "uid", "-") + "\n"
+                    "/dev/"
+                    + d.name
+                    + " TYPE="
+                    + d.fstype
+                    + " PARTUUID="
+                    + getattr(d, "uid", "-")
+                    + "\n"
                 )
     elif cmd == "mount":
         if not args:
@@ -84,7 +98,7 @@ def operate(cmd, args, c):
     elif cmd == "df":
         out("Mount Type TotalKiB FreeKiB\n")
         for path, v in f.mounts.items():
-            if v.kind in ("ramfs", "fat32"):
+            if v.kind in ("ramfs", "fat32", "systemfs", "ext2"):
                 total, free = v.capacity()
                 out("%s %s %d %d\n" % (path, v.kind, total // 1024, free // 1024))
     elif cmd in ("du", "find"):

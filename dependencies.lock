@@ -1,0 +1,545 @@
+{
+  "MarkupSafe-3.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+    "arch": "amd64",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "15ab75ef81add55874e7ab7055e9c397312385bd9ced94920f2802310c930396",
+    "url": "https://files.pythonhosted.org/packages/0c/91/96cf928db8236f1bfab6ce15ad070dfdd02ed88261c2afafd4b43575e9e9/MarkupSafe-3.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "version": "3.0.2"
+  },
+  "MarkupSafe-3.0.2-cp313-cp313t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+    "arch": "amd64",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "c0ef13eaeee5b615fb07c9a7dadb38eac06a0608b41570d8ade51c56539e509d",
+    "url": "https://files.pythonhosted.org/packages/0c/e3/90e9651924c430b885468b56b3d597cabf6d72be4b24a0acd1fa0e12af67/MarkupSafe-3.0.2-cp313-cp313t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "version": "3.0.2"
+  },
+  "libb2-1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.25), libgomp1 (>= 4.9)",
+    "license": "/usr/share/doc/libb2-1/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "66bc1be2bffaa14efd2633d357ebb8672096aab63bcd38fc12e7b37183d956c9",
+    "url": "https://deb.debian.org/debian/pool/main/libb/libb2/libb2-1_0.98.1-1.1+b2_amd64.deb",
+    "version": "0.98.1-1.1+b2"
+  },
+  "libdouble-conversion3": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libgcc-s1 (>= 3.0), libstdc++6 (>= 4.1.1)",
+    "license": "/usr/share/doc/libdouble-conversion3/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "bd43b8c185a78d108548b30da6a695aabb6644ce0dd266892da2d10cfe471067",
+    "url": "https://deb.debian.org/debian/pool/main/d/double-conversion/libdouble-conversion3_3.3.1-1_amd64.deb",
+    "version": "3.3.1-1"
+  },
+  "libharfbuzz-subset0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libharfbuzz0b (>= 2.2.0)",
+    "license": "/usr/share/doc/libharfbuzz-subset0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "2d0de8588408af221927b372c3c8d439d638a0a8abb549660ed5813ab529e6bc",
+    "url": "https://deb.debian.org/debian/pool/main/h/harfbuzz/libharfbuzz-subset0_10.2.0-1+deb13u1_amd64.deb",
+    "version": "10.2.0-1+deb13u1"
+  },
+  "libmd4c0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14)",
+    "license": "/usr/share/doc/libmd4c0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "0bd88d7ce2bda0626836267c02beb1ddf89e99eae26bd5c717ce5601faa075a9",
+    "url": "https://deb.debian.org/debian/pool/main/m/md4c/libmd4c0_0.5.2-2+b1_amd64.deb",
+    "version": "0.5.2-2+b1"
+  },
+  "libminizip1t64": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libminizip1t64/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "141c00221b2e65e289729649b3d7fbab5231ac0339b8e3ad7aaca67e92d62f67",
+    "url": "https://deb.debian.org/debian/pool/main/z/zlib/libminizip1t64_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+    "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+  },
+  "libpcre2-16-0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.34)",
+    "license": "/usr/share/doc/libpcre2-16-0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "e25b12fcd1f62185962a81499388fb9c25a7614b9513b6017489275bc7011a51",
+    "url": "https://deb.debian.org/debian/pool/main/p/pcre2/libpcre2-16-0_10.46-1~deb13u3_amd64.deb",
+    "version": "10.46-1~deb13u3"
+  },
+  "libpyside6-py3-6.8": {
+    "arch": "amd64",
+    "depends": "python3:any, libc6 (>= 2.32), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2), libqt6qml6 (>= 6.8), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libpyside6-py3-6.8/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "6c1b834d7cf7b8af2794337ad3eb9b41de52946f0e47f0d9281591866062d3fd",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/libpyside6-py3-6.8_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "libqt6core6t64": {
+    "arch": "amd64",
+    "depends": "shared-mime-info, libb2-1 (>= 0.98.1), libc6 (>= 2.35), libdouble-conversion3 (>= 2.0.0), libgcc-s1 (>= 3.3.1), libglib2.0-0t64 (>= 2.26.0), libicu76 (>= 76.1-1~), libpcre2-16-0 (>= 10.22), libstdc++6 (>= 14), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.0)",
+    "license": "/usr/share/doc/libqt6core6t64/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "c7691937813e6cdf712aa98013bcac9d414f6fdeaea041ff53de5f8ae9b58e10",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6core6t64_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6dbus6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libdbus-1-3 (>= 1.10), libqt6core6t64 (>= 6.8.2), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6dbus6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "ea2b6563e4e3f6c8c2838453cb2e0e70933e5e08fde6b8dc5ca7cefad9c80764",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6dbus6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6gui6": {
+    "arch": "amd64",
+    "depends": "fontconfig, libc6 (>= 2.38), libdrm2 (>= 2.4.62), libegl1, libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.11.1), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.26.0), libglx0, libharfbuzz0b (>= 2.1.1), libice6 (>= 1:1.0.0), libinput10 (>= 1.19.1), libjpeg62-turbo (>= 1.3.1), libmd4c0 (>= 0.2.7), libmtdev1t64 (>= 1.0.8), libopengl0, libpng16-16t64 (>= 1.6.46), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libsm6 (>= 2:1.2.6), libstdc++6 (>= 12), libts0t64 (>= 1.15), libudev1 (>= 183), libx11-6, libx11-xcb1, libxcb-cursor0 (>= 0.0.99), libxcb-glx0, libxcb-icccm4 (>= 0.4.2), libxcb-image0 (>= 0.2.1), libxcb-keysyms1 (>= 0.4.1), libxcb-randr0 (>= 1.12), libxcb-render-util0, libxcb-render0, libxcb-shape0, libxcb-shm0 (>= 1.10), libxcb-sync1, libxcb-xfixes0, libxcb-xinput0 (>= 1.17.0), libxcb-xkb1, libxcb1 (>= 1.8), libxkbcommon-x11-0 (>= 0.5.0), libxkbcommon0 (>= 0.5.0), qt6-base-private-abi (= 6.8.2), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libqt6gui6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "a39717b874f7b71c69f27199299dc09d5f47b809af3064cf067e5e443b5d011b",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6gui6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6network6": {
+    "arch": "amd64",
+    "depends": "libssl3t64, libbrotli1 (>= 0.6.0), libc6 (>= 2.38), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.46.0), libgssapi-krb5-2 (>= 1.17), libproxy1v5 (>= 0.5.3), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libstdc++6 (>= 12), libzstd1 (>= 1.5.5), qt6-base-private-abi (= 6.8.2), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libqt6network6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "394b3645254a9c2a4a24957d5cf32e3e6aab66c15a6f2cc9aa2298622bbd2f61",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6network6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6opengl6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdrm2 (>= 2.4.62), libegl1, libgbm1 (>= 17.1.0~rc2), libinput10 (>= 1.19.1), libmtdev1t64 (>= 1.0.8), libopengl0, libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.3.1), libstdc++6 (>= 12), libts0t64 (>= 1.15), libudev1 (>= 183), libx11-6, libx11-xcb1, libxcb1, libxkbcommon0 (>= 0.5.0), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6opengl6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "0b1fb1147dd6f0af541d541cc2fcc1168214b0973fd63941bf3338f208f9214d",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6opengl6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6positioning6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.29), libgcc-s1 (>= 3.3.1), libqt6core6t64 (>= 6.8.2+dfsg~), libstdc++6 (>= 13.1), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6positioning6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "e26d9ccf08b907a2c71fb1c149998e155d4b733efbb8848a92aaf7844c23aa8a",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-positioning/libqt6positioning6_6.8.2-3_amd64.deb",
+    "version": "6.8.2-3"
+  },
+  "libqt6printsupport6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libcups2t64 (>= 1.4.0), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6printsupport6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "d20432a7e3af059f1f091b1c24e22f9f4ef1735b0b8d55e8bf15b6feb1637952",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6printsupport6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libqt6qml6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libstdc++6 (>= 13.1), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qml6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "eb6b7563d9718b8e51187dfa89d2ce291aa77fb209762e43488b8415a832e54f",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qml6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6qmlmeta6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.6.0), libqt6qmlmodels6 (>= 6.6.0), libqt6qmlworkerscript6 (>= 6.6.2), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qmlmeta6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "913e34e3fdbde1b1774c68c858be62fc3065ff4914fb3e1c3eb144be8f199e3f",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qmlmeta6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6qmlmodels6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.7.2), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qmlmodels6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "1531ec2f4459760b73a6b137fc6e64e933f1160a2976ccc9d6bd84bb598370d0",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qmlmodels6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6qmlworkerscript6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.6.0), libstdc++6 (>= 5), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6qmlworkerscript6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "f9a83618fbb64ddeb996d91500cd025e03cc1345893d3134ff8d2b96eb244b36",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6qmlworkerscript6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6quick6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6gui6 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libqt6opengl6 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.7.2), libqt6qmlmeta6 (>= 6.8.2), libqt6qmlmodels6 (>= 6.6.0), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6quick6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "a8be231bf934418bfd608ca26843e352d3f989cf4c169efd9fb0a27b0a6026e2",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6quick6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6quickwidgets6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6gui6 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.6.0), libqt6quick6 (>= 6.6.0), libqt6widgets6 (>= 6.8.2+dfsg~), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6quickwidgets6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "fdd8637f56e5f5ddce925b86c3a0f2ac4f3697df28938c8931b781c3b98988ff",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-declarative/libqt6quickwidgets6_6.8.2+dfsg-7_amd64.deb",
+    "version": "6.8.2+dfsg-7"
+  },
+  "libqt6webchannel6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6qml6 (>= 6.8.2+dfsg~), libstdc++6 (>= 11), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6webchannel6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "e7b84b24cb1f210c3d58fb65b5ed804746538578d0291e5d378f574f60b55527",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webchannel/libqt6webchannel6_6.8.2-2_amd64.deb",
+    "version": "6.8.2-2"
+  },
+  "libqt6webengine6-data": {
+    "arch": "all",
+    "depends": "",
+    "license": "/usr/share/doc/libqt6webengine6-data/copyright",
+    "method": "extract",
+    "profile": "full",
+    "sha256": "55f3f8c87e28439a61c561a31884d5ed92c393e1a3af3b703485c6b344541c42",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webengine/libqt6webengine6-data_6.8.2+dfsg-4_all.deb",
+    "version": "6.8.2+dfsg-4"
+  },
+  "libqt6webenginecore6": {
+    "arch": "amd64",
+    "depends": "libqt6webengine6-data (= 6.8.2+dfsg-4), sse3-support, libasound2t64 (>= 1.0.17), libc6 (>= 2.38), libdbus-1-3 (>= 1.10), libdrm2 (>= 2.4.38), libevent-2.1-7t64 (>= 2.1.8-stable), libexpat1 (>= 2.1~beta3), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.11.1), libgbm1 (>= 17.1.0~rc2), libgcc-s1 (>= 4.0), libharfbuzz-subset0 (>= 6.0.0), libharfbuzz0b (>= 2.6.0), libjpeg62-turbo (>= 1:1.5.0), liblcms2-2 (>= 2.2+git20110628), libminizip1t64, libnspr4 (>= 2:4.9-2~), libnss3 (>= 2:3.30), libopenjp2-7 (>= 2.2.0), libopus0 (>= 1.3.1), libpng16-16t64 (>= 1.6.46), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6gui6 (>= 6.8.2+dfsg~), libqt6network6 (>= 6.8.2+dfsg~), libqt6positioning6 (>= 6.8.2~), libqt6qml6 (>= 6.8.2+dfsg~), libqt6quick6 (>= 6.8.2+dfsg~), libqt6webchannel6 (>= 6.8.2~), libsnappy1v5 (>= 1.2.2), libstdc++6 (>= 13), libtiff6 (>= 4.0.3), libwebp7 (>= 1.5.0), libwebpdemux2 (>= 1.5.0), libwebpmux3 (>= 1.5.0), libx11-6 (>= 2:1.4.99.1), libxcb1 (>= 1.9.2), libxcomposite1 (>= 1:0.4.6), libxdamage1 (>= 1:1.1), libxext6, libxfixes3, libxkbcommon0 (>= 0.5.0), libxkbfile1 (>= 1:1.1.0), libxrandr2, libxtst6 (>= 2:1.2.5), qt6-base-private-abi (= 6.8.2), qt6-declarative-private-abi (= 6.8.2), zlib1g (>= 1:1.2.2)",
+    "license": "/usr/share/doc/libqt6webenginecore6/copyright",
+    "method": "extract",
+    "profile": "full",
+    "sha256": "482a750e57552d217ba51acbe8857af0233b1a035cc180dc596f379de4efd771",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webengine/libqt6webenginecore6_6.8.2+dfsg-4_amd64.deb",
+    "version": "6.8.2+dfsg-4"
+  },
+  "libqt6webenginecore6-bin": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libdbus-1-3 (>= 1.10), libevent-2.1-7t64 (>= 2.1.8-stable), libexpat1 (>= 2.0.1), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libgcc-s1 (>= 3.4), libharfbuzz-subset0 (>= 6.0.0), libharfbuzz0b (>= 0.6.0), libjpeg62-turbo (>= 1.3.1), libminizip1t64, libnspr4 (>= 2:4.9-2~), libnss3 (>= 2:3.30), libpng16-16t64 (>= 1.6.46), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6webenginecore6 (>= 6.6.0), libstdc++6 (>= 13), libwebp7 (>= 1.5.0), libwebpmux3 (>= 1.5.0), libxcb1 (>= 1.9.2), zlib1g (>= 1:1.1.4)",
+    "license": "/usr/share/doc/libqt6webenginecore6-bin/copyright",
+    "method": "extract",
+    "profile": "full",
+    "sha256": "e8fbd1bb53ebf1a51218f4537a6b452355320712af1e0405710f20ab84099bc9",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webengine/libqt6webenginecore6-bin_6.8.2+dfsg-4_amd64.deb",
+    "version": "6.8.2+dfsg-4"
+  },
+  "libqt6webenginewidgets6": {
+    "arch": "amd64",
+    "depends": "libqt6webengine6-data (= 6.8.2+dfsg-4), libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2+dfsg~), libqt6gui6 (>= 6.8.2+dfsg~), libqt6printsupport6 (>= 6.8.2+dfsg~), libqt6quick6 (>= 6.8.2+dfsg~), libqt6quickwidgets6 (>= 6.8.2+dfsg~), libqt6webenginecore6 (>= 6.8.2), libqt6webenginecore6-bin (>= 6.8.2), libqt6widgets6 (>= 6.8.2+dfsg~), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2), qt6-webengine-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6webenginewidgets6/copyright",
+    "method": "extract",
+    "profile": "full",
+    "sha256": "c33ba26ceabba8ee347f30ff0f1df3b9314ff92c22f91e51f7952b242ff18f53",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-webengine/libqt6webenginewidgets6_6.8.2+dfsg-4_amd64.deb",
+    "version": "6.8.2+dfsg-4"
+  },
+  "libqt6widgets6": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.35), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libstdc++6 (>= 12), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/libqt6widgets6/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "f61ccd0c809a665a6061c6a28d265965e8712e616599a81e50699ff8394afeea",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/libqt6widgets6_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "libshiboken6-py3-6.8": {
+    "arch": "amd64",
+    "depends": "python3 (>= 3~), python3:any, libc6 (>= 2.38), libclang1-19 (>= 1:9~svn360566-1~), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2), libstdc++6 (>= 14), libxml2 (>= 2.7.4), libxslt1.1 (>= 1.1.25)",
+    "license": "/usr/share/doc/libshiboken6-py3-6.8/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "4ac697218e28dc0cf1945e1f2828de813b09449b61e871cf606f38aa83d85ba9",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/libshiboken6-py3-6.8_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "libxcb-cursor0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.38), libxcb-image0 (>= 0.2.1), libxcb-render-util0, libxcb-render0, libxcb1",
+    "license": "/usr/share/doc/libxcb-cursor0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "e0c77e6e96843581ff2668dc9a10f676be0e78209ef198e98646184858efe164",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-cursor/libxcb-cursor0_0.1.5-1_amd64.deb",
+    "version": "0.1.5-1"
+  },
+  "libxcb-icccm4": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.2.5), libxcb1",
+    "license": "/usr/share/doc/libxcb-icccm4/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "28f04c7fa76939bbc03fbaa1191dc58200c0c894d48ac6105a7039ba4d223b4a",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-wm/libxcb-icccm4_0.4.2-1_amd64.deb",
+    "version": "0.4.2-1"
+  },
+  "libxcb-image0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb-shm0, libxcb-util1 (>= 0.4.0), libxcb1",
+    "license": "/usr/share/doc/libxcb-image0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "81e2654e1b1da5cff9ea2bf46970a46eb5c81f1e35b1356691705e8cd6ab3ed6",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-image/libxcb-image0_0.4.0-2+b2_amd64.deb",
+    "version": "0.4.0-2+b2"
+  },
+  "libxcb-keysyms1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.2.5), libxcb1",
+    "license": "/usr/share/doc/libxcb-keysyms1/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "6989138382e5b9966aa731db68f851858c1d40cf8c98d7e5d7952c9e5a09d710",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-keysyms/libxcb-keysyms1_0.4.1-1_amd64.deb",
+    "version": "0.4.1-1"
+  },
+  "libxcb-render-util0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.4), libxcb-render0, libxcb1",
+    "license": "/usr/share/doc/libxcb-render-util0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "9bdd6247e45cea5047e4da883dabf168366474fb1b00a37bb194359ca1f975ab",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util-renderutil/libxcb-render-util0_0.3.10-1_amd64.deb",
+    "version": "0.3.10-1"
+  },
+  "libxcb-util1": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.8), libxcb1",
+    "license": "/usr/share/doc/libxcb-util1/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "c242371fdfc806aa5599290150c6008a723c9b0fdb34ac6688f1a4083682172a",
+    "url": "https://deb.debian.org/debian/pool/main/x/xcb-util/libxcb-util1_0.4.1-1_amd64.deb",
+    "version": "0.4.1-1"
+  },
+  "libxcb-xinput0": {
+    "arch": "amd64",
+    "depends": "libc6 (>= 2.14), libxcb1 (>= 1.8)",
+    "license": "/usr/share/doc/libxcb-xinput0/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "10f588b006a5a1a527c9971f4e9712d9aac12b98acd5d65c3f7b53a10ac36198",
+    "url": "https://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-xinput0_1.17.0-2+b1_amd64.deb",
+    "version": "1.17.0-2+b1"
+  },
+  "lwip-2.2.1.tar.xz": {
+    "arch": "amd64",
+    "config": "runtime/net/build.sh",
+    "depends": "GCC, binutils, musl",
+    "license": "BSD-3-Clause",
+    "method": "source",
+    "profile": "minimal",
+    "sha256": "83729c274c499d3348e9fbbe043a3113f3fa8953e7efddc7c21c7fcbb1f2b7b1",
+    "url": "https://deb.debian.org/debian/pool/main/l/lwip/lwip_2.2.1+dfsg1.orig.tar.xz",
+    "version": "2.2.1"
+  },
+  "msgpack-1.1.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+    "arch": "amd64",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "9d592d06e3cc2f537ceeeb23d38799c6ad83255289bb84c2e5792e5a8dea268a",
+    "url": "https://files.pythonhosted.org/packages/20/22/2ebae7ae43cd8f2debc35c631172ddf14e2a87ffcc04cf43ff9df9fff0d3/msgpack-1.1.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "version": "1.1.1"
+  },
+  "musl.tar.gz": {
+    "arch": "amd64",
+    "config": "runtime/cpython/libc.sh",
+    "depends": "GCC, binutils",
+    "license": "MIT and notices",
+    "method": "source",
+    "profile": "minimal",
+    "sha256": "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4",
+    "url": "https://deb.debian.org/debian/pool/main/m/musl/musl_1.2.5.orig.tar.gz",
+    "version": "1.2.5"
+  },
+  "packaging-25.0-py3-none-any.whl": {
+    "arch": "all",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484",
+    "url": "https://files.pythonhosted.org/packages/20/12/38679034af332785aac8774540895e234f4d07f7545804097de4b666afd8/packaging-25.0-py3-none-any.whl",
+    "version": "25.0"
+  },
+  "python.tar.xz": {
+    "arch": "amd64",
+    "config": "runtime/cpython/build.sh and freethread.sh",
+    "depends": "GCC, binutils, musl",
+    "license": "PSF-2.0 and bundled licenses",
+    "method": "source",
+    "profile": "minimal",
+    "sha256": "93e583f243454e6e9e4588ca2c2662206ad961659863277afcdb96801647d640",
+    "url": "https://www.python.org/ftp/python/3.13.5/Python-3.13.5.tar.xz",
+    "version": "3.13.5"
+  },
+  "python3-pip-whl": {
+    "arch": "all",
+    "depends": "ca-certificates",
+    "license": "/usr/share/doc/python3-pip-whl/copyright",
+    "method": "extract",
+    "profile": "core",
+    "sha256": "e65351935aa4af2b10ae2abb5744f5059e9abad51aea6cd0cb825702010763f7",
+    "url": "https://deb.debian.org/debian/pool/main/p/python-pip/python3-pip-whl_25.1.1+dfsg-1_all.deb",
+    "version": "25.1.1+dfsg-1"
+  },
+  "python3-pyside6.qtcore": {
+    "arch": "amd64",
+    "depends": "python3 (>= 3~), libc6 (>= 2.34), libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5.2), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/python3-pyside6.qtcore/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "7d5e6b8d8641f1333f8194e2392953f878d11c91e73152ef52932ac8db056fbf",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtcore_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtgui": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3 (>= 3~), libc6 (>= 2.35), libgl1, libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/python3-pyside6.qtgui/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "daa8b286a9118d44f5daa492ca566145980aa4e99bbf99de3619e22feae2f3b2",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtgui_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtnetwork": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3 (>= 3~), libc6 (>= 2.4), libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6network6 (>= 6.8.2), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5)",
+    "license": "/usr/share/doc/python3-pyside6.qtnetwork/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "bfd9cf6599dc060f42622cfbe434a63d039a1191a8f113df521af701f4a5d302",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtnetwork_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtprintsupport": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3 (>= 3~), libc6 (>= 2.4), libgl1, libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8), libqt6printsupport6 (>= 6.8.2), libqt6widgets6 (>= 6.8), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5)",
+    "license": "/usr/share/doc/python3-pyside6.qtprintsupport/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "61406040f864e15d4ab5e708de1d523e14619765d417f573ac05dbbfa921d7c8",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtprintsupport_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtwebchannel": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3 (>= 3~), libc6 (>= 2.4), libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6webchannel6 (>= 6.8), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5)",
+    "license": "/usr/share/doc/python3-pyside6.qtwebchannel/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "0a96ac28c05731665ea879d3c9b1931b8f7f52ed30bfa1b56e4e4da514504280",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtwebchannel_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtwebenginecore": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtnetwork, python3-pyside6.qtprintsupport, python3-pyside6.qtwebchannel, python3 (>= 3~), libc6 (>= 2.4), libgl1, libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8), libqt6network6 (>= 6.8), libqt6webenginecore6 (>= 6.8.2), libqt6webenginecore6-bin (>= 6.8.2), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5)",
+    "license": "/usr/share/doc/python3-pyside6.qtwebenginecore/copyright",
+    "method": "extract",
+    "profile": "full",
+    "sha256": "5743872f6eb46b097d20231fb0963d3b43b481674a639de96f7aba6597c7f4d9",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtwebenginecore_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtwebenginewidgets": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtnetwork, python3-pyside6.qtprintsupport, python3-pyside6.qtwebchannel, python3-pyside6.qtwebenginecore, python3-pyside6.qtwidgets, python3 (>= 3~), libc6 (>= 2.4), libgl1, libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8), libqt6webenginewidgets6 (>= 6.8), libqt6widgets6 (>= 6.8), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5)",
+    "license": "/usr/share/doc/python3-pyside6.qtwebenginewidgets/copyright",
+    "method": "extract",
+    "profile": "full",
+    "sha256": "45b7b43595624739c0aff42c7e67bc3142a5de5bcc13e14edace12e8232fc645",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtwebenginewidgets_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "python3-pyside6.qtwidgets": {
+    "arch": "amd64",
+    "depends": "python3-pyside6.qtcore, python3-pyside6.qtgui, python3 (>= 3~), libc6 (>= 2.4), libgl1, libpyside6-py3-6.8 (>= 6.8.2.1), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8), libqt6widgets6 (>= 6.8.2), libshiboken6-py3-6.8 (>= 6.8.2.1), libstdc++6 (>= 5)",
+    "license": "/usr/share/doc/python3-pyside6.qtwidgets/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "29a5b706c8924c1373408ff0294aa95e94c4d69225df4d0a489c9ec828e6d2e8",
+    "url": "https://deb.debian.org/debian/pool/main/p/pyside6/python3-pyside6.qtwidgets_6.8.2.1-4_amd64.deb",
+    "version": "6.8.2.1-4"
+  },
+  "qt6-qpa-plugins": {
+    "arch": "amd64",
+    "depends": "fontconfig, libc6 (>= 2.14), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.3.1), libqt6network6 (>= 6.1.2), libstdc++6 (>= 5), qt6-base-private-abi (= 6.8.2)",
+    "license": "/usr/share/doc/qt6-qpa-plugins/copyright",
+    "method": "extract",
+    "profile": "desktop",
+    "sha256": "889a9ad2ab513fe26b317ac22959b1c372e090e79d165858fba4b036b6278f5e",
+    "url": "https://deb.debian.org/debian/pool/main/q/qt6-base/qt6-qpa-plugins_6.8.2+dfsg-9+deb13u2_amd64.deb",
+    "version": "6.8.2+dfsg-9+deb13u2"
+  },
+  "regex-2024.11.6-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+    "arch": "amd64",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "3cde6e9f2580eb1665965ce9bf17ff4952f34f5b126beb509fee8f4e994f143c",
+    "url": "https://files.pythonhosted.org/packages/db/60/1eeca2074f5b87df394fccaa432ae3fc06c9c9bfa97c5051aed70e6e00c2/regex-2024.11.6-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "version": "2024.11.6"
+  },
+  "ujson-5.10.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+    "arch": "amd64",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "d7d0e0ceeb8fe2468c70ec0c37b439dd554e2aa539a8a56365fd761edb418988",
+    "url": "https://files.pythonhosted.org/packages/b4/9d/8061934f960cdb6dd55f0b3ceeff207fcc48c64f58b43403777ad5623d9e/ujson-5.10.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "version": "5.10.0"
+  },
+  "xxhash-3.5.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+    "arch": "amd64",
+    "depends": "CPython 3.13",
+    "license": "wheel .dist-info/licenses or LICENSE",
+    "method": "wheel",
+    "profile": "core",
+    "sha256": "07fda5de378626e502b42b311b049848c2ef38784d0d67b6f30bb5008642f8eb",
+    "url": "https://files.pythonhosted.org/packages/b4/0e/15c243775342ce840b9ba34aceace06a1148fa1630cd8ca269e3223987f5/xxhash-3.5.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "version": "3.5.0"
+  }
+}

@@ -115,6 +115,10 @@ def scan(reg, info):
         except Exception as err:
             reg.log("WARNING", "MCFG " + str(err))
     seen = set()
+    # Firmware can hide LPSS function zero while still describing a device
+    # on function one. Only check the extra function at declared slots.
+    buses = {row[0] for row in info.get("i2c", ())}
+    extra = {slot for slot, name in ((0x15, "I2C1"), (0x19, "I2C5")) if name in buses}
     pending = [(0, None)]
     result = []
     while pending:
@@ -127,11 +131,15 @@ def scan(reg, info):
             if a <= bus <= b:
                 ecam = addr
         for slot in range(32):
+            check_one = bus == 0 and slot in extra
+            last = 7
             for fn in range(8):
+                if fn > last:
+                    break
                 d = Function(bus, slot, fn, parent, ecam)
                 if d.config(0, 2) == 65535:
                     if fn == 0:
-                        break
+                        last = int(check_one)
                     continue
                 try:
                     d.inspect()
@@ -143,5 +151,5 @@ def scan(reg, info):
                 except Exception as e:
                     reg.log("ERROR", d.name + " PCI " + str(e))
                 if fn == 0 and not d.config(14, 1) & 128:
-                    break
+                    last = int(check_one)
     return result

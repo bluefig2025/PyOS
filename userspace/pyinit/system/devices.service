@@ -1,0 +1,9 @@
+[Unit]
+Description=Monitor devices
+Requires=basic.target
+[Service]
+ExecStart=/bin/python -m pyagent devices
+Restart=on-failure
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

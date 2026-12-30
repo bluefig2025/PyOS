@@ -34,6 +34,9 @@ int main(void) {
   assert(s.available == 4 * 4096);
   assert(!pmm_release(&s, 0x204000, 4));
   assert(pmm_allocate(&s, 8) == 0x200000);
+  b.pack = 0x200017; b.pack_size = 512;
+  assert(pmm_init(&s, &b) < 0);
+  b.pack_size = 0;
   b.heap = 0x200000;
   b.heap_size = 4096;
   assert(pmm_init(&s, &b) < 0);

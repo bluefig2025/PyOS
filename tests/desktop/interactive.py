@@ -145,6 +145,11 @@ def main():
         g.cmd("cat /etc/desktop.conf", "1 0 1 ")
         after = g.shot("settings")
         strip = slice(1024 * 48 * 3, 1024 * 80 * 3)
+        # The preference write can complete before the compositor presents.
+        for _ in range(12):
+            if before[strip] != after[strip]:
+                break
+            after = g.shot("settings")
         assert before[strip] != after[strip]
         g.close()
         g.cmd("pycalculator")
@@ -177,7 +182,7 @@ def main():
         )
         g.power("shutdown")
     if args.screenshots:
-        dest = ROOT / "dist/screenshots"
+        dest = ROOT / "build/screenshots"
         dest.mkdir(exist_ok=True)
         for name in (
             "clean",

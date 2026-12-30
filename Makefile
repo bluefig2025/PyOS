@@ -1,38 +1,27 @@
 SHELL := /bin/bash
+.DEFAULT_GOAL := iso
 VERSION := $(shell cat VERSION)
-CC ?= gcc
 BUILD_TYPE ?= development
-DEBUG_LOGGING ?= 1
-APPS ?= 1
-export APPS NETWORK
-JOBS ?= $(shell nproc)
-PYOS_TOOLCHAIN ?= $(HOME)/.cache/pyos/3.13.5-musl-1.2.5
-export PYOS_TOOLCHAIN JOBS BUILD_TYPE
-export QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL
-.PHONY: help deps configure build image iso run run-serial debug test test-boot clean distclean audit
+PROFILE ?= $(if $(filter 0,$(APPS)),minimal,full)
+BUILD_DIR ?= build
+DIST_DIR ?= dist
+CACHE_DIR ?= $(HOME)/.cache/pyos
+JOBS ?= $(patsubst -j%,%,$(firstword $(filter -j%,$(MAKEFLAGS))))
+export PROFILE BUILD_TYPE BUILD_DIR DIST_DIR CACHE_DIR JOBS LOW_MEMORY DEBUG_LOGGING OFFLINE BUILD_ID
+export PYTHONDONTWRITEBYTECODE=1
+APPS := $(if $(filter minimal,$(PROFILE)),0,1)
+export APPS
+stages := check-deps configure toolchain kernel bootloader runtime userspace applications iso checksum clean distclean cache-clean
+.PHONY: $(stages) help deps build image run run-serial debug test test-boot test-hardware audit
 help:
-	@echo 'PyOS: deps configure build image iso run run-serial debug test test-boot audit clean distclean desktop run-desktop test-graphics test-input test-desktop test-desktop-boot test-stress screenshots test-storage test-storage-guest test-persistence test-processes test-apps data-disk release'
-	@echo 'Options: APPS NETWORK CC BUILD_TYPE QEMU OVMF_CODE OVMF_VARS MEMORY CPUS ACCEL (auto/kvm/tcg)'
+	@echo "make [PROFILE=minimal|core|desktop|full] [JOBS=N] [OFFLINE=1]"
+	@echo "deps $(stages) run debug test test-boot test-hardware test-browser installed"
 deps:
 	bash scripts/deps.sh
-configure:
-	bash runtime/cpython/build.sh
-	bash runtime/cpython/libc.sh
-	python3 tools/configure.py --build-type $(BUILD_TYPE) --debug-logging $(DEBUG_LOGGING)
-build: configure
-	bash runtime/cpython/link.sh
-	mkdir -p build dist
-	$(CC) -I/usr/include/efi -I/usr/include/efi/x86_64 -Ihal/include -fpic -fshort-wchar -mno-red-zone -fno-stack-protector -DEFI_FUNCTION_WRAPPER -g -c boot/uefi/main.c -o build/loader.o
-	ld -nostdlib -znocombreloc -T /usr/lib/elf_x86_64_efi.lds -shared -Bsymbolic /usr/lib/crt0-efi-x86_64.o build/loader.o -L/usr/lib -lefi -lgnuefi -o build/loader.so
-	objcopy -j .text -j .rodata -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j .reloc --target=efi-app-x86_64 build/loader.so build/BOOTX64.EFI
-	objcopy --strip-debug build/cp/kernel.elf dist/PyOS-$(VERSION)-x86_64.elf
-image: build
-ifeq ($(APPS),1)
-	bash runtime/apps/fetch.sh
-	python3 runtime/apps/bundle.py
-endif
-	python3 tools/image.py
-iso: image
+$(stages):
+	@python3 tools/build.py $@
+build: kernel bootloader
+image: iso
 run: image
 	python3 tools/run.py
 run-serial: image
@@ -41,17 +30,21 @@ debug: image
 	python3 tools/run.py --serial --debug
 test:
 	python3 -m unittest discover -s tests/unit -v
-	$(CC) -std=c11 -Wall -Wextra -Ihal/include tests/native.c hal/x86_64/memory/physical.c -o /tmp/pyos-native-test
-	/tmp/pyos-native-test
-test-boot: image
-	python3 tests/boot/test_boot.py
+	@set -e; tmp=$$(mktemp -d); trap 'rm -f "$$tmp/native"; rmdir "$$tmp"' EXIT; \
+	$(CC) -std=c11 -Wall -Wextra -Ihal/include tests/native.c hal/x86_64/memory/physical.c -o "$$tmp/native"; "$$tmp/native"
+.PHONY: bench test-webengine
+bench: iso
+	python3 tests/desktop/bench.py
+test-webengine: iso
+	python3 tests/desktop/webengine.py
+test-boot: iso
+	python3 tests/boot/smoke_iso.py
+test-hardware: iso
+	python3 tests/boot/hardware.py
+	python3 tests/storage/nvme.py
+	python3 tests/storage/sdcard.py
 audit:
 	python3 tools/audit.py
-clean:
-	rm -rf build
-distclean: clean
-	rm -rf dist
-
 .PHONY: desktop run-desktop test-graphics test-input test-desktop test-desktop-boot screenshots release test-stress
 desktop: image
 run-desktop: run
@@ -60,28 +53,67 @@ test-graphics:
 test-input:
 	python3 -m unittest discover -s tests/desktop -p test_input.py -v
 test-desktop-boot: image
+ifeq ($(APPS),1)
+	python3 tests/desktop/live_iso.py
+	python3 tests/desktop/xmain.py --modes
+	python3 tests/desktop/resolution.py
 	python3 tests/desktop/modes.py
+endif
+	PYOS_CLASSIC=1 python3 tests/desktop/modes.py
 test-desktop screenshots: image
-	python3 tests/desktop/interactive.py --screenshots
-	python3 tests/desktop/workspaces.py --screenshots
-.PHONY: test-apps test-processes
+ifeq ($(APPS),1)
+	python3 tests/desktop/xmain.py
+	python3 tests/desktop/qt_desktop.py
+endif
+	PYOS_CLASSIC=1 python3 tests/desktop/interactive.py --screenshots
+	PYOS_CLASSIC=1 python3 tests/desktop/workspaces.py --screenshots
+.PHONY: test-apps test-browser test-processes
+test-browser: image
+	python3 tests/desktop/test_browser.py
+	python3 tests/desktop/browser.py
+	python3 tests/desktop/webengine.py
 test-apps: image
 	python3 tests/desktop/apps.py
+	python3 tests/desktop/xmain.py
+	python3 tests/desktop/qt_desktop.py
+.PHONY: test-unix test-ipv6-live
+test-unix: image
+	python3 tests/desktop/permissions.py
+	python3 tests/desktop/unix_runtime.py
+test-ipv6-live: image
+	python3 tests/desktop/external_ipv6.py
 test-processes: image
-	python3 tests/desktop/processes.py --screenshots
-	python3 tests/desktop/processes.py --tcg
-	python3 tests/desktop/multicore.py
+	PYOS_CLASSIC=1 python3 tests/desktop/processes.py --screenshots
+	PYOS_CLASSIC=1 python3 tests/desktop/processes.py --tcg
+	PYOS_CLASSIC=1 python3 tests/desktop/multicore.py
 test-stress: image
-	python3 tests/desktop/stress.py
-release: image
-	python3 tools/report.py
-	python3 tools/package_windows.py
+	PYOS_CLASSIC=1 python3 tests/desktop/stress.py
+release: export BUILD_TYPE := release
+release: iso
 .PHONY: test-storage test-storage-guest test-persistence data-disk
 test-storage:
 	python3 -m unittest discover -s tests/storage -p test_storage.py -v
 test-storage-guest: image
 	python3 tests/storage/guest_storage.py
 test-persistence: image
-	python3 tests/storage/persistence.py
+	PYOS_CLASSIC=1 python3 tests/storage/persistence.py
 data-disk:
 	python3 tools/data_disk.py
+
+.PHONY: test-system-tools kernel installed rootfs repository test-ext2 test-pyinit test-journal test-services test-packages test-utils test-installer test-login
+installed rootfs: image
+	python3 tools/installed_image.py
+repository:
+	python3 tools/repository.py
+test-ext2:
+	python3 tests/storage/ext2_check.py
+	python3 tests/storage/system_checks.py
+test-pyinit test-journal test-services test-packages test-utils: image
+	python3 tests/desktop/init_guest.py
+	python3 tests/storage/units.py
+test-installer: image
+	python3 tests/storage/installation.py
+test-login: image
+	python3 tests/desktop/signin.py
+test-system-tools: image
+	python3 tests/desktop/system_tools.py

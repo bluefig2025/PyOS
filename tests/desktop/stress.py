@@ -1,6 +1,6 @@
 """Interactive stress on an actual Q35 guest. All frame times come from PIT."""
 
-from guest import DesktopGuest, time
+from guest import DesktopGuest, time, wait
 import os
 
 
@@ -59,7 +59,7 @@ def main():
                 )
             g.event(events, 0.018)
             g.move(460 + j * 10, 351, 0.005)
-        g.check("a.line.text=='a'*144")
+        wait(g, "a.line.text=='a'*144", 5)
         g.close()
         g.cmd(
             "kpython -c \"from pyos import filesystem as f; f.write('/tmp/large', ('abcdef'+chr(10))*6000)\""

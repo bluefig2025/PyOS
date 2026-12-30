@@ -1,0 +1,3 @@
+[Socket]
+ListenStream=/run/pyinit/services/version
+Unit=version.service

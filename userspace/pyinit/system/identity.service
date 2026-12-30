@@ -1,0 +1,7 @@
+[Unit]
+Description=Print the system name
+[Service]
+Type=oneshot
+ExecStart=/bin/uname -a
+[Install]
+WantedBy=multi-user.target

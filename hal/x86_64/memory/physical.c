@@ -19,10 +19,10 @@ int pmm_init(pmm_state *s, const boot_info *b) {
         end > 0x100000000ULL)
       continue;
     /* Defensive exclusions even for a malformed map labelling these usable. */
-    uint64_t starts[4] = {b->heap, b->stack, b->map, b->framebuffer};
-    uint64_t sizes[4] = {b->heap_size, b->stack_size, b->map_size,
-                         b->framebuffer_size};
-    for (unsigned i = 0; i < 4; i++)
+    uint64_t starts[5] = {b->heap, b->stack, b->map, b->framebuffer, b->pack};
+    uint64_t sizes[5] = {b->heap_size, b->stack_size, b->map_size,
+                         b->framebuffer_size,b->pack_size};
+    for (unsigned i = 0; i < 5; i++)
       if (sizes[i] && d->physical < starts[i] + sizes[i] && end > starts[i])
         return -1;
     for (unsigned i = 0; i < s->count; i++)
@@ -30,7 +30,7 @@ int pmm_init(pmm_state *s, const boot_info *b) {
         return -1;
     if (s->count == PMM_REGIONS)
       return -1;
-    s->regions[s->count++] = (pmm_region){d->physical, end};
+    s->regions[s->count++] = (pmm_region){d->physical, end, d->physical / 4096};
     s->available += d->pages * 4096;
   }
   s->initial = s->available;
@@ -48,7 +48,8 @@ uint64_t pmm_allocate(pmm_state *s, size_t count) {
   if (!count || count > s->available / 4096)
     return 0;
   for (unsigned i = 0; i < s->count; i++) {
-    size_t start = s->regions[i].start / 4096, end = s->regions[i].end / 4096;
+    // Avoid rescanning every committed page during a run of large mappings.
+    size_t start = s->regions[i].first_free, end = s->regions[i].end / 4096;
     for (size_t p = start; p + count <= end;) {
       size_t j = 0;
       while (j < count && !frame(s, p + j))
@@ -56,11 +57,15 @@ uint64_t pmm_allocate(pmm_state *s, size_t count) {
       if (j == count) {
         for (j = 0; j < count; j++)
           mark(s, p + j, j ? 2 : 1);
+        if (p == start || count == 1)
+          s->regions[i].first_free = p + count;
         s->available -= 4096 * count;
         return 4096 * p;
       }
       p += j + 1;
     }
+    if (count == 1)
+      s->regions[i].first_free = end;
   }
   return 0;
 }
@@ -76,6 +81,11 @@ int pmm_release(pmm_state *s, uint64_t addr, size_t count) {
     return -1;
   for (size_t j = 0; j < count; j++)
     mark(s, p + j, 0);
+  for (unsigned i = 0; i < s->count; ++i) {
+    pmm_region *region = &s->regions[i];
+    if (region->start <= addr && addr < region->end && p < region->first_free)
+      region->first_free = p;
+  }
   s->available += count * 4096;
   return 0;
 }

@@ -97,7 +97,8 @@ class Window(Widget):
         from desktop.art import WHITE
 
         s.rect(0, 0, self.w, 38, 0x1D2640 if active else 0x30374C)
-        if self.spec[0] == "qt":
+        if getattr(self,"app","")=="x11":s.text(14,10,"X",WHITE,bold)
+        elif self.spec[0] == "qt":
             s.text(14, 10, "Qt", 0x70E3C6, bold)
         else:
             s.sprite(14, 9, 20, icons.small[self.desktop.registry.index(self.spec)])
@@ -163,6 +164,14 @@ class Window(Widget):
             elif k == "ESC":
                 self.menu = None
             self.invalidate()
+            return
+        if e.kind == "MOUSE_WHEEL":
+            for item in self.children:
+                if isinstance(item, Scrollbar) and item.enabled and e.dy:
+                    item.position = max(0, min(item.maximum, item.position + 3 * e.dy))
+                    item.changed(item.position)
+                    self.invalidate()
+                    break
             return
         if k:
             if k == "TAB" and self.children:

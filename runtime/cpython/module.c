@@ -7,6 +7,15 @@ static Obj ticks(size_t nargs, Obj const *args) {
   return unsigned_integer(timer_ticks * 10);
 }
 METHOD(ticks, 0, 0)
+static Obj check_timer(size_t nargs, Obj const *args) {
+  const char *source = timer_probe();
+  return source ? string(source, strlen(source)) : Py_None;
+}
+METHOD(check_timer, 0, 0)
+static Obj local_timer(size_t nargs, Obj const *args) {
+  return boolean(start_local_timer());
+}
+METHOD(local_timer, 0, 0)
 static Obj memory(size_t nargs, Obj const *args) {
 
   Obj v[4] = {unsigned_integer(physical_total), unsigned_integer(physical_free),
@@ -29,9 +38,18 @@ static Obj allocate(size_t nargs, Obj const *args) {
 METHOD(allocate, 1, 1)
 static Obj serial_read(size_t nargs, Obj const *args) {
 
-  return integer((in8(0x3fd) & 1) ? in8(0x3f8) : -1);
+  unsigned status = in8(0x3fd);
+  return integer(status != 255 && (status & 1) ? in8(0x3f8) : -1);
 }
 METHOD(serial_read, 0, 0)
+static Obj usb_input(size_t nargs, Obj const *args) {
+  long code = number(args[0]);
+  if (code < 0 || code > 511 || !(boot->flags & (USB_BOOT | PROTECT)))
+    invalid("USB input");
+  input_push(code);
+  return Py_None;
+}
+METHOD(usb_input, 1, 1)
 static Obj key_read(size_t nargs, Obj const *args) {
   return integer(keyboard_read());
 }
@@ -50,6 +68,20 @@ static Obj framebuffer(size_t nargs, Obj const *args) {
   return tuple(4, v);
 }
 METHOD(framebuffer, 0, 0)
+// Privileged driver has checked the QEMU BAR, VRAM size and read-back.
+// Update the bounds used by the compositor, text console and panic renderer.
+static Obj scanout(size_t nargs, Obj const *args) {
+  long w = number(args[0]), h = number(args[1]);
+  if (w < 800 || w > 1920 || h < 600 || h > 1080 || (w & 7) ||
+      !boot->framebuffer || boot->framebuffer > 0x100000000ULL - (8 << 20) ||
+      boot->pixel_format != 1)
+    invalid("invalid VGA geometry");
+  boot->framebuffer_size = w * h * 4;
+  boot->width = boot->stride = w;
+  boot->height = h;
+  return Py_None;
+}
+METHOD(scanout, 2, 2)
 static uint32_t color(Obj obj) {
   uint32_t rgb = number(obj) & 0xffffff;
   if (boot->pixel_format == 0)
@@ -120,17 +152,25 @@ static Obj manual_panic(size_t nargs, Obj const *args) { panic_manual(); }
 METHOD(manual_panic, 0, 0)
 static Obj reboot(size_t nargs, Obj const *args) {
 
+  // Only the Windows WHPX launcher supplies the W marker and exit port.
+  // It restarts the VM with the same disks and variable store on status 85.
+  if (boot->flags & HOST_RESET)
+    out8(0x501, 42);
   out8(0xcf9, 6);
   panic("platform reset returned");
 }
 METHOD(reboot, 0, 0)
 static Obj power_down(size_t nargs, Obj const *args) {
+  if (nargs && !number(args[0])) {
+    for (;;)
+      __asm__ volatile("cli; hlt");
+  }
   /* QEMU q35 ICH9 PM control register, no general ACPI claim. */
   out8(0x604, 0);
   __asm__ volatile("outw %0,%1" ::"a"((uint16_t)0x2000), "Nd"((uint16_t)0x604));
   raise_error(PyExc_RuntimeError, "Q35 poweroff unsupported on this platform");
 }
-METHOD(power_down, 0, 0)
+METHOD(power_down, 0, 1)
 static Obj vendor(size_t nargs, Obj const *args) {
 
   uint32_t a, b, c, d;
@@ -216,12 +256,36 @@ METHOD(heap_usage, 0, 0)
 #include "process_api.h"
 #include "net.h"
 
+static Obj boot_info_api(size_t nargs, Obj const *args) {
+  unsigned a,b,c,d;
+  __asm__ volatile("cpuid":"=a"(a),"=b"(b),"=c"(c),"=d"(d):"a"(1));
+  char vendor[48]={0};
+  for (unsigned i=0;i<47 && boot->firmware[i];i++)
+    vendor[i]=boot->firmware[i]<128?boot->firmware[i]:'?';
+  Obj fields[]={integer(boot->flags),string(boot->params,strlen(boot->params)),
+    string(boot->identity,strlen(boot->identity)),unsigned_integer(boot->pack_size),
+    unsigned_integer(boot->map_size/boot->desc_size),string(vendor,strlen(vendor)),
+    unsigned_integer(boot->revision),unsigned_integer(boot->fw_revision),
+    unsigned_integer(a),unsigned_integer(boot->framebuffer)};
+  return tuple(10,fields);
+}
+METHOD(boot_info_api,0,0)
+static Obj board_info(size_t nargs, Obj const *args) {
+  Obj names[] = {string(boot->product, strnlen(boot->product, 64)),
+                 string(boot->board, strnlen(boot->board, 64))};
+  return tuple(2, names);
+}
+METHOD(board_info, 0, 0)
+
 static PyMethodDef methods[] = {
+    {"boot_info",wrap_boot_info_api,METH_VARARGS,NULL},
+    {"board_info", wrap_board_info, METH_VARARGS, NULL},
     {"net",wrap_net,METH_VARARGS,NULL},
     {"app", wrap_app, METH_VARARGS, NULL},
     {"pixels", wrap_pixels, METH_VARARGS, NULL},
     {"mask", wrap_mask, METH_VARARGS, NULL},
     {"present", wrap_present, METH_VARARGS, NULL},
+    {"usb_input", wrap_usb_input, METH_VARARGS, NULL},
     {"input_byte", wrap_input_byte, METH_VARARGS, NULL},
     {"input_info", wrap_input_info, METH_VARARGS, NULL},
     {"layer", wrap_layer, METH_VARARGS, NULL},
@@ -235,6 +299,7 @@ static PyMethodDef methods[] = {
     {"physical", wrap_hw_physical, METH_VARARGS, NULL},
     {"reg", wrap_hw_reg, METH_VARARGS, NULL},
     {"port", wrap_hw_port, METH_VARARGS, NULL},
+    {"ide_read", wrap_hw_ide_read, METH_VARARGS, NULL},
     {"dma_copy", wrap_hw_dma_copy, METH_VARARGS, NULL},
     {"fence", wrap_hw_fence, METH_VARARGS, NULL},
     {"irqs", wrap_hw_irqs, METH_VARARGS, NULL},
@@ -252,11 +317,14 @@ static PyMethodDef methods[] = {
     {"reply", wrap_reply, METH_VARARGS, NULL},
     {"pending", wrap_pending, METH_VARARGS, NULL},
     {"ticks_ms", wrap_ticks, METH_VARARGS, NULL},
+    {"check_timer", wrap_check_timer, METH_VARARGS, NULL},
+    {"local_timer", wrap_local_timer, METH_VARARGS, NULL},
     {"memory", wrap_memory, METH_VARARGS, NULL},
     {"alloc_pages", wrap_allocate, METH_VARARGS, NULL},
     {"serial_read", wrap_serial_read, METH_VARARGS, NULL},
     {"keyboard_read", wrap_key_read, METH_VARARGS, NULL},
     {"idle", wrap_idle, METH_VARARGS, NULL},
+    {"scanout", wrap_scanout, METH_VARARGS, NULL},
     {"framebuffer", wrap_framebuffer, METH_VARARGS, NULL},
     {"fill", wrap_fill, METH_VARARGS, NULL},
     {"glyph", wrap_glyph, METH_VARARGS, NULL},

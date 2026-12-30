@@ -19,7 +19,12 @@ def report():
         pid, name, state, slices, preempt, status = p[:6]
         if state == "request":
             if pid in elf.running:
-                state = "input" if elf.running[pid].waiting else "app"
+                app = elf.running[pid]
+                if name == "child":
+                    name = app.exe.split("/")[-1]
+                    if app.parent and app.parent.pid == 1 and b"pyagent" in app.cmdline:
+                        name = "pyagent-" + app.cmdline.split(b"\0")[-2].decode(errors="replace")
+                state = "input" if app.waiting else "app"
             else:
                 state = "event" if p[12] else "file I/O"
         lines.append(
@@ -217,6 +222,8 @@ def command(action):
             raise ValueError("expected PID")
         pid = int(argv[0])
         p = status(pid)
+        if pid == 1:
+            raise OSError(1, "protected init")
         if p[12] and (workers.protected(pid) or action != "kill"):
             raise ValueError("managed by the system")
         if action == "kill":
@@ -234,10 +241,18 @@ def command(action):
 
 
 def install(c):
+    from kernel import accounts
+
+    accounts.install(c)
     from kernel import elf
 
     c.commands["qt"] = elf.qt
+    c.commands["x11-mini"] = elf.x11
+    c.commands["x11"] = elf.startx
+    c.commands["startx"] = elf.startx
     c.commands["python3"] = elf.launch
+    c.commands["python3t"] = lambda argv, ctx: elf.launch(argv, ctx, elf.FREE)
+    c.commands["sh"] = lambda argv, ctx: elf.launch(argv, ctx, "/bin/sh")
     c.commands["pip"] = lambda argv, ctx: elf.launch(["-m", "pip"] + argv, ctx)
     c.commands.update(
         {

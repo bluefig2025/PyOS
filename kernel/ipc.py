@@ -2,6 +2,7 @@
 
 import pyhal
 from kernel.descriptors import Descriptors
+from kernel import accounts
 from kernel.vfs import normalize, under
 from wire import pack, unpack
 
@@ -12,6 +13,7 @@ class Files:
     def __init__(self, fs):
         self.fs = fs
         self.cwd = fs.cwd
+        accounts.init(self, "user")
         self.fd = Descriptors(fs, None)
         fs.retain(self.cwd)
 
@@ -20,12 +22,36 @@ class Files:
             self.fd.close(number)
         self.fs.release(self.cwd)
 
+    def writable(self, path):
+        if not (under(path, "/home/user") or under(path, "/tmp")):
+            raise OSError(13, "outside writable directories")
+
+    def meta(self, path):
+        node = self.fs.node(path)
+        return ((0o40000 if node.directory else 0o100000) | getattr(node, "mode", 0o700), 0)
+
     def path(self, value, write=False):
         p = normalize(value, self.cwd)
         if len(p) > 256 or under(p, "/dev"):
             raise OSError(13, "device access denied")
-        if write and not (under(p, "/home/user") or under(p, "/tmp")):
-            raise OSError(13, "outside writable directories")
+        if under(p, "/users") or under(p, "/tmp") or under(p, "/home/user"):
+            folder = p
+            while folder != "/":
+                if self.fs.exists(folder):
+                    node = self.fs.node(folder)
+                    if hasattr(node, "target"):
+                        raise OSError(40, "symbolic link unsupported")
+                    if folder != p:
+                        accounts.check(self, folder, 1)
+                folder = folder.rsplit("/", 1)[0] or "/"
+            if self.fs.exists(p):
+                accounts.check(self, p, 2 if write else 4)
+                if write:
+                    accounts.parent(self, p, True)
+            elif write:
+                accounts.parent(self, p)
+        if write:
+            self.writable(p)
         return p
 
     def call(self, op, args):
@@ -47,7 +73,14 @@ class Files:
             path, mode = args
             if type(mode) is not str:
                 raise ValueError("mode")
-            return fd.open(self.path(path, mode != "r"), mode)
+            p = self.path(path, mode != "r")
+            create = not f.exists(p)
+            if not create and "+" in mode:
+                accounts.check(self, p, 4)
+            result = fd.open(p, mode)
+            if create:
+                accounts.created(self, p, 0o666)
+            return result
         if op == "chdir":
             path = self.path(args[0])
             if not f.node(path).directory:
@@ -60,8 +93,13 @@ class Files:
             return f.move(self.path(args[0], True), self.path(args[1], True))
         if op == "remove":
             return f.remove(self.path(args[0], True), bool(args[1]))
-        if op in ("listdir", "stat", "mkdir"):
-            return getattr(f, op)(self.path(args[0], op == "mkdir"))
+        if op == "mkdir":
+            p = self.path(args[0], True)
+            f.mkdir(p)
+            accounts.created(self, p, 0o777)
+            return
+        if op in ("listdir", "stat"):
+            return getattr(f, op)(self.path(args[0]))
         raise OSError(38, "unknown operation")
 
 

@@ -269,9 +269,17 @@ def full(root):
         with Guest(disks=[("virtio", path, False)], label="full") as g:
             inline(g, "print(f.persistent.free)", "\n0\n")
             g.cmd("echo test > /home/user/new", "no space left")
-            g.cmd('python -c "bytearray(128*1024*1024)"', "MemoryError")
+            # At 256 MiB a full live image can exhaust pages before Python enters
+            # user mode. Check both layers, then explicitly exercise heap exhaustion.
+            result = g.cmd('python -c "bytearray(128*1024*1024)"')
+            assert "MemoryError" in result or "[Errno 12] Out of memory" in result, result
             g.cmd("cat /home/PYOS.CFG", "mount=/home")
             g.cmd("sync", "sync complete")
+            g.power("shutdown")
+    with patch.dict(os.environ, MEMORY="256M", PYOS_BOOT_OPTIONS="ramboot=minimal"):
+        with Guest("iso", label="low-heap") as g:
+            g.cmd('python -c "bytearray(128*1024*1024)"', "MemoryError")
+            g.cmd('python -c "print(41+1)"', "\n42\n")
             g.power("shutdown")
     inspect(path, offset=0)
     print("PASS full media and heap exhaustion recovery, 256 MiB VM")

@@ -33,8 +33,33 @@ def cd(argv, c):
 
 
 def ls(argv, c):
-    arity(argv, 0, 1)
-    c.stdout.write("  ".join(c.fs.listdir(argv[0] if argv else ".")) + "\n")
+    import stat
+
+    options = set()
+    paths = []
+    for arg in argv:
+        if arg.startswith("-"):
+            options.update(arg[1:])
+        else:
+            paths.append(arg)
+    if options - set("la") or len(paths) > 1:
+        raise ValueError("ls [-la] [path]")
+    fs = c.fs
+    path = fs.path(paths[0] if paths else ".")
+    if fs.node(path).directory:
+        names = [n for n in fs.listdir(path) if "a" in options or not n.startswith(".")]
+    else:
+        names = [path]
+    if "l" not in options:
+        c.stdout.write("  ".join(names) + "\n")
+        return
+    for name in names:
+        item = fs.stat(name if name.startswith("/") else path.rstrip("/") + "/" + name)
+        mode = item["mode"] | (stat.S_IFDIR if item["directory"] else stat.S_IFREG)
+        c.stdout.write(
+            "%s %4d %4d %9d %s\n"
+            % (stat.filemode(mode), item["uid"], item["gid"], item["size"], name)
+        )
 
 
 def cat(argv, c):
@@ -139,7 +164,9 @@ def env(argv, c):
 
 def application_globals(c, filename):
     def output(*values, **kwargs):
-        c.stdout.write(kwargs.get("sep", " ").join(str(v) for v in values) + kwargs.get("end", "\n"))
+        c.stdout.write(
+            kwargs.get("sep", " ").join(str(v) for v in values) + kwargs.get("end", "\n")
+        )
 
     return {
         "fd": getattr(c, "fd", None),
@@ -214,7 +241,13 @@ def shutdown(argv, c):
     import pyhal
 
     quiesce(c)
-    pyhal.shutdown()
+    # Do not issue a Q35-specific power command to an unknown chipset.
+    q35 = any(d.vendor == 0x8086 and d.product == 0x29C0 for d in c.hw.pci)
+    if not q35:
+        c.stdout.graphical = False
+        c.stdout.clear()
+        c.stdout.write("PyOS stopped. You can power off this computer.\n")
+    pyhal.shutdown(int(q35))
 
 
 def register(context):
@@ -250,6 +283,10 @@ def register(context):
 
 
 def quiesce(c):
+    from userspace.pyinit import stop_manager
+    display=getattr(c,"desktop",None)
+    if getattr(display,"x11",False):display.shutdown_session()
+    stop_manager(c)
     c.fs.stopping = True
     try:
         c.fs.sync()
@@ -257,7 +294,9 @@ def quiesce(c):
             d.mount = ""
         for dev in c.hw.pci:
             if dev.instance and dev.state == "ACTIVE":
-                dev.instance.stop()
+                # Live media remain busy until shutdown. Once all writes are
+                # synchronized, stop DMA as on a supervisor restart.
+                dev.instance.quiesce()
         c.log.log("INFO", "Storage synchronized and stopped")
     except Exception as e:
         c.fs.stopping = False

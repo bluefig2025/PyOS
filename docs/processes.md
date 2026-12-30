@@ -1,5 +1,7 @@
 # Processes in PyOS 26.0
 
+[Installed system guide](installed-system.md) · PyOS 26.0 now supports a writable ext2 root, PyInit as PID 1, service control, persistent logs and a signed local package repository. The live boot path still uses a RAM root.
+
 ## Try two jobs
 
 From PyTerminal or the text console, run these commands. The first job runs a
@@ -154,7 +156,7 @@ The supervisor retains its broad identity mapping. Each process has up to
 128 KiB of combined source, arguments and input, 8 KiB of captured output and
 a maximum requested sleep of one day. Output beyond the cap is discarded and
 reported. Interactive input accepts up to 16 KiB per submitted statement.
-There are 32 process slots. Two resident drivers, one process per open window
+There are 64 process slots. Two resident drivers, one process per open window
 and ordinary jobs use this pool. Completed jobs retain a slot until collected. Their physical pages
 are returned immediately upon termination. PIDs increase until reboot and
 do not wrap. Allocation can fail on fragmented physical memory.

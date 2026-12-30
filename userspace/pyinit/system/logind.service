@@ -1,0 +1,9 @@
+[Unit]
+Description=Monitor sessions
+Requires=basic.target
+[Service]
+ExecStart=/bin/python -m pyagent sessions
+Restart=on-failure
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

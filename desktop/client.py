@@ -156,10 +156,10 @@ class Client(Window):
             return self.session.control(*args)
         if op == "system" and app in ("about", "pysettings"):
             return (pyhal.vendor(), f.read("/sys/architecture").strip(),
-                    bool(f.persistent and not f.persistent.ro), pyhal.BUILD_TYPE, pyhal.memory()[1])
+                    bool((f.persistent and not f.persistent.ro) or (getattr(f, "installed", False) and not f.mounts["/"].ro)), pyhal.BUILD_TYPE, pyhal.memory()[1])
         if op == "settings" and app == "pysettings":
             values = args[0]
-            if len(values) != 7 or not all(type(v) is int and 0 <= v < m for v, m in zip(values, (4,3,2,3,2,3,2))):
+            if len(values) != 7 or not all(type(v) is int and 0 <= v < m for v, m in zip(values, d.setting_limits)):
                 raise ValueError("invalid settings")
             old, d.settings = d.settings, values
             try:
@@ -171,17 +171,19 @@ class Client(Window):
             return
         if op == "copy" and app in ("pyterminal", "pyedit"):
             return d.clipboard.set(args[0])
-        if app == "pytop":
+        if app in ("pytop","pymonitor"):
             if op == "monitor":
                 return self.monitor()
             if op == "ticks":
                 return pyhal.user_ticks()
             if op == "manage":
                 pid, done = args
-                if pid == self.pid or workers.protected(pid):
+                if pid in (self.pid,1) or workers.protected(pid):
                     raise OSError("protected service")
                 return (processes.reap if done else processes.stop)(pid)
         if app == "pyedit":
+            if op == "meta":
+                return f.stat(args[0])
             if op == "track":
                 path = f.path(args[0]) if args[0] else None
                 if path:
@@ -200,7 +202,7 @@ class Client(Window):
             if op == "writetext":
                 return f.write(*args)
         if app == "pyfiles":
-            if op == "launch" and args[0] in ("pyedit", "pydisk"):
+            if op == "launch" and args[0] in ("pyedit", "pydisk", "pybrowser"):
                 d.launch(*args)
                 return
             if op == "normalize":
@@ -219,9 +221,11 @@ class Client(Window):
                 if vol.ro:
                     status += "   /   Read only"
                 return status + "   /   %d block devices" % len(f.disks)
-            if op in ("meta", "mkdir", "copyfile", "move", "remove"):
-                return getattr(f, {"meta":"stat", "copyfile":"copy"}.get(op, op))(*args)
-        if app == "pydisk":
+            if op == "meta":
+                return f.stat(args[0])
+            if op in ("mkdir", "copyfile", "move", "remove"):
+                return getattr(f, {"copyfile":"copy"}.get(op, op))(*args)
+        if app in ("pydisk","pydisks","pyinstaller"):
             if op == "inventory":
                 return self.inventory()
             if op == "toggle":
@@ -234,7 +238,7 @@ class Client(Window):
                         f.mkdir(path)
                     f.attach(disk.name, path, True)
                 for win in d.windows:
-                    if win.app == "pyfiles":
+                    if win.app == "pyfiles" and hasattr(win, "send"):
                         win.send("refresh")
                 return
         raise OSError(13, "unsupported window request")
@@ -249,7 +253,7 @@ class Client(Window):
             row = {k: getattr(x, k, "") for k in ("name","driver","sector","fstype","mount","label",
                                                     "kind","error","uid","count","errors")}
             vol = f.mounts.get(x.mount)
-            row.update(dict(controller=hw.devices[key].parent, capacity=x.capacity(),
+            row.update(dict(controller=hw.devices[key].parent if key in hw.devices else x.identifier, capacity=x.capacity(),
                             parent=bool(x.parent), table=(x.parent or x).table,
                             readonly=bool(x.readonly or (vol and vol.ro)),
                             usage=vol.capacity() if vol else None))
@@ -274,6 +278,7 @@ class Client(Window):
         for p in pyhal.processes():
             if p[0] != self.pid and not workers.protected(p[0]):
                 state = ("event" if p[12] else "file I/O") if p[2] == "request" else p[2]
-                rows.append((p[0], p[1], state, p[3], p[4], p[5]))
+                row=(p[0], p[1], state, p[3], p[4], p[5])
+                rows.append(row+(p[11],) if getattr(self,"external_surface",False) else row)
         rows.sort(key=lambda p: p[2] == "event")
         return stats, capacity, pyhal.user_ticks(), len(pyhal.cpu_info()), activity, hardware, storage, rows

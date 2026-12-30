@@ -1,24 +1,41 @@
 """Observe the real guest via serial and inject QEMU PS/2 events."""
 
-import pathlib, sys, time, re, subprocess
+import pathlib, sys, time, re, subprocess, os
+from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/boot"))
 from test_boot import Guest
 
 
+def wait(g, expr, timeout=38):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        state = g.cmd(
+            'kpython -c "from kernel.main import context as c; d=c.desktop; a=d.active();print(bool('
+            + expr
+            + '))"'
+        )
+        if "\nTrue\n" in state:
+            return
+        time.sleep(0.15)
+    raise AssertionError((expr, state, g.info(), g.cmd("ps")))
+
+
 class DesktopGuest(Guest):
-    def __init__(self, medium="img", accel=None, resolution="1024x768", label="desktop",disks=()):
+    def __init__(self, medium="iso", accel=None, resolution="1024x768", label="desktop",disks=(),legacy=False):
+        self.legacy=legacy
         super().__init__(medium, accel, label, True, resolution,disks)
         self.width, self.height = map(int, resolution.split("x"))
         self.x, self.y = self.width // 2, self.height // 2
 
     def __enter__(self):
-        super().__enter__()
+        with patch.dict(os.environ, PYOS_LEGACY="1" if self.legacy else "0"):
+            super().__enter__()
         for message in [
             b"PyDesktop interactive",
-            b"PyCompositor presented",
-            b"PyInput IRQ1 / IRQ12 mouse=True",
+            b"X.Org :0 root presented" if b"X.Org :0 root presented" in self.log else b"PyCompositor presented",
+            b"USB mouse slot=" if self.medium == "usb" else b"PyInput IRQ1 / IRQ12 mouse=True",
         ]:
             assert message in self.log, self.log[-1500:]
         assert "mode=%dx%d" % (self.width, self.height) in self.info()

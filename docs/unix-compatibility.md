@@ -1,6 +1,6 @@
 # Unix-inspired interfaces
 
-PyOS provides a hierarchical mount namespace, per-session descriptors, standard streams, shell exit codes and a subset of familiar commands. The shell launches [isolated, preemptible Python processes](processes.md). Built-in commands remain privileged. There is no Linux binary interface, fork, general signal handling, permission enforcement or POSIX conformance claim.
+The ELF runtime implements a subset of the Linux x86-64 ABI including fork, exec, signals, PTYs, permissions and file locks. See the [X and Unix guide](x-desktop.md) for supported operations and gaps. The following commands and pipeline limits describe the separate privileged PyShell console.
 
 | Command | Supported behavior |
 |---|---|

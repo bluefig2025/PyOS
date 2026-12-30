@@ -2,6 +2,7 @@
 #include "memory.h"
 #include "process.h"
 #include "version.h"
+#include <cpuid.h>
 #include <string.h>
 boot_info *boot;
 // UTC seconds at boot. Firmware time may be absent on some platforms.
@@ -53,14 +54,24 @@ static volatile uint16_t keys[1024];
 static volatile unsigned kr, kw;
 static volatile uint64_t dropped;
 int mouse_ready;
+static int uart_ready(void) {
+  for (unsigned i = 0; i < 100000; i++) {
+    uint8_t status = in8(0x3fd);
+    if (status == 255)
+      break;
+    if (status & 32)
+      return 1;
+  }
+  return 0;
+}
 void serial_write(const char *s, size_t n) {
   for (size_t i = 0; i < n; i++) {
+    if (!uart_ready())
+      return;
     if (s[i] == '\n') {
-      while (!(in8(0x3fd) & 32)) {
-      }
       out8(0x3f8, '\r');
-    }
-    while (!(in8(0x3fd) & 32)) {
+      if (!uart_ready())
+        return;
     }
     out8(0x3f8, s[i]);
   }
@@ -92,6 +103,16 @@ void release_pages(uint64_t addr, size_t pages) {
   unlock_pmm();
 }
 unsigned input_depth(void) { return (kw - kr) & 1023; }
+void input_push(unsigned s) {
+  uint64_t flags = irq_save();
+  unsigned next = (kw + 1) & 1023;
+  if (next != kr) {
+    keys[kw] = s;
+    kw = next;
+  } else
+    dropped++;
+  irq_restore(flags);
+}
 int input_read(void) {
   __asm__ volatile("cli");
   int c = -1;
@@ -112,6 +133,12 @@ int keyboard_read(void) {
 uint64_t keyboard_dropped(void) { return dropped; }
 volatile uint64_t irq_stats[256];
 volatile uint32_t *local_apic;
+enum { PIT_CLOCK, LAPIC_CLOCK, X2_CLOCK };
+static unsigned clock_mode;
+static void msr_write(unsigned index, uint64_t v);
+static int timer_vector(uint64_t v) {
+  return v == (clock_mode == PIT_CLOCK ? 32 : 51);
+}
 static uint64_t high[128][512] __attribute__((aligned(4096)));
 int map_io(uint64_t start, size_t size) {
   static unsigned allocated = 4;
@@ -144,18 +171,17 @@ static void handle_interrupt(uint64_t *r) {
     return;
   if (v < 32)
     panic_exception(r);
-  if (v == 32 && !recovery_wait)
+  if (timer_vector(v) && !recovery_wait)
     timer_ticks++;
+  if (clock_mode == X2_CLOCK) {
+    msr_write(0x80b, 0); // x2APIC EOI
+    return;
+  }
   if (v == 44 || v == 33) {
     uint8_t status = in8(0x64);
     if (status & 1) {
       unsigned s = in8(0x60) | ((status & 32) ? 256 : 0);
-      unsigned next = (kw + 1) & 1023;
-      if (next != kr) {
-        keys[kw] = s;
-        kw = next;
-      } else
-        dropped++;
+      input_push(s);
     }
     if (!local_apic && v == 44)
       out8(0xa0, 0x20);
@@ -205,10 +231,10 @@ uint64_t *interrupt_dispatch(uint64_t *r) {
     return process_trap(r);
   handle_interrupt(
       r); // Complete device acknowledgement before switching stacks.
-  // One timebase. APs receive a scheduling interrupt, never a second PIT tick.
-  if (v == 32 && cpu_count() > 1 && !(local_apic[0x300 / 4] & 4096))
+  // Only the selected BSP timer advances time and schedules other cores.
+  if (timer_vector(v) && cpu_count() > 1 && !(local_apic[0x300 / 4] & 4096))
     local_apic[0x300 / 4] = 0xc0000 | 48;
-  return v == 32 ? process_tick(r) : r;
+  return timer_vector(v) ? process_tick(r) : r;
 }
 static void set_gate(unsigned n, void *fn) {
   uint64_t p = (uint64_t)fn;
@@ -258,6 +284,98 @@ static void msr_write(unsigned index, uint64_t v) {
   __asm__ volatile("wrmsr" ::"c"(index), "a"((uint32_t)v),
                    "d"((uint32_t)(v >> 32))
                    : "memory");
+}
+static uint64_t read_tsc(void) {
+  uint32_t a, d;
+  __asm__ volatile("lfence; rdtsc" : "=a"(a), "=d"(d) :: "memory");
+  return ((uint64_t)d << 32) | a;
+}
+
+static uint32_t tick_reference(void) {
+  unsigned a, b, c, d;
+  // Intel's architectural TSC/crystal ratio, if all three fields are valid.
+  if (__get_cpuid_max(0, NULL) >= 0x15) {
+    __cpuid_count(0x15, 0, a, b, c, d);
+    if (a && b && c) {
+      uint64_t cycles = (uint64_t)c * b / a / 100;
+      if (cycles >= 100000 && cycles <= 100000000)
+        return cycles;
+    }
+  }
+  return boot->tsc_10ms;
+}
+
+const char *timer_probe(void) {
+  // Never HLT until two interrupts arrive. The iteration limit also bounds
+  // the test on a machine with a stuck or misreported time counter.
+  uint64_t before = timer_ticks, interval = tick_reference();
+  uint64_t timeout = interval ? interval * 10 : 300000000;
+  uint64_t start = read_tsc();
+  for (unsigned i = 0; i < 10000000 && read_tsc() - start < timeout; ++i) {
+    if (timer_ticks - before >= 2)
+      return clock_mode == PIT_CLOCK ? "PIT" :
+             clock_mode == X2_CLOCK ? "x2APIC" : "LAPIC";
+    __asm__ volatile("pause");
+  }
+  return NULL;
+}
+
+static void timer_write(unsigned reg, uint32_t value) {
+  if (clock_mode == X2_CLOCK)
+    msr_write(0x800 + reg / 16, value);
+  else
+    local_apic[reg / 4] = value;
+}
+
+int start_local_timer(void) {
+  unsigned a, b, c, d, low, high;
+  uint32_t interval = tick_reference();
+  __cpuid(1, a, b, c, d);
+  if (!interval || !(d & (1u << 9)) || cpu_count() != 1 || clock_mode)
+    return 0;
+  __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(0x1b));
+  if (!(low & (1u << 11)))
+    return 0;
+  int x2 = low & (1u << 10);
+  if (!x2 && (high || (low & 0xfffff000) != 0xfee00000 ||
+              !map_io(0xfee00000, 4096)))
+    return 0;
+  uint64_t flags = irq_save();
+  out8(0x21, 255);
+  out8(0xa1, 255);
+  if (!x2)
+    local_apic = (void *)0xfee00000UL;
+  clock_mode = x2 ? X2_CLOCK : LAPIC_CLOCK;
+  timer_write(0x80, 0);         // accept all interrupt priorities
+  timer_write(0x350, 1 << 16); // mask legacy ExtINT
+  timer_write(0xf0, 0x1ff);    // software enable, spurious vector 255
+  timer_write(0x320, (1 << 16) | 51);
+  timer_write(0x3e0, 3);        // divide by 16
+  timer_write(0x380, 0xffffffff);
+  uint64_t start = read_tsc(), elapsed = 0;
+  for (unsigned i = 0; i < 10000000; ++i) {
+    elapsed = read_tsc() - start;
+    if (elapsed >= interval)
+      break;
+    __asm__ volatile("pause");
+  }
+  uint32_t current;
+  if (x2)
+    __asm__ volatile("rdmsr" : "=a"(current), "=d"(high) : "c"(0x839));
+  else
+    current = local_apic[0x390 / 4];
+  timer_write(0x380, 0);
+  int ok = elapsed >= interval && elapsed <= (uint64_t)interval * 10 && current;
+  if (ok) {
+    uint32_t count = (uint64_t)(0xffffffffu - current) * interval / elapsed;
+    ok = count >= 100;
+    if (ok) {
+      timer_write(0x320, (1 << 17) | 51); // periodic, 100 Hz
+      timer_write(0x380, count);
+    }
+  }
+  irq_restore(flags);
+  return ok;
 }
 static void cpu_tables(unsigned i, uintptr_t stack) {
   uint64_t p = (uintptr_t)&tss[i];
@@ -374,7 +492,7 @@ int restart_available(void) {
   return 0;
 }
 
-// Called with interrupts masked. PIT wakes the BSP for COM1 input too.
+// Called with interrupts masked. The active timer wakes the BSP for COM1 too.
 int recovery_key(void) {
   static const char restart[] = "restart", halt[] = "halt";
   char line[sizeof restart];
@@ -392,7 +510,7 @@ int recovery_key(void) {
       if (pressed && code == 0xbf)
         return 1;
     }
-    while (in8(0x3fd) & 1) {
+    while (in8(0x3fd) != 255 && (in8(0x3fd) & 1)) {
       char c = in8(0x3f8);
       if (c == '\r' || c == '\n') {
         if (n == sizeof restart - 1 && !memcmp(line, restart, n))
@@ -440,11 +558,15 @@ void hardware_init(void) {
       pd[j][i] = ((uint64_t)j * 512 + i) * 0x200000 | 0x83;
   }
   __asm__ volatile("mov %0,%%cr3" ::"r"(pml4) : "memory");
+  if (boot->framebuffer && boot->framebuffer + boot->framebuffer_size > 0x100000000ULL &&
+      !map_io(boot->framebuffer, boot->framebuffer_size))
+    boot->framebuffer = 0;
   cpu_tables(0, process_init(pml4));
-  extern void isr48(void), isr49(void), isr50(void);
+  extern void isr48(void), isr49(void), isr50(void), isr51(void);
   set_gate(48, isr48);
   set_gate(49, isr49);
   set_gate(50, isr50);
+  set_gate(51, isr51);
   for (unsigned i = 0; i < 34; i++)
     set_gate(i, isr_table[i]);
   extern void isr255(void), isr128(void);
@@ -472,11 +594,14 @@ void hardware_init(void) {
   unsigned divisor = 11932;
   out8(0x40, divisor & 255);
   out8(0x40, divisor >> 8);
+  // USB-only systems can return 0xff for an absent i8042.
+  if (in8(0x64) == 0xff)
+    goto no_ps2;
   wait_input();
   out8(0x64, 0xa8);
   wait_input();
   out8(0x64, 0xae);
-  while (in8(0x64) & 1)
+  for (unsigned i = 0; i < 256 && (in8(0x64) & 1); i++)
     in8(0x60);
   wait_input();
   out8(0x64, 0x20);
@@ -484,7 +609,7 @@ void hardware_init(void) {
   while (!(in8(0x64) & 1) && --limit) {
   }
   if (!limit)
-    panic("PS/2 config timeout");
+    goto no_ps2;
   uint8_t cfg = in8(0x60);
   cfg = (cfg | 0x43) & ~0x30;
   wait_input();
@@ -499,9 +624,14 @@ void hardware_init(void) {
     out8(0xa1, 0xef);
   } else
     text("WARNING: PS/2 auxiliary ACK timeout\n");
+  goto interrupts_ready;
+no_ps2:
+  out8(0x21, 0xfe);
+  text("No PS/2 controller, waiting for USB input\n");
+interrupts_ready:
   __asm__ volatile("sti");
   text(
-      "Physical memory initialized; own CR3, GDT, IDT; PIT and PS/2 enabled\n");
+      "Physical memory initialized; own CR3, GDT, IDT; PIT requested\n");
 }
 void kernel_entry(boot_info *b) {
   __asm__ volatile(

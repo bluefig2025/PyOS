@@ -36,8 +36,7 @@ its output and `wait PID` to collect it. `kill PID` terminates a user process.
 See [process controls](processes.md) and [the Python API](application-api.md).
 
 `shutdown` and `reboot` synchronize mounted filesystems, flush disks and stop storage controllers first. `shutdown` uses Q35's PM1 control and must actually stop QEMU or report failure.
-`reboot` writes the Q35 reset-control register; with the launcher's `-no-reboot`,
-QEMU exits. Neither command reports fabricated success.
+`reboot` writes the Q35 reset-control register. The Windows launcher keeps QEMU running through the reset. Test harnesses using `-no-reboot` exit instead.
 
 ## Deliberate kernel panic
 

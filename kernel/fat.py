@@ -120,6 +120,9 @@ class FAT:
 
     def __init__(self, d, readonly=False):
         self.disk = d
+        # Volatile metadata belongs to an entry, independent of its long
+        # name, case or 8.3 alias. Never write Unix metadata onto FAT.
+        self.attributes = {}
         self.ro = readonly or d.readonly
         boot = d.read_blocks(0)
         self.ss = u(boot, 11, 2)
@@ -265,7 +268,13 @@ class FAT:
         if not item:
             raise OSError("no such file or directory: " + path)
         e = item[1]
-        node = Node(bool(e[11] & 16))
+        key = item[2][-1]
+        node = self.attributes.get(key)
+        if node is None:
+            node = Node(bool(e[11] & 16))
+            node.uid = node.gid = 1000
+            node.mode = 0o700
+            node.fat_slot = key
         node.size = u(e, 28)
         node.readonly = self.ro or bool(e[11] & 1)
         return node
@@ -294,7 +303,9 @@ class FAT:
         i = 0
         while i * self.cs < size:
             j = i + 1
-            while j < len(chain) and chain[j] == chain[j - 1] + 1 and (j - i + 1) * self.cs <= 65536:
+            while (
+                j < len(chain) and chain[j] == chain[j - 1] + 1 and (j - i + 1) * self.cs <= 65536
+            ):
                 j += 1
             end = min(size, j * self.cs)
             out[i * self.cs : end] = self.disk.read_blocks(self.lba(chain[i]), (j - i) * self.spc)[
@@ -357,7 +368,10 @@ class FAT:
             for k in self.dirty:
                 for copy in self.indices:
                     writes.append(
-                        (self.res + copy * self.width + k, self.table[k * self.ss : (k + 1) * self.ss])
+                        (
+                            self.res + copy * self.width + k,
+                            self.table[k * self.ss : (k + 1) * self.ss],
+                        )
                     )
             # New data was written into free space. Publish allocations before directory entries.
             writes.extend(self.pending.items())
@@ -367,7 +381,9 @@ class FAT:
             self.sync()
         except Exception as err:
             if self.disk.controller and (self.disk.parent or self.disk).log:
-                (self.disk.parent or self.disk).log("ERROR", self.disk.name + " FAT update: " + str(err))
+                (self.disk.parent or self.disk).log(
+                    "ERROR", self.disk.name + " FAT update: " + str(err)
+                )
             self.free, self.hint = free, hint
             for c, value in self.old.items():
                 put(self.table, c * 4, value)
@@ -460,10 +476,16 @@ class FAT:
             i = 0
             while i < len(chain):
                 j = i + 1
-                while j < len(chain) and chain[j] == chain[j - 1] + 1 and (j - i + 1) * self.cs <= 65536:
+                while (
+                    j < len(chain)
+                    and chain[j] == chain[j - 1] + 1
+                    and (j - i + 1) * self.cs <= 65536
+                ):
                     j += 1
                 chunk = data[i * self.cs : j * self.cs]
-                self.disk.write_blocks(self.lba(chain[i]), chunk + bytes((j - i) * self.cs - len(chunk)))
+                self.disk.write_blocks(
+                    self.lba(chain[i]), chunk + bytes((j - i) * self.cs - len(chunk))
+                )
                 i = j
             for (lba, index), record in zip(slots, records_to_write):
                 self.edit(lba)[index : index + 32] = record
@@ -483,7 +505,9 @@ class FAT:
         self.transaction(lambda: self.update(path, b"", True))
 
     def remove(self, path, directory=False):
+        slot = self.node(path).fat_slot
         self.transaction(lambda: self.update(path, b"", directory, True))
+        self.attributes.pop(slot, None)
 
     def same(self, a, b):
         dest = self.resolve(b)[2]

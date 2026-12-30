@@ -19,6 +19,13 @@ class Terminal(Window):
     def control(self, op, source=""):
         self.receive(*rpc("terminal", op, source))
 
+    def route(self, e):
+        if e.kind == "MOUSE_WHEEL" and not self.dialog and not self.menu:
+            self.offset = max(0, self.offset - 3 * e.dy)
+            self.invalidate()
+            return
+        super().route(e)
+
     def key(self, k, e):
         cb = self.desktop.clipboard
         if self.job is not None:

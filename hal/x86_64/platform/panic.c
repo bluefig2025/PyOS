@@ -52,7 +52,7 @@ static void overlay(unsigned rgb, const char *s, size_t n) {
       ch = '?';
     // Only clear whole lines in text mode, where stale shell output
     // could run into the diagnostics. On the desktop paint one cell.
-    if (boot->text_only && !column) {
+    if (boot->text_only == 1 && !column) {
       for (unsigned y = 0; y < 16; ++y)
         for (unsigned x = 0; x < boot->width; ++x)
           fb[(row * 16 + y) * boot->stride + x] = 0;
@@ -78,14 +78,15 @@ static void report(unsigned color, const char *format, ...) {
   overlay(color, line, n);
 }
 
-// tools/panic_symbols.py writes a count, sorted index and string pool into
-// the fixed-size ELF section after linking, so code addresses never change.
+// The index uses offsets from the running image, even after a warm restart.
+extern const char kernel_base[];
 struct symbol {
   uint32_t address, size, name;
 };
 extern const uint32_t panic_symbols[];
 
 static const struct symbol *lookup(uint64_t pc) {
+  pc -= (uintptr_t)kernel_base;
   const struct symbol *index = (const void *)(panic_symbols + 1);
   unsigned low = 0, high = panic_symbols[0];
   while (low < high) {
@@ -111,7 +112,7 @@ static void trace(uint64_t pc, uint64_t fp, uint64_t sp, int interrupted) {
     const struct symbol *sym = lookup(interrupted ? pc : pc - 1);
     if (sym)
       report(WHITE, "  #%u  [<%016lx>] %s+0x%lx\n", depth, pc,
-             names + sym->name, pc - sym->address);
+             names + sym->name, pc - (uintptr_t)kernel_base - sym->address);
     else {
       report(WHITE, "  #%u  [<%016lx>]\n", depth, pc);
       break;

@@ -1,5 +1,27 @@
 # Using PyDesktop
 
+## Running X applications
+
+The [full desktop runs on X.Org](x-desktop.md). Open PyTerminal and type
+`xclock` or `python3 -m pulse` to launch a client on the current desktop.
+
+## Qt desktop
+
+Full images open Qt applications from the existing launcher, dock and shell.
+The system controls and desktop frame retain their PyOS appearance. Applications
+use Qt's default look. For scripting, see the [application guide](application-runtime.md).
+
+- **Settings** has searchable Appearance, Display, Mouse, Network, Storage and System pages. Apply commits wallpaper, pointer, and calendar changes. Preferences survive shutdown with a writable home disk.
+- **PyTerminal** runs a shell on a PTY. The Windows launcher starts every X application as guest root for testing. Add `--user` for ordinary privileges. Use Ctrl+D to leave Python.
+- **PyEdit** opens and saves the path in its top field. A modified document prompts before closing.
+- **PyFiles** opens a folder or text file with Open. The name field sets a destination for Copy, Rename and New folder.
+- **PyTop** lists tasks and CPU masks. **PyDisk** displays volume and controller information. **Calculator**, **About** and **Fingerprint** are Qt clients too.
+
+## Small image reference
+
+The following controls describe the fallback clients in `APPS=0` builds. For the current window controls see the [X guide](x-desktop.md).
+
+
 On Windows double-click `Launch-PyOS.bat`. On Debian or WSL use `python3 tools/run.py`.
 Click inside QEMU to send input. Ctrl+Alt+G releases the mouse in the Windows SDL display.
 If the host intercepts a shortcut, use the panel, dock or window controls.
@@ -55,7 +77,7 @@ a mode during boot. Controls use fixed pixel sizes.
 
 Save work under `/home/user` on a [writable data volume](persistent-storage-guide.md).
 RAM files disappear on reset. Use the top-right power button and **Shut down**
-to flush storage. The supplied launchers also exit on reboot.
+to flush storage. The Windows launcher keeps QEMU open on reboot. The live root home `/users/root` is in RAM.
 
 **Exit desktop** or `logout` closes windows, clears the clipboard and returns
 to the text console. Files in RAM survive this transition. Run `startdesktop`

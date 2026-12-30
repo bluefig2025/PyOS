@@ -6,7 +6,7 @@ import subprocess
 import argparse
 import os
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path.cwd()
 TOOLCHAIN = pathlib.Path(os.environ["PYOS_TOOLCHAIN"])
 
 
@@ -15,7 +15,7 @@ def main():
     parser.add_argument("--build-type", choices=["development", "debug", "release"], default="development")
     parser.add_argument("--debug-logging", choices=["0", "1"], default="1")
     options = parser.parse_args()
-    for tool in ("gcc", "make", "ld", "nm", "objcopy", "git", "python3"):
+    for tool in ("gcc", "make", "ld", "nm", "objcopy", "python3"):
         if not shutil.which(tool):
             raise SystemExit("missing " + tool + "; run make deps")
     if not pathlib.Path("/usr/include/efi/efi.h").exists():
@@ -39,6 +39,7 @@ def main():
     expected = set()
     for source, dest in (("desktop","desktop"), ("gui","gui"), ("pyinput","pyinput"), ("graphics","graphics"), ("applications","applications"), ("kernel", "kernel"), ("drivers", "drivers"), ("userspace", "userspace"), ("libraries/pyos", "pyos")):
         for path in (ROOT / source).rglob("*.py"):
+            if source=="userspace" and (path.name=="main.py" or "utilities" in path.parts):continue
             if source == "drivers" and path.name in ("input_worker.py", "protocol.py"):
                 continue
             if source == "applications" and path.name not in ("__init__.py", "registry.py"):

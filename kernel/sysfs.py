@@ -16,9 +16,21 @@ def install(c):
         "firmware/acpi",
         "kernel",
         "devices",
+        "devices/system",
+        "devices/system/cpu",
         "drivers",
     ):
         f.mkdir("/sys/" + sub)
+
+    from drivers.chrome_battery import install as install_battery
+    install_battery(f, r.battery)
+
+    def cpu_list():
+        count = len(pyhal.cpu_info())
+        return ("0" if count == 1 else "0-%d" % (count - 1)) + "\n"
+
+    for field in ("online", "present", "possible"):
+        f.virtual("/sys/devices/system/cpu/" + field, cpu_list)
 
     def attrs(base, d, fields):
         f.mkdir(base)

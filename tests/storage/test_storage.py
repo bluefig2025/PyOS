@@ -17,6 +17,78 @@ from drivers.ahci import AHCI
 from volume import Raw
 
 
+class LiveVolume(unittest.TestCase):
+    def volume(self, allocate):
+        from kernel.iso9660 import Archive
+        self.data = bytes(range(251)) * 604
+        self.index = b"test directory"
+        disc = bytearray(128 * 2048)
+        def record(name, lba, size):
+            row = bytearray(34 + len(name))
+            row[0] = len(row)
+            put(row, 2, lba)
+            put(row, 10, size)
+            row[32] = len(name)
+            row[33:33+len(name)] = name
+            return row
+
+        desc = bytearray(2048)
+        desc[:7] = b"\x01CD001\x01"
+        desc[40:48] = b"PYOS_260"
+        put(desc, 80, 128)
+        put(desc, 128, 2048, 2)
+        root = record(b"APPS.BIN;1", 32, len(self.data)) + record(b"APPS.IDX;1", 24, 8 + len(self.index))
+        desc[156:190] = record(b"", 20, len(root))
+        for lba, content in ((16, desc), (20, root), (24, bytes(8)+self.index), (32, self.data)):
+            disc[2048*lba:2048*lba+len(content)] = content
+        return Archive(lambda lba, n: disc[2048*lba:2048*(lba+n)], allocate)
+
+    def test_reads_and_eviction(self):
+        blocks = [memoryview(bytearray(65536)), None]
+        vol = self.volume(lambda: blocks.pop(0))
+        vol.match(self.index)
+        vol.validate({"file": (0, len(self.data))})
+        self.assertEqual(vol.read(65000, 78000), self.data[65000:143000])
+        self.assertEqual(vol.read(0, 400), self.data[:400])
+        self.assertEqual(vol.read(34, 4096), self.data[34:4130])
+        self.assertEqual(vol.hits, 1)
+        self.assertEqual(len(vol.cache), 1)
+
+    def test_batched_misses_and_partial_tail(self):
+        for capacity in (0, 1, 3):
+            slabs = [memoryview(bytearray(65536 * capacity))] if capacity else []
+            vol = self.volume(lambda: slabs.pop() if slabs else None)
+            vol.batch = 4
+            self.assertEqual(vol.read(123, vol.size - 123), self.data[123:])
+            self.assertEqual(vol.misses, 1)
+            self.assertEqual(len(vol.cache), capacity)
+            self.assertEqual(vol.read(vol.size - 50, 50), self.data[-50:])
+            self.assertEqual(vol.read(0, vol.size), self.data)
+
+    def test_batched_read_stops_at_cached_chunk(self):
+        vol = self.volume(lambda: memoryview(bytearray(3 * 65536)))
+        vol.batch = 4
+        self.assertEqual(vol.read(65536, 1), self.data[65536:65537])
+        self.assertEqual(vol.read(0, vol.size), self.data)
+        self.assertEqual((vol.misses, vol.hits), (3, 1))
+
+    def test_wrong_volume_and_short_reads(self):
+        vol = self.volume(lambda: None)
+        self.assertEqual(vol.read(22, 65550), self.data[22:65572])
+        self.assertFalse(vol.cache)
+        with self.assertRaises(ValueError):
+            vol.match(b"X" * len(self.index))
+        with self.assertRaises(ValueError):
+            vol.validate({"file": (0, vol.size + 1)})
+        with self.assertRaises(OSError):
+            vol.read(vol.size, 1)
+        with self.assertRaises(OSError):
+            vol.read(-1, 1)
+        vol.blocks = lambda lba, n: b""
+        with self.assertRaises(OSError):
+            vol.read(0, 80)
+
+
 class Hardware(unittest.TestCase):
     def test_pci(self):
         cfg = bytearray(256)

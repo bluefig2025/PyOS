@@ -22,11 +22,19 @@ def discover(c):
             d.error = str(err)
             d.table = "invalid"
             r.log("ERROR", d.name + " partition: " + d.error)
+    import pyhal
+    from kernel import elf
+
+    installed = not pyhal.app(7) and elf.available() and pyhal.app(0, 0, 5) == b"root="
+    if getattr(r, "flags", 0) & 16:
+        return
     for d in r.disks.values():
         if d.table in ("GPT", "MBR", "invalid"):
             continue
         try:
             b = d.read_blocks(0)
+            if installed:
+                continue
             if b[82:90] != b"FAT32   ":
                 continue
             d.fstype = "fat32"
@@ -38,7 +46,7 @@ def discover(c):
             f.mount("/home", vol)
             f.persistent = vol
             r.log("INFO", d.name + " mounted at /home")
-            for key in ("hostname", "desktop.conf"):
+            for key in ("hostname", "desktop.conf", "display.cfg"):
                 path = "/home/" + key
                 if f.exists(path) and f.stat(path)["size"] <= 128:
                     value = f.read(path)
